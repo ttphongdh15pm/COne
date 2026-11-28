@@ -185,7 +185,10 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 - **Mặc định mọi endpoint bắt đăng nhập** (fallback policy). Chỉ health, meta và OpenAPI (môi trường Dev) cho truy cập ẩn danh.
 - **Domain email được phép** cấu hình bằng `Authentication:AllowedEmailDomains` (mặc định `tma.com.vn`), kiểm tra ở mỗi lần gọi `GET /api/me`. So khớp chính xác, không phân biệt hoa thường: `tma.com.vn` không cho phép `mail.tma.com.vn`. Thêm domain bằng biến môi trường `Authentication__AllowedEmailDomains__1=...`.
 - `GET /api/me`: lần đầu đăng nhập thì tạo user từ claim `sub`, `email`, `name`.
-- AD/LDAP: chưa bật. Khi tổ chức có, vào Keycloak Admin, mục User federation, thêm nhà cung cấp LDAP; không cần sửa code.
+- **Tài khoản riêng trong Keycloak, không kết nối AD/LDAP** (người dùng chốt ngày 2026-11-28). Quản trị viên tạo tài khoản; tắt tự đăng ký.
+- Mật khẩu: tối thiểu 12 ký tự, không trùng tên đăng nhập hay email, không dùng lại 3 mật khẩu gần nhất. Khóa tài khoản tạm thời sau 10 lần sai.
+- Quên mật khẩu: gửi email qua SMTP nội bộ (cấu hình trong realm, mục Email).
+- Sau này muốn dùng AD vẫn được: bật User federation trong Keycloak, không cần sửa code.
 
 ### TS-6.2 Phân quyền
 
@@ -514,7 +517,7 @@ Xem ADR-0005.
 ## TS-20. Câu hỏi mở kỹ thuật
 
 1. Chọn thư viện editor rich text cho Avalonia (TS-8)?
-2. Tổ chức có AD/LDAP để Keycloak liên kết không?
+2. ~~Tổ chức có AD/LDAP để Keycloak liên kết không?~~ Đã chốt: tài khoản riêng trong Keycloak, không dùng AD.
 3. Người dùng ngoài mạng nội bộ truy cập qua VPN hay mở ra Internet (TS-5)?
 4. Có CA nội bộ để cấp chứng chỉ TLS không?
 5. Docker hay Podman cho Production; tổ chức có thuộc diện phải mua giấy phép Docker Desktop không?

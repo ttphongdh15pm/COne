@@ -21,7 +21,7 @@ Là người dùng, tôi muốn đăng nhập bằng tài khoản công ty để
 ## Tiêu chí nghiệm thu
 
 - [ ] Keycloak chạy trong container, realm và client cấu hình bằng file import trong Git
-- [ ] Keycloak liên kết AD/LDAP nội bộ; không có AD thì dùng tài khoản nội bộ của Keycloak
+- [ ] Tài khoản riêng trong Keycloak (không dùng AD/LDAP); quản trị viên tạo tài khoản; chính sách mật khẩu và chống dò mật khẩu
 - [x] Api chấp nhận token OpenID Connect từ Keycloak; mọi endpoint mặc định bắt đăng nhập (đăng nhập phía web: CT-017)
 - [x] Lần đăng nhập đầu tự tạo user từ claim (tên, email)
 - [x] Chỉ chấp nhận domain email nằm trong danh sách cho phép (mặc định `tma.com.vn`, cấu hình được)
@@ -37,8 +37,9 @@ Là người dùng, tôi muốn đăng nhập bằng tài khoản công ty để
   - `src/COne.Application/Users/`: `EmailDomainPolicy`, `UserProvisioning`, port `IUserRepository`
   - `GET /api/me` trong `src/COne.Api/Endpoints/MeEndpoints.cs`
   - Test: `COne.Application.Tests`, `MeEndpointTests` (Testcontainers, token ký bằng khóa test)
-- Còn lại (MANUAL, cần `compose up`): Keycloak import realm và cấp token thật; thời hạn token và thu hồi refresh token khi đăng xuất (đã cấu hình trong realm, chưa chạy thử); kết nối AD/LDAP (chờ câu trả lời).
+- Còn lại (MANUAL, cần `compose up`): Keycloak import realm và cấp token thật; thời hạn token và thu hồi refresh token khi đăng xuất (đã cấu hình trong realm, chưa chạy thử).
+- 2026-11-28: Người dùng chốt dùng tài khoản riêng trong Keycloak, không dùng AD. Đã thêm chính sách mật khẩu vào realm.
 
 ## Câu hỏi mở
 
-- Tổ chức có AD/LDAP để Keycloak lấy tài khoản không? Chưa có câu trả lời; hiện người dùng được tạo thẳng trong Keycloak.
+- Ai tạo tài khoản: quản trị viên tạo từng người (hiện tại), hay cho nhân viên tự đăng ký bằng email `@tma.com.vn` (cần xác nhận email, cần SMTP)?

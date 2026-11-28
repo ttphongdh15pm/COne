@@ -5,8 +5,10 @@ Placeholders such as `${CONE_SITE_URL}` and `${CONE_WEB_CLIENT_SECRET}` are repl
 
 - Clients: `cone-web` (confidential, PKCE), `cone-desktop` (public, PKCE, loopback redirect), `cone-api` (audience only).
 - Access tokens live 15 minutes; sessions end after 8 hours idle; refresh tokens are single-use.
-- Self-registration is off. Users are created by an admin in Keycloak, or come from AD/LDAP once user federation is set up
-  (Admin console > User federation > Add LDAP provider). See docs/TECH_SPEC.md TS-6.1.
+- Accounts are local to Keycloak (decision 2026-11-28: no AD/LDAP). Self-registration is off; an admin creates users.
+- Password policy: at least 12 characters, not the username or email, not one of the last 3 passwords.
+- Brute-force protection locks an account after 10 failed attempts.
+- "Forgot password" emails need SMTP configured in the realm (Realm settings > Email).
 - Which email domains may use COne is enforced by the Api (`Authentication__AllowedEmailDomains__0=tma.com.vn`).
 
 Changing this file does not update an existing realm: change it in the admin console too, or export the realm again.

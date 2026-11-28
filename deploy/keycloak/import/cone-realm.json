@@ -101,5 +101,6 @@
         }
       ]
     }
-  ]
+  ],
+  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)"
 }
