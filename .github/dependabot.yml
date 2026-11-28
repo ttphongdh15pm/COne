@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # Major upgrades (.NET 11, Avalonia 12, ...) are planned work: open a ticket instead of a bot PR.
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       microsoft:
         patterns: ["Microsoft.*", "Npgsql*"]
@@ -17,7 +21,11 @@ updates:
     schedule:
       interval: weekly
 
+  # The project stays on .NET 10 (LTS, ADR-0002); do not propose dotnet/* 11.0 images.
   - package-ecosystem: docker
     directories: ["/src/COne.Api", "/src/COne.Worker"]
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
