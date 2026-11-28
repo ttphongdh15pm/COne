@@ -20,21 +20,21 @@ Là người dùng, tôi muốn đăng nhập trang web bằng tài khoản côn
 
 ## Tiêu chí nghiệm thu
 
-- [ ] `COne.Web` đăng nhập bằng OpenID Connect (Authorization Code + PKCE) với Keycloak; cookie phiên `HttpOnly`, `Secure`, `SameSite=Lax`
-- [ ] Token chỉ nằm phía server (mô hình BFF), không xuống trình duyệt
-- [ ] Typed `HttpClient` gọi Api tự gắn access token và tự làm mới token khi hết hạn
+- [x] `COne.Web` đăng nhập bằng OpenID Connect (Authorization Code + PKCE) với Keycloak; cookie phiên `HttpOnly`, `Secure`, `SameSite=Lax`
+- [x] Token chỉ nằm phía server (mô hình BFF), không xuống trình duyệt
+- [x] Typed `HttpClient` gọi Api tự gắn access token và tự làm mới token khi hết hạn
 - [ ] Chưa đăng nhập thì chuyển tới trang đăng nhập; đăng xuất thì xóa phiên ở cả web và Keycloak
 - [ ] Ngôn ngữ sau khi đăng nhập lấy theo `users.locale` nếu người dùng chưa chọn bằng cookie
-- [ ] Test: trang yêu cầu đăng nhập trả về chuyển hướng tới Keycloak; client gọi Api có header `Authorization`
+- [x] Test: trang yêu cầu đăng nhập trả về chuyển hướng tới Keycloak; client gọi Api có header `Authorization`
 
 ## Ghi chú thực hiện
 
-- 2026-11-28: Đã viết (chờ CI xác nhận):
+- 2026-11-28: Code xong, CI xanh ở `fdf6536` (lần đầu đỏ vì đăng xuất không từ chối request thiếu antiforgery token; đã sửa):
   - `src/COne.Web/Authentication/`: `WebAuthentication` (cookie + OIDC, đăng nhập/đăng xuất), `TokenStore`, `AccessTokenProvider`, `KeycloakTokenRefresher`, `SignInCompletion`
   - `src/COne.Web/Api/ConeApiClient.cs`; trang `/account/denied`; menu người dùng ở header; mọi trang có `[Authorize]`
   - Test: luồng chuyển hướng tới Keycloak (PKCE), trang công khai, antiforgery khi đăng xuất, kiểm tra domain lúc đăng nhập, làm mới token, gắn token khi gọi Api
   - Compose: biến môi trường cho web, forwarded headers
-- Còn lại (MANUAL): đăng nhập thật với Keycloak qua `compose up`.
+- Còn lại (MANUAL, cần `compose up`): đăng nhập và đăng xuất thật với Keycloak; kiểm tra ngôn ngữ lấy từ `users.locale` ở lần đăng nhập đầu.
 
 ## Câu hỏi mở
 
