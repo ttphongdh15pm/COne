@@ -20,11 +20,11 @@ Là Owner, tôi muốn tạo community với chế độ hiển thị phù hợp
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Nhập tên, mô tả, ảnh bìa, chế độ: Công khai / Riêng tư / Chỉ mời
-- [ ] Công khai: ai cũng thấy và tự tham gia; Riêng tư: thấy tên, phải xin vào; Chỉ mời: không hiển thị trong danh mục
-- [ ] Người tạo tự động là Owner
-- [ ] Owner sửa thông tin, lưu trữ (archive) community
-- [ ] Ai cũng được tạo community; người dùng thường tối đa 5 community đang hoạt động (cấu hình `Communities:MaxPerUser`), Admin hệ thống không giới hạn (quyết định của người dùng 2026-11-28)
+- [ ] Nhập tên, mô tả, ảnh bìa, chế độ: Công khai / Riêng tư / Chỉ mời (đã có tên, mô tả, chế độ; **còn ảnh bìa**, chờ CT-005)
+- [x] Công khai: ai cũng thấy và tự tham gia; Riêng tư: thấy tên, phải xin vào; Chỉ mời: không hiển thị trong danh mục
+- [x] Người tạo tự động là Owner
+- [x] Owner sửa thông tin, lưu trữ (archive) community
+- [x] Ai cũng được tạo community; người dùng thường tối đa 5 community đang hoạt động (cấu hình `Communities:MaxPerUser`), Admin hệ thống không giới hạn (quyết định của người dùng 2026-11-28)
 
 ## Ghi chú thực hiện
 
@@ -44,6 +44,8 @@ Là Owner, tôi muốn tạo community với chế độ hiển thị phù hợp
 `src/COne.Infrastructure/Persistence/Repositories/CommunityRepository.cs`; `src/COne.Api/Endpoints/CommunityEndpoints.cs`,
 `Authorization/CurrentUserFilter.cs`; `src/COne.Contracts/Communities/CommunityContracts.cs`; `src/COne.Web/Components/Pages/Communities/*`,
 `Components/Communities/*`, `Api/ConeApiClient.cs`, `Api/ApiResult.cs`; bản dịch.
+
+**Kiểm tra**: CI xanh ở run 46149991100 (commit sau e38cfd4): 9 test tích hợp `CommunityEndpointTests` với PostgreSQL thật, 11 test bUnit `CommunityPagesTests`.
 
 **Test**: `SlugTests`, `CommunityTests`, `CommunityServiceTests`, `CommunityEndpointTests` (Integration), `CommunityPagesTests` (bUnit).
 
