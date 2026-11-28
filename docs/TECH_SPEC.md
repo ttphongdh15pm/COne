@@ -203,7 +203,51 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 
 - Vai trò hệ thống (Admin) nằm trong Keycloak; vai trò theo community nằm trong CSDL ứng dụng
 - Mỗi API kiểm quyền qua một lớp policy dùng chung: `can(user, action, resource)`
-- Ma trận quyền chi tiết: phụ lục do BA lập (CT-120)
+- Ma trận quyền: mục TS-6.3 (đề xuất, chờ duyệt ở CT-011)
+
+### TS-6.3 Ma trận quyền (ĐỀ XUẤT, chờ người dùng duyệt)
+
+Ký hiệu: ✓ được phép · – không được · "của mình" là chỉ với nội dung do chính người đó tạo. **Admin** (vai trò hệ thống trong Keycloak) được làm mọi việc ở mọi community.
+
+| Thao tác | Owner | Moderator | Member | Guest | Chưa tham gia |
+| --- | --- | --- | --- | --- | --- |
+| **Community** | | | | | |
+| Xem community công khai | ✓ | ✓ | ✓ | ✓ | ✓ (xem và tự tham gia) |
+| Xem community riêng tư / chỉ mời | ✓ | ✓ | ✓ | ✓ | Riêng tư: chỉ thấy tên, xin tham gia. Chỉ mời: không thấy |
+| Sửa thông tin, chế độ hiển thị, lưu trữ community | ✓ | – | – | – | – |
+| Tạo, sửa, sắp xếp, lưu trữ kênh | ✓ | ✓ | – | – | – |
+| Bật/tắt "Member được đăng bài" cho kênh | ✓ | ✓ | – | – | – |
+| Mời, duyệt yêu cầu tham gia | ✓ | ✓ | – | – | – |
+| Xóa thành viên | ✓ | ✓ (chỉ Member, Guest) | – | – | – |
+| Đổi vai trò thành viên | ✓ | – | – | – | – |
+| Rời community | ✓ (trừ Owner cuối cùng) | ✓ | ✓ | ✓ | – |
+| **Thông báo** | | | | | |
+| Đọc, xác nhận đã đọc | ✓ | ✓ | ✓ | ✓ | – |
+| Đăng bài | ✓ | ✓ | Khi kênh cho phép | – | – |
+| Đặt mức Quan trọng | ✓ | ✓ | Khi kênh cho phép | – | – |
+| Đặt mức Khẩn, ghim bài, hẹn giờ đăng | ✓ | ✓ | – | – | – |
+| Sửa, xóa bài | ✓ | ✓ | Của mình | – | – |
+| Xem thống kê người đã đọc | ✓ | ✓ | Bài của mình | – | – |
+| **Tương tác** | | | | | |
+| Bình luận, reaction | ✓ | ✓ | ✓ | – | – |
+| Xóa bình luận | ✓ | ✓ | Của mình | – | – |
+| Báo cáo vi phạm | ✓ | ✓ | ✓ | ✓ | – |
+| Xử lý báo cáo vi phạm | ✓ | ✓ | – | – | – |
+| **Tài liệu** | | | | | |
+| Xem, tải tài liệu | ✓ | ✓ | ✓ | ✓ (trừ thư mục bị giới hạn) | – |
+| Tải lên tài liệu | ✓ | ✓ | ✓ | – | – |
+| Tạo, đổi tên, xóa thư mục; giới hạn quyền thư mục | ✓ | ✓ | – | – | – |
+| Xóa tài liệu | ✓ | ✓ | Của mình | – | – |
+| Tạo link chia sẻ | ✓ | ✓ | – | – | – |
+| **Lịch** | | | | | |
+| Xem sự kiện, RSVP | ✓ | ✓ | ✓ | ✓ | – |
+| Tạo, sửa, hủy sự kiện | ✓ | ✓ | – | – | – |
+| **Quản trị hệ thống** | | | | | |
+| Xem audit log, cấu hình hệ thống, quản lý người dùng | Chỉ Admin | | | | |
+
+Quy tắc chung:
+- Guest hết hạn (`expires_at`) thì coi như chưa tham gia.
+- Không có quyền thì Api trả 403. Không tìm thấy, hoặc người dùng không được thấy community, thì trả 404 (không để lộ là community có tồn tại).
 
 ---
 
