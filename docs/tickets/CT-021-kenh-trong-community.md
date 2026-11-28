@@ -5,7 +5,7 @@ epic: EP-02
 type: Story
 priority: P0
 points: 3
-status: in-progress
+status: done
 depends_on: [CT-020]
 urs: [FR-11]
 spec: [TS-6.3]
@@ -16,9 +16,9 @@ sprint: 2
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Mỗi community có sẵn kênh "Chung"
-- [ ] Owner/Moderator tạo, đổi tên, sắp xếp, lưu trữ kênh
-- [ ] Cấu hình quyền đăng bài theo kênh (chỉ Moderator hoặc mọi Member)
+- [x] Mỗi community có sẵn kênh "Chung"
+- [x] Owner/Moderator tạo, đổi tên, sắp xếp, lưu trữ kênh
+- [x] Cấu hình quyền đăng bài theo kênh (chỉ Moderator hoặc mọi Member)
 
 ## Ghi chú thực hiện
 
@@ -36,6 +36,8 @@ sprint: 2
 `src/COne.Infrastructure/Persistence/Repositories/ChannelRepository.cs`; `src/COne.Api/Endpoints/ChannelEndpoints.cs`;
 `src/COne.Contracts/Communities/ChannelContracts.cs`; `src/COne.Web/Components/Pages/Communities/ChannelManager.razor`, `CommunityDetail.razor`,
 `src/COne.Web/Components/Communities/ChannelList.razor`, `ChannelLabels.cs`; bản dịch.
+
+**Kiểm tra**: CI xanh ở run 46152449749 (commit `feat(CT-021)`): 5 test tích hợp `ChannelEndpointTests` với PostgreSQL thật, 9 test bUnit `ChannelPagesTests`.
 
 **Test**: `ChannelTests`, `ChannelServiceTests`, `ChannelEndpointTests` (Integration), `ChannelPagesTests` (bUnit).
 
