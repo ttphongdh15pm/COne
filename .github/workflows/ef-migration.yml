@@ -1,0 +1,59 @@
+# Generates an EF Core migration on CI and commits it to main.
+# For contributors (or AI agents) without a local .NET SDK:
+#   1. Change the model, then write the migration name (PascalCase, e.g. AddBookmarks) in
+#      .github/requests/ef-migration.txt and push to main.
+#   2. This workflow runs `dotnet ef migrations add <name>`, commits the files and deletes the request.
+# With a local SDK, run `dotnet ef migrations add` yourself instead (see CLAUDE.md).
+name: EF migration
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/requests/ef-migration.txt"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ef-migration
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Read migration name
+        id: request
+        shell: bash
+        run: |
+          name="$(head -n 1 .github/requests/ef-migration.txt | tr -d '\r[:space:]')"
+          if [[ ! "$name" =~ ^[A-Z][A-Za-z0-9]+$ ]]; then
+            echo "::error title=Invalid migration name::'$name' must be PascalCase letters and digits"
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Generate migration
+        shell: bash
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          ./scripts/ci-run.sh dotnet ef migrations add "${{ steps.request.outputs.name }}" \
+            --project src/COne.Infrastructure \
+            --startup-project src/COne.Api \
+            --output-dir Persistence/Migrations
+
+      - name: Commit migration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/requests/ef-migration.txt
+          git add src/COne.Infrastructure/Persistence/Migrations
+          git commit -m "chore: add EF migration ${{ steps.request.outputs.name }}"
+          git push

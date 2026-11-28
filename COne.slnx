@@ -11,6 +11,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/COne.Domain.Tests/COne.Domain.Tests.csproj" />
     <Project Path="tests/COne.Architecture.Tests/COne.Architecture.Tests.csproj" />
+    <Project Path="tests/COne.Infrastructure.Tests/COne.Infrastructure.Tests.csproj" />
     <Project Path="tests/COne.Api.IntegrationTests/COne.Api.IntegrationTests.csproj" />
     <Project Path="tests/COne.Desktop.Tests/COne.Desktop.Tests.csproj" />
   </Folder>

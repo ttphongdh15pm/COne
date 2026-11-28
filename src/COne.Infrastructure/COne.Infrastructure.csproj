@@ -12,5 +12,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="COne.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="COne.Infrastructure.Tests" />
   </ItemGroup>
 </Project>

@@ -41,8 +41,10 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d
 podman compose -f compose.yaml -f compose.dev.yaml up -d
 docker compose -f compose.yaml -f compose.dev.yaml config -q   # kiểm tra file compose
 
-# EF Core migration (tên: <Yyyymmdd>_<MoTaNgan>, ví dụ 20261201_AddAnnouncements)
-dotnet ef migrations add <Name> --project src/COne.Infrastructure --startup-project src/COne.Api
+# EF Core migration (tên PascalCase, EF tự thêm tiền tố thời gian; ví dụ AddBookmarks)
+dotnet ef migrations add <Name> --project src/COne.Infrastructure --startup-project src/COne.Api --output-dir Persistence/Migrations
+# Không có .NET SDK local: ghi tên vào .github/requests/ef-migration.txt rồi push lên main;
+# workflow "EF migration" sinh migration và tự commit (sau đó git pull).
 ```
 
 ## Cấu trúc và quy tắc phụ thuộc
