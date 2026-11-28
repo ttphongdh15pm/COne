@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/COne.Domain/COne.Domain.csproj" />
+    <Project Path="src/COne.Application/COne.Application.csproj" />
+    <Project Path="src/COne.Infrastructure/COne.Infrastructure.csproj" />
+    <Project Path="src/COne.Contracts/COne.Contracts.csproj" />
+    <Project Path="src/COne.Api/COne.Api.csproj" />
+    <Project Path="src/COne.Worker/COne.Worker.csproj" />
+    <Project Path="src/COne.Desktop/COne.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/COne.Domain.Tests/COne.Domain.Tests.csproj" />
+    <Project Path="tests/COne.Architecture.Tests/COne.Architecture.Tests.csproj" />
+    <Project Path="tests/COne.Api.IntegrationTests/COne.Api.IntegrationTests.csproj" />
+    <Project Path="tests/COne.Desktop.Tests/COne.Desktop.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>

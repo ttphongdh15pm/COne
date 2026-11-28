@@ -1,0 +1,35 @@
+---
+id: CT-014
+title: "Khung app desktop: đăng nhập, điều hướng, khay hệ thống"
+epic: EP-01
+type: Story
+priority: P0
+points: 8
+status: todo
+depends_on: [CT-010]
+urs: [NFR-05]
+spec: [TS-21, TS-6.1]
+sprint: 2
+---
+
+# CT-014 · Khung app desktop: đăng nhập, điều hướng, khay hệ thống
+
+## Mô tả
+
+Là người dùng, tôi muốn mở app, đăng nhập một lần và chuyển giữa các màn hình chính.
+
+## Tiêu chí nghiệm thu
+
+- [ ] Đăng nhập qua trình duyệt hệ thống (PKCE + loopback), lần sau tự đăng nhập bằng refresh token
+- [ ] Thanh điều hướng: Feed, Community, Lịch, Tài liệu, Đã lưu, Cài đặt
+- [ ] Đóng cửa sổ thì app thu xuống khay hệ thống, vẫn nhận thông báo; có tùy chọn khởi động cùng Windows
+- [ ] Tự kết nối lại SignalR khi mất mạng, hiện trạng thái "Mất kết nối"
+- [ ] Test headless cho điều hướng và ViewModel đăng nhập
+
+## Ghi chú thực hiện
+
+_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+
+## Câu hỏi mở
+
+_Không có._

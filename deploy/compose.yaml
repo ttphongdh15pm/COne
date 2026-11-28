@@ -1,0 +1,168 @@
+# Base stack, shared by every environment. Works with `docker compose` and `podman compose`.
+# Usage (from deploy/):
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d
+#   podman compose -f compose.yaml -f compose.dev.yaml up -d
+# Rules: see docs/TECH_SPEC.md TS-4. Only `proxy` publishes ports.
+
+name: cone
+
+x-dotnet-env: &dotnet-env
+  ConnectionStrings__Default: "Host=db;Port=5432;Database=cone;Username=cone"
+  Database__PasswordFile: /run/secrets/db_password
+
+services:
+  proxy:
+    image: docker.io/library/caddy:2.10
+    ports:
+      # High host ports so rootless Podman works without extra sysctl.
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - desktop_updates:/srv/updates:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_started
+      auth:
+        condition: service_started
+    networks: [edge]
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/COne.Api/Dockerfile
+    image: ${IMAGE_REGISTRY:-localhost}/cone/api:${IMAGE_TAG:-dev}
+    environment:
+      <<: *dotnet-env
+      ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
+    secrets: [db_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    # TODO(CT-009): add a healthcheck (the aspnet image has no curl/wget).
+    networks: [edge, backend]
+
+  worker:
+    build:
+      context: ..
+      dockerfile: src/COne.Worker/Dockerfile
+    image: ${IMAGE_REGISTRY:-localhost}/cone/worker:${IMAGE_TAG:-dev}
+    environment:
+      <<: *dotnet-env
+      DOTNET_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
+    secrets: [db_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    # `edge` gives outbound access to the internal SMTP server.
+    networks: [edge, backend]
+
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: cone
+      POSTGRES_DB: cone
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in deploy/.env}
+    secrets: [db_password]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cone -d cone"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  objectstore:
+    # S3-compatible storage (ADR-0003). MinIO is not used: its community images were discontinued.
+    image: docker.io/chrislusf/seaweedfs:${SEAWEEDFS_TAG:-3.80}
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/run/secrets/seaweedfs_s3_config"]
+    secrets: [seaweedfs_s3_config]
+    volumes:
+      - seaweed_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9333/cluster/status || exit 1"]
+      interval: 15s
+      retries: 10
+    networks: [backend]
+
+  search:
+    image: docker.io/getmeili/meilisearch:v1.15
+    environment:
+      # Meilisearch cannot read secrets from files; the key lives in deploy/.env (never committed).
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in deploy/.env}
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - search_data:/meili_data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7700/health || exit 1"]
+      interval: 15s
+      retries: 10
+    networks: [backend]
+
+  auth:
+    image: quay.io/keycloak/keycloak:26.3
+    command:
+      - start
+      - --http-enabled=true
+      - --http-relative-path=/auth
+      - --proxy-headers=xforwarded
+      - --hostname-strict=false
+      - --health-enabled=true
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in deploy/.env}
+    depends_on:
+      db:
+        condition: service_healthy
+    # `edge` lets Keycloak reach the organisation's AD/LDAP server.
+    networks: [edge, backend]
+
+  antivirus:
+    image: docker.io/clamav/clamav:1.4
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      start_period: 300s
+    # `edge` lets freshclam download signatures. Use an internal mirror if outbound access is not allowed.
+    networks: [edge, backend]
+
+  preview:
+    image: docker.io/gotenberg/gotenberg:8
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/health"]
+      interval: 30s
+    networks: [backend]
+
+networks:
+  edge: {}
+  backend:
+    internal: true
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+  desktop_updates: {}
+  pg_data: {}
+  seaweed_data: {}
+  search_data: {}
+  clamav_db: {}
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  seaweedfs_s3_config:
+    file: ./secrets/seaweedfs_s3.json

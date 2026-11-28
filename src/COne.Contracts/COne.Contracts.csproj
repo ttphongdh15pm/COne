@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DTOs shared by Api and Desktop. No dependencies: keep it serializable records only. -->
+</Project>

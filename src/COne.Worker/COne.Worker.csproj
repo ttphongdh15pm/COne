@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!-- Background jobs. Hangfire server is added in CT-006 (ADR-0004). -->
+  <ItemGroup>
+    <ProjectReference Include="..\COne.Application\COne.Application.csproj" />
+    <ProjectReference Include="..\COne.Infrastructure\COne.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

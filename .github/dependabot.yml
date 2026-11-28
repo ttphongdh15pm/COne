@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "Npgsql*"]
+      avalonia:
+        patterns: ["Avalonia*"]
+      testing:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Shouldly", "Testcontainers*", "coverlet*", "NetArchTest*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directories: ["/src/COne.Api", "/src/COne.Worker"]
+    schedule:
+      interval: weekly

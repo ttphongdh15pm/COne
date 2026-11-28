@@ -1,0 +1,13 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace COne.Application;
+
+public static class ApplicationServiceCollectionExtensions
+{
+    /// <summary>Registers use cases. Each feature adds its handlers here.</summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return services;
+    }
+}

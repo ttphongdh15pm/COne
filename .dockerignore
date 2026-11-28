@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/TestResults
+.git
+.vs
+.idea
+.claude
+docs
+tests
+deploy/secrets
+deploy/.env

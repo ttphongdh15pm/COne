@@ -1,0 +1,34 @@
+# Reverse proxy and TLS (docs/TECH_SPEC.md TS-5).
+# `tls internal` makes Caddy issue certificates from its own CA. With an organisation CA,
+# replace it with:  tls /etc/caddy/certs/site.crt /etc/caddy/certs/site.key
+{
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	tls internal
+	encode zstd gzip
+
+	request_body {
+		max_size 100MB
+	}
+
+	@api path /api/* /hubs/* /health/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle /auth/* {
+		reverse_proxy auth:8080
+	}
+
+	# Velopack update feed for the desktop app (CT-015).
+	handle_path /updates/* {
+		root * /srv/updates
+		file_server
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

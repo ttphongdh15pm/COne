@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:COne.Desktop.ViewModels"
+        x:Class="COne.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Width="1100" Height="720"
+        MinWidth="720" MinHeight="480">
+  <DockPanel>
+    <ListBox x:Name="Navigation"
+             DockPanel.Dock="Left"
+             Width="220"
+             ItemsSource="{Binding Sections}"
+             SelectedItem="{Binding SelectedSection}" />
+    <TextBlock x:Name="SectionTitle"
+               Margin="24"
+               FontSize="24"
+               Text="{Binding SelectedSection}" />
+  </DockPanel>
+</Window>

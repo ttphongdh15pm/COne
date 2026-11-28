@@ -1,0 +1,37 @@
+# Developer overrides: open ports for local debugging (dotnet run against containers) and add Mailpit.
+# A container on an internal-only network cannot publish ports, so exposed services also join `edge`.
+
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+  worker:
+    environment:
+      DOTNET_ENVIRONMENT: Development
+
+  db:
+    ports: ["5432:5432"]
+    networks: [backend, edge]
+
+  objectstore:
+    ports: ["8333:8333"]
+    networks: [backend, edge]
+
+  search:
+    ports: ["7700:7700"]
+    networks: [backend, edge]
+
+  auth:
+    command:
+      - start-dev
+      - --http-relative-path=/auth
+      - --proxy-headers=xforwarded
+    ports: ["8180:8080"]
+
+  mail:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"   # web UI
+      - "1025:1025"   # SMTP
+    networks: [backend, edge]
