@@ -1,6 +1,6 @@
 # Đặc tả kỹ thuật – COne
 
-- **Phiên bản:** 1.1 (bản nháp)
+- **Phiên bản:** 1.2 (bản nháp)
 - **Ngày:** 2026-11-28
 - **Tài liệu liên quan:** `URS.md` (yêu cầu nghiệp vụ), `tickets/` (kế hoạch thực hiện, mỗi ticket một file)
 - **Mã mục:** mỗi mục có mã `TS-<số>` để ticket dẫn chiếu
@@ -419,6 +419,32 @@ Quy mô lớn hơn: tách `db`, `search`, `objectstore` sang máy riêng, tăng 
 | FR-61 SMS, Zalo, Teams | Bỏ, trừ khi tổ chức có SMS gateway nội bộ |
 
 ---
+
+## TS-22. Đa ngôn ngữ
+
+Yêu cầu: NFR-07. MVP có tiếng Việt (mặc định) và tiếng Anh; kiến trúc cho phép thêm ngôn ngữ.
+
+**Quy tắc chung**
+- Code, comment, tên biến, dữ liệu test: **chỉ tiếng Anh**. Chữ hiển thị cho người dùng chỉ nằm trong file bản dịch.
+- Nội dung do người dùng viết (bài, bình luận, tên community) không dịch.
+- Ngôn ngữ của người dùng lưu ở `users.locale` (`vi`, `en`); dùng cho email, thông báo và lần đăng nhập sau (CT-012).
+
+**App desktop**
+- File bản dịch: `src/COne.Desktop/Resources/Strings.resx` (tiếng Anh, ngôn ngữ trung lập) và `Strings.vi.resx`. Khóa đặt theo dạng `<Khu vực>_<Tên>`, ví dụ `Nav_Calendar`.
+- `Localization/Localizer`: tra chuỗi, đổi ngôn ngữ lúc đang chạy, đồng thời đặt `CurrentCulture` để ngày giờ và số hiển thị theo ngôn ngữ đã chọn.
+- XAML: `Text="{l:Tr Nav_Calendar}"` (với `xmlns:l="using:COne.Desktop.Localization"`); chữ tự đổi khi đổi ngôn ngữ.
+- ViewModel: đọc `Localizer[key]` và nghe sự kiện `CultureChanged` để làm mới chữ.
+- Ngôn ngữ không hỗ trợ thì dùng tiếng Việt; khóa bị thiếu hiện `[Khóa]` để dễ phát hiện.
+- Test `LocalizationTests` chặn thiếu bản dịch: mọi file `Strings.*.resx` phải có đúng bộ khóa của `Strings.resx` và không có giá trị rỗng.
+
+**Thêm một ngôn ngữ**
+1. Tạo `Strings.<mã>.resx` với đủ mọi khóa.
+2. Thêm mã vào `Localizer.SupportedCultures` và khóa `Language_<mã>` (tên ngôn ngữ viết bằng chính ngôn ngữ đó) vào mọi file.
+3. Server: thêm mã vào danh sách ngôn ngữ hỗ trợ của Api (khi làm phần server, xem dưới).
+
+**Server (làm khi có email/thông báo, CT-108)**
+- Api dùng `RequestLocalization` theo header `Accept-Language` cho thông báo lỗi `ProblemDetails`.
+- Email và thông báo dùng `users.locale` của người nhận, không theo người gửi.
 
 ## TS-20. Câu hỏi mở kỹ thuật
 

@@ -87,7 +87,8 @@ Dùng `/implement CT-xxx`. Các bước:
 ## Quy ước code
 
 **Chung**
-- Code, tên biến, comment, commit message: **tiếng Anh**. Tài liệu trong `docs/`: tiếng Việt.
+- Code, tên biến, comment, dữ liệu test, commit message: **chỉ tiếng Anh, không dùng tiếng Việt**. Tài liệu trong `docs/`: tiếng Việt.
+- Chữ hiển thị cho người dùng: **chỉ nằm trong file bản dịch** (`Resources/Strings.resx` tiếng Anh, `Strings.vi.resx` tiếng Việt). Mọi khóa mới phải có ở tất cả file, nếu thiếu thì `LocalizationTests` sẽ đỏ. Xem TS-22.
 - Nullable bật, warning là lỗi. Không dùng `#pragma warning disable` hay `!` (null-forgiving) để lấp lỗi, trừ khi có comment giải thích.
 - File-scoped namespace, `_camelCase` cho field private, `PascalCase` cho static readonly và const.
 - Mọi hàm I/O là `async` và nhận `CancellationToken`.
@@ -113,7 +114,7 @@ Dùng `/implement CT-xxx`. Các bước:
 - MVVM với CommunityToolkit.Mvvm. ViewModel không tham chiếu `Avalonia.Controls` (có test kiến trúc chặn).
 - Dùng compiled binding: mọi view khai báo `x:DataType`.
 - Code-behind chỉ có `InitializeComponent` và xử lý thuần giao diện (focus, animation).
-- Chuỗi hiển thị đưa vào resource (vi, en) theo CT-108; trước đó đánh dấu `TODO(CT-108)`.
+- Chữ trong XAML dùng `{l:Tr Khoa}`; ViewModel dùng `Localizer["Khoa"]` và nghe `CultureChanged`. Không viết chữ hiển thị thẳng trong code.
 - Mỗi màn hình mới có ít nhất một test headless (`[AvaloniaFact]`).
 
 **Test**

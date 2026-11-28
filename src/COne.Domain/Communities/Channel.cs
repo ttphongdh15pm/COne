@@ -6,7 +6,8 @@ namespace COne.Domain.Communities;
 public sealed class Channel : Entity
 {
     public const int MaxNameLength = 100;
-    public const string DefaultName = "Chung";
+    /// <summary>Stored name of the default channel; the desktop app shows a translated label.</summary>
+    public const string DefaultName = "General";
 
     private Channel()
     {

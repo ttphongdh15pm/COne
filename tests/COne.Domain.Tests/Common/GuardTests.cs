@@ -9,7 +9,7 @@ public sealed class GuardTests
     [Fact]
     public void User_email_is_stored_lower_case()
     {
-        User.Create("sub-1", "An.Nguyen@Company.VN", "An Nguyễn", Now).Email.ShouldBe("an.nguyen@company.vn");
+        User.Create("sub-1", "An.Nguyen@Company.VN", "An Nguyen", Now).Email.ShouldBe("an.nguyen@company.vn");
     }
 
     [Fact]

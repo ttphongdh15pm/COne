@@ -1,20 +1,40 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:COne.Desktop.ViewModels"
+        xmlns:l="using:COne.Desktop.Localization"
         x:Class="COne.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="{Binding Title}"
+        Title="{l:Tr App_Title}"
         Width="1100" Height="720"
         MinWidth="720" MinHeight="480">
   <DockPanel>
-    <ListBox x:Name="Navigation"
-             DockPanel.Dock="Left"
-             Width="220"
-             ItemsSource="{Binding Sections}"
-             SelectedItem="{Binding SelectedSection}" />
+    <DockPanel DockPanel.Dock="Left" Width="220">
+      <StackPanel DockPanel.Dock="Bottom" Margin="12" Spacing="4">
+        <TextBlock x:Name="LanguageLabel" Text="{l:Tr Settings_Language}" />
+        <ComboBox x:Name="LanguagePicker"
+                  HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding Languages}"
+                  SelectedItem="{Binding SelectedLanguage}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:LanguageOption">
+              <TextBlock Text="{Binding NativeName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <ListBox x:Name="Navigation"
+               ItemsSource="{Binding Sections}"
+               SelectedItem="{Binding SelectedSection}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:NavigationItem">
+            <TextBlock Text="{Binding Title}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
     <TextBlock x:Name="SectionTitle"
                Margin="24"
                FontSize="24"
-               Text="{Binding SelectedSection}" />
+               Text="{Binding SelectedSection.Title}" />
   </DockPanel>
 </Window>

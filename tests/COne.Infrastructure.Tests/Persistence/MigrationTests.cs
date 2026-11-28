@@ -65,10 +65,10 @@ public sealed class MigrationTests : IAsyncLifetime
         Guid postId;
         await using (var context = CreateContext())
         {
-            var author = User.Create("sub-" + Guid.NewGuid(), $"{Guid.NewGuid():N}@cone.test", "Tác giả", Now);
-            var community = Community.Create("Phòng IT", $"it-{Guid.NewGuid():N}", null, CommunityVisibility.Private, author.Id, Now);
+            var author = User.Create("sub-" + Guid.NewGuid(), $"{Guid.NewGuid():N}@cone.test", "Author", Now);
+            var community = Community.Create("IT department", $"it-{Guid.NewGuid():N}", null, CommunityVisibility.Private, author.Id, Now);
             var channel = Channel.Create(community.Id, Channel.DefaultName, isDefault: true, membersCanPost: false, sortOrder: 0, Now);
-            var post = Post.CreateDraft(community.Id, channel.Id, author.Id, "Bảo trì máy chủ", "Tối nay 22h", Importance.Important, false, Now);
+            var post = Post.CreateDraft(community.Id, channel.Id, author.Id, "Server maintenance", "Tonight at 22:00", Importance.Important, false, Now);
             post.Publish(Now);
 
             context.AddRange(author, community, channel, post);

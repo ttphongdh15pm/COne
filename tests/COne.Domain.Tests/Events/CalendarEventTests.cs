@@ -7,7 +7,7 @@ public sealed class CalendarEventTests
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 3, 0, 0, TimeSpan.Zero);
 
     private static CalendarEvent Create(DateTimeOffset startsAt, DateTimeOffset endsAt, string? rrule = null) =>
-        CalendarEvent.Create(Guid.CreateVersion7(), "Họp giao ban", "", startsAt, endsAt, false, "Asia/Ho_Chi_Minh", rrule, Guid.CreateVersion7(), Now);
+        CalendarEvent.Create(Guid.CreateVersion7(), "Weekly sync", "", startsAt, endsAt, false, "Asia/Ho_Chi_Minh", rrule, Guid.CreateVersion7(), Now);
 
     [Fact]
     public void Event_must_end_after_it_starts()

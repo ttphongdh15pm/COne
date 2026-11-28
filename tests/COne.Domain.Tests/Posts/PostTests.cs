@@ -12,9 +12,9 @@ public sealed class PostTests
     [Fact]
     public void CreateDraft_trims_title_and_starts_as_draft()
     {
-        var post = Draft("  Lịch nghỉ Tết  ", Importance.Normal);
+        var post = Draft("  Holiday schedule  ", Importance.Normal);
 
-        post.Title.ShouldBe("Lịch nghỉ Tết");
+        post.Title.ShouldBe("Holiday schedule");
         post.Status.ShouldBe(PostStatus.Draft);
         post.PublishAt.ShouldBeNull();
     }
@@ -36,13 +36,13 @@ public sealed class PostTests
     [Fact]
     public void Urgent_post_always_requires_read_confirmation()
     {
-        Draft("Mất điện tòa nhà", Importance.Urgent).RequiresReadConfirmation.ShouldBeTrue();
+        Draft("Power outage in building A", Importance.Urgent).RequiresReadConfirmation.ShouldBeTrue();
     }
 
     [Fact]
     public void Normal_post_keeps_read_confirmation_choice()
     {
-        Draft("Bản tin tuần", Importance.Normal).RequiresReadConfirmation.ShouldBeFalse();
+        Draft("Weekly newsletter", Importance.Normal).RequiresReadConfirmation.ShouldBeFalse();
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class PostTests
     [Fact]
     public void MarkDeleted_sets_deleted_at()
     {
-        var post = Draft("Bản tin", Importance.Normal);
+        var post = Draft("Newsletter", Importance.Normal);
 
         post.MarkDeleted(Now.AddHours(1));
 
