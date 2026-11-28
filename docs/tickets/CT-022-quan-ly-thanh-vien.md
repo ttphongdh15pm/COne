@@ -5,7 +5,7 @@ epic: EP-02
 type: Story
 priority: P0
 points: 5
-status: in-progress
+status: done
 depends_on: [CT-020]
 urs: [FR-12]
 spec: [TS-6.3]
@@ -16,11 +16,11 @@ sprint: 2
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Mời người đã có tài khoản (tìm theo tên/email, một hoặc nhiều người, dán danh sách email), chọn vai trò khi mời; người được mời nhận thông báo và chấp nhận/từ chối trong app, không gửi email (quyết định của người dùng 2026-11-29)
-- [ ] Duyệt/từ chối yêu cầu tham gia, người xin nhận thông báo kết quả
-- [ ] Đổi vai trò thành viên, xóa thành viên
-- [ ] Thành viên tự rời community (trừ Owner cuối cùng)
-- [ ] Danh sách thành viên có tìm kiếm và phân trang
+- [x] Mời người đã có tài khoản (tìm theo tên/email, một hoặc nhiều người, dán danh sách email), chọn vai trò khi mời; người được mời nhận thông báo và chấp nhận/từ chối trong app, không gửi email (quyết định của người dùng 2026-11-29)
+- [x] Duyệt/từ chối yêu cầu tham gia, người xin nhận thông báo kết quả
+- [x] Đổi vai trò thành viên, xóa thành viên
+- [x] Thành viên tự rời community (trừ Owner cuối cùng)
+- [x] Danh sách thành viên có tìm kiếm và phân trang
 
 ## Ghi chú thực hiện
 
@@ -42,8 +42,10 @@ sprint: 2
 
 **Web**: trang `/communities/{id}/members` (danh sách, tìm, phân trang, mời, duyệt yêu cầu, lời mời đang chờ, đổi vai trò, xóa có xác nhận); nút "Rời community" có xác nhận; lời mời và nút "Xin tham gia" ở trang Communities.
 
+**Kiểm tra**: CI xanh ở run 46203732761: 10 test tích hợp `MemberEndpointTests` với PostgreSQL thật, 14 test bUnit `MemberPagesTests`.
+
 **Test**: `InvitationTests`, `JoinRequestTests`, `MembershipRoleTests`, `MemberEndpointTests` (Integration), `MemberPagesTests` (bUnit), `MigrationTests` (thêm kiểm tra model không lệch migration).
 
 ## Câu hỏi mở
 
-_Không có._
+- Moderator hiện chỉ mời (Member/Guest) và xóa Member/Guest; đổi vai trò vẫn chỉ Owner theo ma trận TS-6.3. Nếu muốn Moderator đổi vai trò Member ↔ Guest thì cần sửa ma trận.
