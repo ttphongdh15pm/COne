@@ -43,6 +43,7 @@ jobs:
         shell: bash
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.15
+          ./scripts/ci-run.sh dotnet restore
           ./scripts/ci-run.sh dotnet ef migrations add "${{ steps.request.outputs.name }}" \
             --project src/COne.Infrastructure \
             --startup-project src/COne.Api \
