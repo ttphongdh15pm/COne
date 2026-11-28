@@ -28,12 +28,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _database.DisposeAsync();
     }
 
-    public HttpClient CreateClientFor(string subject, string email, string name = "Test User")
+    public HttpClient CreateClientFor(string subject, string email, string name = "Test User", params string[] realmRoles)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", TestTokens.Create(subject, email, name));
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", TestTokens.Create(subject, email, name, realmRoles));
         return client;
+    }
+
+    /// <summary>A new user with an allowed email, signed in.</summary>
+    public HttpClient CreateNewUserClient(params string[] realmRoles)
+    {
+        var subject = $"sub-{Guid.NewGuid():N}";
+        return CreateClientFor(subject, $"{subject}@tma.com.vn", "Test User", realmRoles);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

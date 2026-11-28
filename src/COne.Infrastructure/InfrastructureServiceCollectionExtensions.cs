@@ -1,4 +1,5 @@
 using COne.Application.Authorization;
+using COne.Application.Communities;
 using COne.Application.Users;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Persistence.Repositories;
@@ -20,6 +21,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
+        services.AddScoped<ICommunityRepository, CommunityRepository>();
 
         // Always inject TimeProvider instead of calling DateTime.Now / DateTimeOffset.UtcNow.
         services.AddSingleton(TimeProvider.System);

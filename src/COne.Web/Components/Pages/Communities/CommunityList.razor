@@ -1,0 +1,31 @@
+@page "/communities"
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Nav_Communities"] · @T["App_Title"]</PageTitle>
+
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Nav_Communities"]</RadzenText>
+    <RadzenButton id="create-community" Icon="add" Text="@T["Communities_Create"]" Click="@(() => Navigation.NavigateTo("communities/new"))" />
+</RadzenStack>
+
+@if (_communities is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_communities.Count == 0)
+{
+    <RadzenText id="no-communities">@T["Communities_Empty"]</RadzenText>
+}
+else
+{
+    <CommunitySection Id="my-communities" Title="@T["Communities_Mine"]" Items="@_communities.Where(c => c.MyRole is not null).ToList()" />
+    <CommunitySection Id="discover-communities" Title="@T["Communities_Discover"]" Items="@_communities.Where(c => c.MyRole is null).ToList()" />
+}
+
+@code {
+    private IReadOnlyList<CommunityResponse>? _communities;
+
+    protected override async Task OnInitializedAsync() =>
+        _communities = await SessionGuard.RunAsync(Navigation, () => Api.ListCommunitiesAsync(CancellationToken.None));
+}

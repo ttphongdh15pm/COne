@@ -1,6 +1,7 @@
 using COne.Api.Authentication;
 using COne.Api.Endpoints;
 using COne.Application;
+using COne.Application.Communities;
 using COne.Infrastructure;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -12,6 +13,7 @@ builder.Logging.AddJsonConsole();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddConeAuthentication(builder.Configuration);
+builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services
@@ -35,6 +37,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 
 app.MapMetaEndpoints();
 app.MapMeEndpoints();
+app.MapCommunityEndpoints();
 
 app.Run();
 

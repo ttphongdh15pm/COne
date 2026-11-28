@@ -29,6 +29,28 @@ public sealed class Community : Entity
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>Owner edits name, description and visibility (CT-020).</summary>
+    public void Update(string name, string? description, CommunityVisibility visibility, DateTimeOffset now)
+    {
+        Name = Guard.Text(name, MaxNameLength, nameof(name));
+        Description = Guard.OptionalText(description, MaxDescriptionLength, nameof(description));
+        Visibility = visibility;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    /// <summary>Archived communities disappear from the directory and stay readable for their members.</summary>
+    public void Archive(DateTimeOffset now)
+    {
+        IsArchived = true;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    public void Restore(DateTimeOffset now)
+    {
+        IsArchived = false;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
     public static Community Create(
         string name, string slug, string? description, CommunityVisibility visibility, Guid createdBy, DateTimeOffset now) => new()
         {

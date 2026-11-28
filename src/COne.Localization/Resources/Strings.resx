@@ -66,4 +66,100 @@
   <data name="Home_Welcome" xml:space="preserve">
     <value>Hello, {0}.</value>
   </data>
+  <data name="Communities_Create" xml:space="preserve">
+    <value>Create community</value>
+  </data>
+  <data name="Communities_Empty" xml:space="preserve">
+    <value>There are no communities yet. Create the first one.</value>
+  </data>
+  <data name="Communities_Mine" xml:space="preserve">
+    <value>Your communities</value>
+  </data>
+  <data name="Communities_Discover" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="Community_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Community_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Community_Visibility" xml:space="preserve">
+    <value>Who can find and join</value>
+  </data>
+  <data name="Community_Visibility_Public" xml:space="preserve">
+    <value>Public: everyone can find it and join</value>
+  </data>
+  <data name="Community_Visibility_Private" xml:space="preserve">
+    <value>Private: everyone can find it, members are approved</value>
+  </data>
+  <data name="Community_Visibility_InviteOnly" xml:space="preserve">
+    <value>Invite only: hidden, members are invited</value>
+  </data>
+  <data name="Community_VisibilityShort_Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Community_VisibilityShort_Private" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="Community_VisibilityShort_InviteOnly" xml:space="preserve">
+    <value>Invite only</value>
+  </data>
+  <data name="Community_Role_Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Community_Role_Moderator" xml:space="preserve">
+    <value>Moderator</value>
+  </data>
+  <data name="Community_Role_Member" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="Community_Role_Guest" xml:space="preserve">
+    <value>Guest</value>
+  </data>
+  <data name="Community_Archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Community_Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="Community_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Community_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Community_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Community_Saved" xml:space="preserve">
+    <value>Changes saved.</value>
+  </data>
+  <data name="Community_Error" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
+  <data name="Community_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Community_LimitReached" xml:space="preserve">
+    <value>You have reached the maximum number of communities you can create. Archive one to create another.</value>
+  </data>
+  <data name="Community_NotFound" xml:space="preserve">
+    <value>This community does not exist or you do not have access to it.</value>
+  </data>
+  <data name="Community_NotMember" xml:space="preserve">
+    <value>You are not a member of this community.</value>
+  </data>
+  <data name="Community_ArchiveSection" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Community_ArchiveHelp" xml:space="preserve">
+    <value>An archived community is hidden from the directory and cannot be joined. Members can still read it.</value>
+  </data>
+  <data name="Community_Archive" xml:space="preserve">
+    <value>Archive community</value>
+  </data>
+  <data name="Community_Restore" xml:space="preserve">
+    <value>Restore community</value>
+  </data>
 </root>

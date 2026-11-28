@@ -1,0 +1,27 @@
+@using COne.Contracts.Communities
+
+@if (Items.Count > 0)
+{
+    <section id="@Id" class="rz-mt-6">
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">@Title</RadzenText>
+        <RadzenRow Gap="1rem">
+            @foreach (var community in Items)
+            {
+                <RadzenColumn Size="12" SizeMD="6" SizeLG="4">
+                    <CommunityCard Community="@community" />
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CommunityResponse> Items { get; set; } = [];
+}

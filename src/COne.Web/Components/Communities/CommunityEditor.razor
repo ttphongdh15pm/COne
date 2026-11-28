@@ -1,0 +1,50 @@
+@* Shared form for creating a community and for its settings page (CT-020). *@
+
+<RadzenTemplateForm TItem="CommunityForm" Data="@Model" Submit="@(_ => OnSubmit.InvokeAsync())">
+    <RadzenStack Gap="1rem" Style="max-width: 40rem">
+        <RadzenFormField Text="@T["Community_Name"]" Variant="Variant.Outlined">
+            <ChildContent>
+                <RadzenTextBox id="community-name" Name="Name" @bind-Value="@Model.Name" MaxLength="120" />
+            </ChildContent>
+            <Helper>
+                <RadzenRequiredValidator Component="Name" Text="@T["Community_NameRequired"]" />
+            </Helper>
+        </RadzenFormField>
+        <RadzenFormField Text="@T["Community_Description"]" Variant="Variant.Outlined">
+            <RadzenTextArea id="community-description" Name="Description" @bind-Value="@Model.Description" MaxLength="2000" Rows="3" />
+        </RadzenFormField>
+        <RadzenText TextStyle="TextStyle.Subtitle2">@T["Community_Visibility"]</RadzenText>
+        <RadzenRadioButtonList id="community-visibility" @bind-Value="@Model.Visibility" TValue="string" Orientation="Orientation.Vertical">
+            <Items>
+                @foreach (var visibility in CommunityForm.Visibilities)
+                {
+                    <RadzenRadioButtonListItem Text="@T["Community_Visibility_" + visibility]" Value="@visibility" />
+                }
+            </Items>
+        </RadzenRadioButtonList>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenButton id="community-submit" ButtonType="ButtonType.Submit" Text="@SubmitText" IsBusy="@Busy" />
+            @if (OnCancel.HasDelegate)
+            {
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => OnCancel.InvokeAsync())" />
+            }
+        </RadzenStack>
+    </RadzenStack>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public CommunityForm Model { get; set; } = new();
+
+    [Parameter, EditorRequired]
+    public string SubmitText { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnSubmit { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

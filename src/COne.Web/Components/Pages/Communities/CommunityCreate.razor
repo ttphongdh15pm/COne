@@ -1,0 +1,42 @@
+@page "/communities/new"
+@using System.Net
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Communities_Create"] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Communities_Create"]</RadzenText>
+
+@if (_error is not null)
+{
+    <RadzenAlert id="create-error" AlertStyle="AlertStyle.Danger" AllowClose="false" Variant="Variant.Flat">@T[_error]</RadzenAlert>
+}
+
+<CommunityEditor Model="@_form" SubmitText="@T["Communities_Create"]" Busy="@_busy" OnSubmit="CreateAsync"
+                 OnCancel="@(() => Navigation.NavigateTo("communities"))" />
+
+@code {
+    private readonly CommunityForm _form = new();
+    private bool _busy;
+    private string? _error;
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _error = null;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.CreateCommunityAsync(_form.ToCreateRequest(), CancellationToken.None));
+        _busy = false;
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result is { IsSuccess: true, Value: { } community })
+        {
+            Navigation.NavigateTo($"communities/{community.Id}");
+            return;
+        }
+
+        _error = result.Status == HttpStatusCode.Conflict ? "Community_LimitReached" : "Community_Error";
+    }
+}

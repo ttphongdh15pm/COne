@@ -1,0 +1,17 @@
+@using COne.Contracts.Communities
+
+<RadzenCard class="community-card" Variant="Variant.Outlined">
+    <RadzenStack Gap="0.25rem">
+        <RadzenLink Path="@($"communities/{Community.Id}")" Text="@Community.Name" class="rz-text-h6" />
+        @if (!string.IsNullOrWhiteSpace(Community.Description))
+        {
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-color-base-600">@Community.Description</RadzenText>
+        }
+        <CommunityBadges Community="@Community" />
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public CommunityResponse Community { get; set; } = default!; // Set by the parent; EditorRequired enforces it.
+}

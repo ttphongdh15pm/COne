@@ -1,4 +1,5 @@
 using COne.Application.Authorization;
+using COne.Application.Communities;
 using COne.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,7 @@ public static class ApplicationServiceCollectionExtensions
 
         services.AddScoped<UserProvisioning>();
         services.AddScoped<CommunityAuthorizer>();
+        services.AddScoped<CommunityService>();
 
         return services;
     }

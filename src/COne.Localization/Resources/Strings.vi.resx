@@ -66,4 +66,100 @@
   <data name="Home_Welcome" xml:space="preserve">
     <value>Xin chào, {0}.</value>
   </data>
+  <data name="Communities_Create" xml:space="preserve">
+    <value>Tạo cộng đồng</value>
+  </data>
+  <data name="Communities_Empty" xml:space="preserve">
+    <value>Chưa có cộng đồng nào. Hãy tạo cộng đồng đầu tiên.</value>
+  </data>
+  <data name="Communities_Mine" xml:space="preserve">
+    <value>Cộng đồng của bạn</value>
+  </data>
+  <data name="Communities_Discover" xml:space="preserve">
+    <value>Khám phá</value>
+  </data>
+  <data name="Community_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Community_Description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="Community_Visibility" xml:space="preserve">
+    <value>Ai được tìm thấy và tham gia</value>
+  </data>
+  <data name="Community_Visibility_Public" xml:space="preserve">
+    <value>Công khai: mọi người đều thấy và tự tham gia được</value>
+  </data>
+  <data name="Community_Visibility_Private" xml:space="preserve">
+    <value>Riêng tư: mọi người đều thấy, thành viên phải được duyệt</value>
+  </data>
+  <data name="Community_Visibility_InviteOnly" xml:space="preserve">
+    <value>Chỉ mời: ẩn khỏi danh sách, thành viên được mời</value>
+  </data>
+  <data name="Community_VisibilityShort_Public" xml:space="preserve">
+    <value>Công khai</value>
+  </data>
+  <data name="Community_VisibilityShort_Private" xml:space="preserve">
+    <value>Riêng tư</value>
+  </data>
+  <data name="Community_VisibilityShort_InviteOnly" xml:space="preserve">
+    <value>Chỉ mời</value>
+  </data>
+  <data name="Community_Role_Owner" xml:space="preserve">
+    <value>Chủ sở hữu</value>
+  </data>
+  <data name="Community_Role_Moderator" xml:space="preserve">
+    <value>Người điều hành</value>
+  </data>
+  <data name="Community_Role_Member" xml:space="preserve">
+    <value>Thành viên</value>
+  </data>
+  <data name="Community_Role_Guest" xml:space="preserve">
+    <value>Khách</value>
+  </data>
+  <data name="Community_Archived" xml:space="preserve">
+    <value>Đã lưu trữ</value>
+  </data>
+  <data name="Community_Join" xml:space="preserve">
+    <value>Tham gia</value>
+  </data>
+  <data name="Community_Settings" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="Community_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Community_Cancel" xml:space="preserve">
+    <value>Hủy</value>
+  </data>
+  <data name="Community_Saved" xml:space="preserve">
+    <value>Đã lưu thay đổi.</value>
+  </data>
+  <data name="Community_Error" xml:space="preserve">
+    <value>Đã có lỗi. Vui lòng thử lại.</value>
+  </data>
+  <data name="Community_NameRequired" xml:space="preserve">
+    <value>Hãy nhập tên.</value>
+  </data>
+  <data name="Community_LimitReached" xml:space="preserve">
+    <value>Bạn đã tạo đủ số cộng đồng tối đa. Hãy lưu trữ bớt một cộng đồng để tạo mới.</value>
+  </data>
+  <data name="Community_NotFound" xml:space="preserve">
+    <value>Cộng đồng này không tồn tại hoặc bạn không có quyền truy cập.</value>
+  </data>
+  <data name="Community_NotMember" xml:space="preserve">
+    <value>Bạn chưa là thành viên của cộng đồng này.</value>
+  </data>
+  <data name="Community_ArchiveSection" xml:space="preserve">
+    <value>Lưu trữ</value>
+  </data>
+  <data name="Community_ArchiveHelp" xml:space="preserve">
+    <value>Cộng đồng đã lưu trữ bị ẩn khỏi danh sách và không thể tham gia. Thành viên vẫn đọc được.</value>
+  </data>
+  <data name="Community_Archive" xml:space="preserve">
+    <value>Lưu trữ cộng đồng</value>
+  </data>
+  <data name="Community_Restore" xml:space="preserve">
+    <value>Khôi phục cộng đồng</value>
+  </data>
 </root>

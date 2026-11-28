@@ -1,0 +1,76 @@
+@page "/communities/{CommunityId:guid}"
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(_community?.Name ?? T["Nav_Communities"]) · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_community is null)
+{
+    <RadzenAlert id="community-not-found" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Community_NotFound"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@_community.Name</RadzenText>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            @if (CanJoin)
+            {
+                <RadzenButton id="join-community" Icon="group_add" Text="@T["Community_Join"]" IsBusy="@_busy" Click="JoinAsync" />
+            }
+            @if (_community.MyRole == "Owner")
+            {
+                <RadzenButton id="community-settings" ButtonStyle="ButtonStyle.Light" Icon="settings" Text="@T["Community_Settings"]"
+                              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/settings"))" />
+            }
+        </RadzenStack>
+    </RadzenStack>
+    <CommunityBadges Community="@_community" />
+    @if (!string.IsNullOrWhiteSpace(_community.Description))
+    {
+        <RadzenText id="community-description" class="rz-mt-4" Style="white-space: pre-line">@_community.Description</RadzenText>
+    }
+    @if (_community.MyRole is null)
+    {
+        <RadzenText id="not-member" class="rz-mt-4 rz-color-base-600">@T["Community_NotMember"]</RadzenText>
+    }
+    @if (_error)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false" Variant="Variant.Flat">@T["Community_Error"]</RadzenAlert>
+    }
+}
+
+@code {
+    private CommunityResponse? _community;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _error;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    private bool CanJoin => _community is { MyRole: null, IsArchived: false, Visibility: CommunityVisibilities.Public };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
+        _community = result?.Value;
+        _loading = false;
+    }
+
+    private async Task JoinAsync()
+    {
+        _busy = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.JoinCommunityAsync(CommunityId, CancellationToken.None));
+        _busy = false;
+        _error = result is { IsSuccess: false };
+        if (result is { IsSuccess: true, Value: { } community })
+        {
+            _community = community;
+        }
+    }
+}

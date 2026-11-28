@@ -1,0 +1,18 @@
+@using COne.Contracts.Communities
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" Wrap="FlexWrap.Wrap">
+    <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@T["Community_VisibilityShort_" + Community.Visibility]" />
+    @if (Community.MyRole is { } role)
+    {
+        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@T["Community_Role_" + role]" class="community-role" />
+    }
+    @if (Community.IsArchived)
+    {
+        <RadzenBadge BadgeStyle="BadgeStyle.Warning" Text="@T["Community_Archived"]" class="community-archived" />
+    }
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public CommunityResponse Community { get; set; } = default!; // Set by the parent; EditorRequired enforces it.
+}

@@ -13,18 +13,26 @@ internal static class TestTokens
     public static readonly SymmetricSecurityKey SigningKey =
         new(Encoding.UTF8.GetBytes("cone-integration-test-signing-key-0123456789"));
 
-    public static string Create(string subject, string email, string name) =>
-        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+    public static string Create(string subject, string email, string name, params string[] realmRoles)
+    {
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = subject,
+            ["email"] = email,
+            ["name"] = name,
+        };
+        if (realmRoles.Length > 0)
+        {
+            claims["realm_access"] = new Dictionary<string, object> { ["roles"] = realmRoles };
+        }
+
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer,
             Audience = Audience,
             Expires = TimeProvider.System.GetUtcNow().AddHours(1).UtcDateTime,
-            Claims = new Dictionary<string, object>
-            {
-                ["sub"] = subject,
-                ["email"] = email,
-                ["name"] = name,
-            },
+            Claims = claims,
             SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256),
         });
+    }
 }

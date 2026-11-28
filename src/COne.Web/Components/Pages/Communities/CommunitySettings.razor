@@ -1,0 +1,97 @@
+@page "/communities/{CommunityId:guid}/settings"
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Community_Settings"] · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_community is null || _form is null || _community.MyRole != "Owner")
+{
+    <RadzenAlert id="community-not-found" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Community_NotFound"]</RadzenAlert>
+}
+else
+{
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Community_Settings"]: @_community.Name</RadzenText>
+    <CommunityBadges Community="@_community" />
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="settings-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+    }
+
+    <div class="rz-mt-4">
+        <CommunityEditor Model="@_form" SubmitText="@T["Community_Save"]" Busy="@_busy" OnSubmit="SaveAsync"
+                         OnCancel="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+    </div>
+
+    <RadzenStack class="rz-mt-8" Gap="0.5rem" AlignItems="AlignItems.Start">
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">@T["Community_ArchiveSection"]</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2">@T["Community_ArchiveHelp"]</RadzenText>
+        @if (_community.IsArchived)
+        {
+            <RadzenButton id="restore-community" ButtonStyle="ButtonStyle.Secondary" Text="@T["Community_Restore"]" Click="@(() => SetArchivedAsync(false))" />
+        }
+        else
+        {
+            <RadzenButton id="archive-community" ButtonStyle="ButtonStyle.Warning" Text="@T["Community_Archive"]" Click="@(() => SetArchivedAsync(true))" />
+        }
+    </RadzenStack>
+}
+
+@code {
+    private CommunityResponse? _community;
+    private CommunityForm? _form;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private string? _message;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
+        _community = result?.Value;
+        _form = _community is null ? null : CommunityForm.From(_community);
+        _loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.UpdateCommunityAsync(CommunityId, _form.ToUpdateRequest(), CancellationToken.None));
+        _busy = false;
+        Show(result);
+    }
+
+    private async Task SetArchivedAsync(bool archived)
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetCommunityArchivedAsync(CommunityId, archived, CancellationToken.None));
+        Show(result);
+    }
+
+    private void Show(ApiResult<CommunityResponse>? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        _failed = !result.IsSuccess;
+        _message = result.IsSuccess ? "Community_Saved" : "Community_Error";
+        if (result is { IsSuccess: true, Value: { } community })
+        {
+            _community = community;
+        }
+    }
+}
