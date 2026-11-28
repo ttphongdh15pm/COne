@@ -21,27 +21,31 @@ jobs:
     name: Build and test (Linux)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Restore
-        run: dotnet restore
+        shell: bash
+        run: ./scripts/ci-run.sh dotnet restore
 
       - name: Format check
-        run: dotnet format --verify-no-changes --no-restore
+        shell: bash
+        run: ./scripts/ci-run.sh dotnet format --verify-no-changes --no-restore
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        shell: bash
+        run: ./scripts/ci-run.sh dotnet build --configuration Release --no-restore
 
       - name: Test (unit, architecture, desktop headless, integration with Testcontainers)
-        run: dotnet test --configuration Release --no-build --logger trx --results-directory TestResults
+        shell: bash
+        run: ./scripts/ci-run.sh dotnet test --configuration Release --no-build --logger trx --results-directory TestResults
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-linux
           path: TestResults
@@ -50,21 +54,22 @@ jobs:
     name: Desktop on Windows
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Build and test desktop
-        run: dotnet test tests/COne.Desktop.Tests --configuration Release
+        shell: bash
+        run: ./scripts/ci-run.sh dotnet test tests/COne.Desktop.Tests --configuration Release
 
   compose:
     name: Compose files and images
     runs-on: ubuntu-latest
     needs: build-test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Create throwaway secrets
         run: ./scripts/init-secrets.sh
