@@ -36,4 +36,4 @@ MVP hỗ trợ tiếng Việt (mặc định) và tiếng Anh; kiến trúc cho 
 
 ## Câu hỏi mở
 
-- Người dùng yêu cầu (2026-11-28) mở rộng NFR-07 thành: hỗ trợ nhiều ngôn ngữ, MVP có tiếng Việt và tiếng Anh, đổi ngôn ngữ ngay trong app. `docs/URS.md` chỉ người dùng sửa; đề xuất câu chữ mới cho NFR-07 nằm trong câu trả lời gửi người dùng.
+_Không có._ (2026-11-28: người dùng đã duyệt câu chữ mới cho NFR-07, URS lên v1.2.)

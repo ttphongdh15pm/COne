@@ -1,6 +1,6 @@
 # URS – COne (Thông báo, Tài liệu, Nhắc lịch)
 
-- **Phiên bản:** 1.1
+- **Phiên bản:** 1.2
 - **Ngày:** 2026-11-28
 - **Tham chiếu:** MS Teams Community
 - **Đặc tả kỹ thuật:** `TECH_SPEC.md`
@@ -137,7 +137,7 @@ Cột Ưu tiên: **MVP** = làm trong bản đầu, **GĐ2** = giai đoạn sau.
 | NFR-04 | Thời gian | Lưu giờ theo UTC, hiển thị theo múi giờ từng người |
 | NFR-05 | Nền tảng | App desktop: Windows 10/11 bắt buộc; macOS và Linux nếu không tốn thêm nhiều công. Web và mobile: giai đoạn sau |
 | NFR-06 | Tích hợp | REST API, webhook cho hệ thống khác |
-| NFR-07 | Ngôn ngữ | Tiếng Việt và tiếng Anh |
+| NFR-07 | Ngôn ngữ | Hỗ trợ nhiều ngôn ngữ. MVP có tiếng Việt (mặc định) và tiếng Anh. Người dùng đổi ngôn ngữ trong app, áp dụng ngay không cần khởi động lại. Thêm ngôn ngữ mới chỉ cần thêm file bản dịch |
 | NFR-08 | Khả năng truy cập | Đáp ứng chuẩn WCAG 2.1 mức AA |
 | NFR-09 | Vận hành | Sao lưu định kỳ, giám sát, cảnh báo lỗi |
 | NFR-10 | Triển khai | Tự host trên hạ tầng của tổ chức bằng container (Docker Desktop hoặc Podman); không dùng cloud service. Dữ liệu nằm hoàn toàn trong hạ tầng nội bộ |
