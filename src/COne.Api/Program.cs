@@ -38,6 +38,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 app.MapMetaEndpoints();
 app.MapMeEndpoints();
 app.MapCommunityEndpoints();
+app.MapChannelEndpoints();
 
 app.Run();
 

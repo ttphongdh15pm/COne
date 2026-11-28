@@ -21,6 +21,11 @@ else
             {
                 <RadzenButton id="join-community" Icon="group_add" Text="@T["Community_Join"]" IsBusy="@_busy" Click="JoinAsync" />
             }
+            @if (_community.MyRole is "Owner" or "Moderator")
+            {
+                <RadzenButton id="manage-channels" ButtonStyle="ButtonStyle.Light" Icon="tag" Text="@T["Channel_Manage"]"
+                              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/channels"))" />
+            }
             @if (_community.MyRole == "Owner")
             {
                 <RadzenButton id="community-settings" ButtonStyle="ButtonStyle.Light" Icon="settings" Text="@T["Community_Settings"]"
@@ -32,6 +37,11 @@ else
     @if (!string.IsNullOrWhiteSpace(_community.Description))
     {
         <RadzenText id="community-description" class="rz-mt-4" Style="white-space: pre-line">@_community.Description</RadzenText>
+    }
+    @if (_channels.Count > 0)
+    {
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Channel_Title"]</RadzenText>
+        <ChannelList Channels="@_channels" />
     }
     @if (_community.MyRole is null)
     {
@@ -45,6 +55,7 @@ else
 
 @code {
     private CommunityResponse? _community;
+    private IReadOnlyList<ChannelResponse> _channels = [];
     private bool _loading = true;
     private bool _busy;
     private bool _error;
@@ -59,8 +70,15 @@ else
         _loading = true;
         var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
         _community = result?.Value;
+        await LoadChannelsAsync();
         _loading = false;
     }
+
+    // Only members can read channels; non-members of a public community see the description only.
+    private async Task LoadChannelsAsync() =>
+        _channels = _community is { MyRole: not null }
+            ? await SessionGuard.RunAsync(Navigation, () => Api.ListChannelsAsync(CommunityId, CancellationToken.None)) ?? []
+            : [];
 
     private async Task JoinAsync()
     {
@@ -71,6 +89,7 @@ else
         if (result is { IsSuccess: true, Value: { } community })
         {
             _community = community;
+            await LoadChannelsAsync();
         }
     }
 }

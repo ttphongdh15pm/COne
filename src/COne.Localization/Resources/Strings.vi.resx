@@ -162,4 +162,49 @@
   <data name="Community_Restore" xml:space="preserve">
     <value>Khôi phục cộng đồng</value>
   </data>
+  <data name="Channel_Title" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="Channel_General" xml:space="preserve">
+    <value>Chung</value>
+  </data>
+  <data name="Channel_Default" xml:space="preserve">
+    <value>Kênh mặc định</value>
+  </data>
+  <data name="Channel_Manage" xml:space="preserve">
+    <value>Quản lý kênh</value>
+  </data>
+  <data name="Channel_Back" xml:space="preserve">
+    <value>Về community</value>
+  </data>
+  <data name="Channel_NewName" xml:space="preserve">
+    <value>Tên kênh mới</value>
+  </data>
+  <data name="Channel_Add" xml:space="preserve">
+    <value>Thêm kênh</value>
+  </data>
+  <data name="Channel_Added" xml:space="preserve">
+    <value>Đã thêm kênh.</value>
+  </data>
+  <data name="Channel_MembersCanPost" xml:space="preserve">
+    <value>Thành viên được đăng bài</value>
+  </data>
+  <data name="Channel_ModeratorsPost" xml:space="preserve">
+    <value>Chỉ người điều hành đăng</value>
+  </data>
+  <data name="Channel_MoveUp" xml:space="preserve">
+    <value>Lên trên</value>
+  </data>
+  <data name="Channel_MoveDown" xml:space="preserve">
+    <value>Xuống dưới</value>
+  </data>
+  <data name="Channel_Archive" xml:space="preserve">
+    <value>Lưu trữ</value>
+  </data>
+  <data name="Channel_Restore" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
+  <data name="Channel_Conflict" xml:space="preserve">
+    <value>Đã có kênh trùng tên, hoặc không thể lưu trữ kênh mặc định.</value>
+  </data>
 </root>

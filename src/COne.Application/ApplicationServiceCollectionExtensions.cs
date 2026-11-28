@@ -15,6 +15,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<UserProvisioning>();
         services.AddScoped<CommunityAuthorizer>();
         services.AddScoped<CommunityService>();
+        services.AddScoped<ChannelService>();
 
         return services;
     }

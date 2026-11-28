@@ -162,4 +162,49 @@
   <data name="Community_Restore" xml:space="preserve">
     <value>Restore community</value>
   </data>
+  <data name="Channel_Title" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Channel_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Channel_Default" xml:space="preserve">
+    <value>Default channel</value>
+  </data>
+  <data name="Channel_Manage" xml:space="preserve">
+    <value>Manage channels</value>
+  </data>
+  <data name="Channel_Back" xml:space="preserve">
+    <value>Back to community</value>
+  </data>
+  <data name="Channel_NewName" xml:space="preserve">
+    <value>New channel name</value>
+  </data>
+  <data name="Channel_Add" xml:space="preserve">
+    <value>Add channel</value>
+  </data>
+  <data name="Channel_Added" xml:space="preserve">
+    <value>Channel added.</value>
+  </data>
+  <data name="Channel_MembersCanPost" xml:space="preserve">
+    <value>Members can post</value>
+  </data>
+  <data name="Channel_ModeratorsPost" xml:space="preserve">
+    <value>Moderators post</value>
+  </data>
+  <data name="Channel_MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Channel_MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Channel_Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Channel_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Channel_Conflict" xml:space="preserve">
+    <value>A channel with this name already exists, or the default channel cannot be archived.</value>
+  </data>
 </root>

@@ -32,6 +32,28 @@ public sealed class Channel : Entity
     /// <summary>Owners and moderators switch posting by members on or off (CT-011, ManageChannels).</summary>
     public void SetMembersCanPost(bool membersCanPost) => MembersCanPost = membersCanPost;
 
+    /// <summary>FR-11: owners and moderators rename channels; names are unique within a community.</summary>
+    public void Rename(string name) => Name = Guard.Text(name, MaxNameLength, nameof(name));
+
+    public void MoveTo(int sortOrder)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(sortOrder);
+        SortOrder = sortOrder;
+    }
+
+    /// <summary>Archived channels stay readable but are hidden from posting. The default channel cannot be archived.</summary>
+    public void Archive()
+    {
+        if (IsDefault)
+        {
+            throw new InvalidOperationException("The default channel cannot be archived.");
+        }
+
+        IsArchived = true;
+    }
+
+    public void Restore() => IsArchived = false;
+
     public static Channel Create(Guid communityId, string name, bool isDefault, bool membersCanPost, int sortOrder, DateTimeOffset now) => new()
     {
         CommunityId = Guard.NotEmpty(communityId, nameof(communityId)),

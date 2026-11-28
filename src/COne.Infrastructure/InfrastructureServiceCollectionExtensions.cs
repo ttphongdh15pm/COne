@@ -22,6 +22,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();
+        services.AddScoped<IChannelRepository, ChannelRepository>();
 
         // Always inject TimeProvider instead of calling DateTime.Now / DateTimeOffset.UtcNow.
         services.AddSingleton(TimeProvider.System);

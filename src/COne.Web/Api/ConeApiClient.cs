@@ -24,6 +24,19 @@ public interface IConeApiClient
     Task<ApiResult<CommunityResponse>> SetCommunityArchivedAsync(Guid communityId, bool archived, CancellationToken cancellationToken);
 
     Task<ApiResult<CommunityResponse>> JoinCommunityAsync(Guid communityId, CancellationToken cancellationToken);
+
+    /// <summary>Empty when the user may not read the community's channels.</summary>
+    Task<IReadOnlyList<ChannelResponse>> ListChannelsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    /// <summary>409 Conflict means the name is taken.</summary>
+    Task<ApiResult<ChannelResponse>> CreateChannelAsync(Guid communityId, CreateChannelRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<ChannelResponse>> UpdateChannelAsync(
+        Guid communityId, Guid channelId, UpdateChannelRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<ChannelResponse>> SetChannelArchivedAsync(Guid communityId, Guid channelId, bool archived, CancellationToken cancellationToken);
+
+    Task<ApiResult<List<ChannelResponse>>> ReorderChannelsAsync(Guid communityId, ReorderChannelsRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>Thrown when the user's tokens are gone (expired session, web app restarted): the page should sign in again.</summary>
@@ -77,6 +90,29 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<ApiResult<CommunityResponse>> JoinCommunityAsync(Guid communityId, CancellationToken cancellationToken) =>
         SendAsync<CommunityResponse>(HttpMethod.Post, $"api/communities/{communityId}/join", null, cancellationToken);
+
+    public async Task<IReadOnlyList<ChannelResponse>> ListChannelsAsync(Guid communityId, CancellationToken cancellationToken)
+    {
+        var result = await SendAsync<List<ChannelResponse>>(HttpMethod.Get, $"api/communities/{communityId}/channels", null, cancellationToken)
+            .ConfigureAwait(false);
+        return result.Value ?? [];
+    }
+
+    public Task<ApiResult<ChannelResponse>> CreateChannelAsync(Guid communityId, CreateChannelRequest request, CancellationToken cancellationToken) =>
+        SendAsync<ChannelResponse>(HttpMethod.Post, $"api/communities/{communityId}/channels", request, cancellationToken);
+
+    public Task<ApiResult<ChannelResponse>> UpdateChannelAsync(
+        Guid communityId, Guid channelId, UpdateChannelRequest request, CancellationToken cancellationToken) =>
+        SendAsync<ChannelResponse>(HttpMethod.Put, $"api/communities/{communityId}/channels/{channelId}", request, cancellationToken);
+
+    public Task<ApiResult<ChannelResponse>> SetChannelArchivedAsync(
+        Guid communityId, Guid channelId, bool archived, CancellationToken cancellationToken) =>
+        SendAsync<ChannelResponse>(
+            HttpMethod.Post, $"api/communities/{communityId}/channels/{channelId}/{(archived ? "archive" : "restore")}", null, cancellationToken);
+
+    public Task<ApiResult<List<ChannelResponse>>> ReorderChannelsAsync(
+        Guid communityId, ReorderChannelsRequest request, CancellationToken cancellationToken) =>
+        SendAsync<List<ChannelResponse>>(HttpMethod.Put, $"api/communities/{communityId}/channels/order", request, cancellationToken);
 
     /// <summary>Business failures (4xx except 401) come back as a result; 401 and 5xx throw.</summary>
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)

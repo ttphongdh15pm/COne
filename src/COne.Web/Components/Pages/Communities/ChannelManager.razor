@@ -1,0 +1,194 @@
+@page "/communities/{CommunityId:guid}/channels"
+@using System.Net
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Channel_Manage"] · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_community is null || !CanManage(_community))
+{
+    <RadzenAlert id="community-not-found" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Community_NotFound"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Channel_Manage"]: @_community.Name</RadzenText>
+        <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_back" Text="@T["Channel_Back"]"
+                      Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+    </RadzenStack>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="channels-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+    }
+
+    <RadzenCard Variant="Variant.Outlined" class="rz-mt-4">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+            <RadzenTextBox id="new-channel-name" @bind-Value="@_newName" Placeholder="@T["Channel_NewName"]" MaxLength="100" Style="min-width: 16rem" />
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                <RadzenCheckBox id="new-channel-members" @bind-Value="@_newMembersCanPost" Name="NewMembersCanPost" TValue="bool" />
+                <RadzenLabel Text="@T["Channel_MembersCanPost"]" Component="NewMembersCanPost" />
+            </RadzenStack>
+            <RadzenButton id="add-channel" Icon="add" Text="@T["Channel_Add"]" Click="AddAsync" Disabled="@string.IsNullOrWhiteSpace(_newName)" />
+        </RadzenStack>
+    </RadzenCard>
+
+    <RadzenStack class="rz-mt-4" Gap="0.5rem">
+        @for (var index = 0; index < _channels.Count; index++)
+        {
+            var i = index;
+            var channel = _channels[i];
+            var edit = _edits[channel.Id];
+            <RadzenCard Variant="Variant.Outlined" class="@(channel.IsArchived ? "channel-row channel-archived" : "channel-row")">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0">
+                        <RadzenButton id="@($"channel-up-{i}")" Icon="arrow_upward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                      Disabled="@(i == 0)" Click="@(() => MoveAsync(i, -1))" title="@T["Channel_MoveUp"]" />
+                        <RadzenButton id="@($"channel-down-{i}")" Icon="arrow_downward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                      Disabled="@(i == _channels.Count - 1)" Click="@(() => MoveAsync(i, 1))" title="@T["Channel_MoveDown"]" />
+                    </RadzenStack>
+                    <RadzenTextBox id="@($"channel-name-{i}")" @bind-Value="@edit.Name" MaxLength="100" Style="min-width: 14rem" />
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                        <RadzenCheckBox id="@($"channel-members-{i}")" @bind-Value="@edit.MembersCanPost" Name="@($"MembersCanPost{i}")" TValue="bool" />
+                        <RadzenLabel Text="@T["Channel_MembersCanPost"]" Component="@($"MembersCanPost{i}")" />
+                    </RadzenStack>
+                    <RadzenButton id="@($"channel-save-{i}")" Text="@T["Community_Save"]" Size="ButtonSize.Small" Click="@(() => SaveAsync(channel))" />
+                    @if (channel.IsDefault)
+                    {
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@T["Channel_Default"]" />
+                    }
+                    else if (channel.IsArchived)
+                    {
+                        <RadzenButton id="@($"channel-restore-{i}")" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small"
+                                      Text="@T["Channel_Restore"]" Click="@(() => SetArchivedAsync(channel, false))" />
+                    }
+                    else
+                    {
+                        <RadzenButton id="@($"channel-archive-{i}")" ButtonStyle="ButtonStyle.Warning" Size="ButtonSize.Small"
+                                      Text="@T["Channel_Archive"]" Click="@(() => SetArchivedAsync(channel, true))" />
+                    }
+                </RadzenStack>
+            </RadzenCard>
+        }
+    </RadzenStack>
+}
+
+@code {
+    private CommunityResponse? _community;
+    private List<ChannelResponse> _channels = [];
+    private Dictionary<Guid, ChannelEdit> _edits = [];
+    private bool _loading = true;
+    private bool _failed;
+    private string? _message;
+    private string _newName = string.Empty;
+    private bool _newMembersCanPost;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    private static bool CanManage(CommunityResponse community) => community.MyRole is "Owner" or "Moderator";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
+        _community = result?.Value;
+        if (_community is not null && CanManage(_community))
+        {
+            var channels = await SessionGuard.RunAsync(Navigation, () => Api.ListChannelsAsync(CommunityId, CancellationToken.None));
+            Show(channels ?? []);
+        }
+
+        _loading = false;
+    }
+
+    private async Task AddAsync()
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () =>
+            Api.CreateChannelAsync(CommunityId, new CreateChannelRequest(_newName.Trim(), _newMembersCanPost), CancellationToken.None));
+        if (Report(result, "Channel_Added") && result?.Value is { } created)
+        {
+            _newName = string.Empty;
+            _newMembersCanPost = false;
+            Show([.. _channels, created]);
+        }
+    }
+
+    private async Task SaveAsync(ChannelResponse channel)
+    {
+        var edit = _edits[channel.Id];
+        var request = new UpdateChannelRequest(ChannelLabels.ToStoredName(channel, edit.Name, T).Trim(), edit.MembersCanPost);
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.UpdateChannelAsync(CommunityId, channel.Id, request, CancellationToken.None));
+        if (Report(result, "Community_Saved") && result?.Value is { } saved)
+        {
+            Replace(saved);
+        }
+    }
+
+    private async Task SetArchivedAsync(ChannelResponse channel, bool archived)
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetChannelArchivedAsync(CommunityId, channel.Id, archived, CancellationToken.None));
+        if (Report(result, "Community_Saved") && result?.Value is { } saved)
+        {
+            Replace(saved);
+        }
+    }
+
+    private async Task MoveAsync(int index, int offset)
+    {
+        var target = index + offset;
+        if (target < 0 || target >= _channels.Count)
+        {
+            return;
+        }
+
+        var ids = _channels.Select(c => c.Id).ToList();
+        (ids[index], ids[target]) = (ids[target], ids[index]);
+        var result = await SessionGuard.RunAsync(Navigation, () =>
+            Api.ReorderChannelsAsync(CommunityId, new ReorderChannelsRequest(ids), CancellationToken.None));
+        if (result is { IsSuccess: true, Value: { } ordered })
+        {
+            _message = null;
+            Show(ordered);
+        }
+        else if (result is not null)
+        {
+            _failed = true;
+            _message = "Community_Error";
+        }
+    }
+
+    private bool Report<TValue>(ApiResult<TValue>? result, string successKey)
+        where TValue : class
+    {
+        if (result is null)
+        {
+            return false;
+        }
+
+        _failed = !result.IsSuccess;
+        _message = result.IsSuccess
+            ? successKey
+            : result.Status == HttpStatusCode.Conflict ? "Channel_Conflict" : "Community_Error";
+        return result.IsSuccess;
+    }
+
+    private void Replace(ChannelResponse saved) => Show([.. _channels.Select(c => c.Id == saved.Id ? saved : c)]);
+
+    private void Show(IEnumerable<ChannelResponse> channels)
+    {
+        _channels = [.. channels];
+        _edits = _channels.ToDictionary(c => c.Id, c => new ChannelEdit { Name = ChannelLabels.For(c, T), MembersCanPost = c.MembersCanPost });
+    }
+
+    private sealed class ChannelEdit
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public bool MembersCanPost { get; set; }
+    }
+}
