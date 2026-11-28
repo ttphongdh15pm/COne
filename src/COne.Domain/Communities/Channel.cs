@@ -29,6 +29,9 @@ public sealed class Channel : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Owners and moderators switch posting by members on or off (CT-011, ManageChannels).</summary>
+    public void SetMembersCanPost(bool membersCanPost) => MembersCanPost = membersCanPost;
+
     public static Channel Create(Guid communityId, string name, bool isDefault, bool membersCanPost, int sortOrder, DateTimeOffset now) => new()
     {
         CommunityId = Guard.NotEmpty(communityId, nameof(communityId)),

@@ -11,4 +11,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="COne.Api.IntegrationTests" />
+  </ItemGroup>
 </Project>

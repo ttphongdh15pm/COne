@@ -203,9 +203,15 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 
 - Vai trò hệ thống (Admin) nằm trong Keycloak; vai trò theo community nằm trong CSDL ứng dụng
 - Mỗi API kiểm quyền qua một lớp policy dùng chung: `can(user, action, resource)`
-- Ma trận quyền: mục TS-6.3 (đề xuất, chờ duyệt ở CT-011)
+- Ma trận quyền: mục TS-6.3 (đã duyệt ngày 2026-11-28)
 
-### TS-6.3 Ma trận quyền (ĐỀ XUẤT, chờ người dùng duyệt)
+### TS-6.3 Ma trận quyền (đã duyệt ngày 2026-11-28)
+
+**Hiện thực (CT-011):**
+- Bảng quyền: `COne.Domain.Communities.PermissionMatrix`, danh sách thao tác: `CommunityPermission`. Test `PermissionMatrixTests` ghi lại bảng dưới đây độc lập với code: khi đổi quyền, sửa cả bảng này, code và test.
+- Kiểm quyền: `CommunityAuthorizer` (Application). Endpoint của community gắn `.RequireCommunityPermission(CommunityPermission.X)`; filter đọc `{communityId}` và `{channelId}` từ route, trả 404 hoặc 403 theo quy tắc ở cuối mục.
+- Admin hệ thống: realm role `cone-admin` trong Keycloak (claim `realm_access.roles`).
+- Quy tắc "của mình" (sửa hoặc xóa nội dung do chính mình tạo) và "xóa ai" (`PermissionMatrix.CanRemoveMember`) do từng use case kiểm tra.
 
 Ký hiệu: ✓ được phép · – không được · "của mình" là chỉ với nội dung do chính người đó tạo. **Admin** (vai trò hệ thống trong Keycloak) được làm mọi việc ở mọi community.
 

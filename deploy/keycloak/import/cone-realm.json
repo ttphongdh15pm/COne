@@ -102,5 +102,13 @@
       ]
     }
   ],
-  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)"
+  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)",
+  "roles": {
+    "realm": [
+      {
+        "name": "cone-admin",
+        "description": "COne system administrator: full access to every community, audit log and settings"
+      }
+    ]
+  }
 }

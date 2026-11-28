@@ -108,6 +108,7 @@ Dùng `/implement CT-xxx`. Các bước:
 **Api**
 - Mỗi tính năng một file `Endpoints/<Feature>Endpoints.cs` với `Map<Feature>Endpoints()` và `MapGroup`, theo mẫu `MetaEndpoints`.
 - Lỗi trả `ProblemDetails`. Mọi endpoint phải có authorization rõ ràng; `AllowAnonymous` chỉ cho health/meta.
+- Endpoint trong một community: route có `{communityId:guid}` và gắn `.RequireCommunityPermission(CommunityPermission.X)`; lấy người dùng bằng `HttpContext.GetCurrentUser()`. Không tự kiểm vai trò trong handler (TS-6.3).
 - Request/response là record trong `COne.Contracts`.
 
 **Dữ liệu**

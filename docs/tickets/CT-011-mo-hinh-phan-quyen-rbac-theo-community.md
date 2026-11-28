@@ -20,7 +20,7 @@ Kiểm quyền ở 2 tầng: vai trò hệ thống (Admin) và vai trò trong t�
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Ma trận quyền được duyệt (thao tác × vai trò), lưu trong tài liệu và cấu hình
+- [x] Ma trận quyền được duyệt (thao tác × vai trò), lưu trong tài liệu và cấu hình
 - [ ] Middleware/policy kiểm quyền dùng chung cho mọi API
 - [ ] Owner có thể bật/tắt quyền "Member được đăng bài" cho từng kênh
 - [ ] Guest có ngày hết hạn; hết hạn tự mất quyền
@@ -28,11 +28,13 @@ Kiểm quyền ở 2 tầng: vai trò hệ thống (Admin) và vai trò trong t�
 
 ## Ghi chú thực hiện
 
-- 2026-11-28: Soạn ma trận quyền đề xuất ở TS-6.3, **chờ người dùng duyệt** trước khi viết code.
+- 2026-11-28: Người dùng duyệt ma trận quyền ở TS-6.3.
 - Kế hoạch code sau khi duyệt (chia 2 phần, mỗi phần một lần đẩy code):
   1. Domain: `CommunityPermission` (enum thao tác) + `PermissionMatrix` (bảng tra theo vai trò, Guest hết hạn), test cho từng ô của ma trận.
   2. Application: `IPermissionService.CanAsync(userId, communityId, permission)`; Api: helper `RequirePermission(...)` dùng chung cho mọi endpoint, 403/404 theo TS-6.3; vai trò Admin từ claim `realm_access.roles` của Keycloak.
 - Cờ "Member được đăng bài" theo kênh đã có ở `channels.members_can_post` (CT-004).
+- Đã viết cả 2 phần (chờ CI xác nhận): `PermissionMatrix`, `CommunityPermission`, `Channel.SetMembersCanPost`; `CommunityAuthorizer`, port `ICommunityAccessReader` + `CommunityAccessReader` (EF); `CurrentUserResolver` (role `cone-admin`), `CommunityPermissionFilter` + `RequireCommunityPermission`. Realm có thêm role `cone-admin`.
+- Test: `PermissionMatrixTests` (từng ô của ma trận), `CommunityAuthorizerTests`, `CommunityPermissionFilterTests`, `CommunityAccessReaderTests` (PostgreSQL thật).
 
 ## Câu hỏi mở
 

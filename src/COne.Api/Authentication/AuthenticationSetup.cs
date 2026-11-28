@@ -1,3 +1,4 @@
+using COne.Api.Authorization;
 using COne.Application.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -48,6 +49,7 @@ public static class AuthenticationSetup
 
         var domains = section.GetSection("AllowedEmailDomains").Get<string[]>() ?? [];
         services.AddSingleton(new EmailDomainPolicy(domains));
+        services.AddScoped<CurrentUserResolver>();
 
         return services;
     }

@@ -1,3 +1,4 @@
+using COne.Application.Authorization;
 using COne.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,7 @@ public static class ApplicationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<UserProvisioning>();
+        services.AddScoped<CommunityAuthorizer>();
 
         return services;
     }
