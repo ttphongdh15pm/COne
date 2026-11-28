@@ -17,6 +17,16 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory) 
     }
 
     [Fact]
+    public async Task Api_endpoints_require_a_signed_in_user()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(new Uri("/api/me", UriKind.Relative));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Version_endpoint_returns_a_version()
     {
         using var client = factory.CreateClient();

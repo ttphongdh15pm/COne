@@ -9,6 +9,11 @@ name: cone
 x-dotnet-env: &dotnet-env
   ConnectionStrings__Default: "Host=db;Port=5432;Database=cone;Username=cone"
   Database__PasswordFile: /run/secrets/db_password
+  # Tokens carry the public issuer; the signing keys are fetched inside the container network.
+  Authentication__Issuer: ${CONE_SITE_URL:-https://localhost:8443}/auth/realms/cone
+  Authentication__MetadataAddress: http://auth:8080/auth/realms/cone/.well-known/openid-configuration
+  Authentication__RequireHttpsMetadata: "false"
+  Authentication__AllowedEmailDomains__0: ${ALLOWED_EMAIL_DOMAIN:-tma.com.vn}
 
 services:
   proxy:
@@ -127,8 +132,10 @@ services:
       - --http-enabled=true
       - --http-relative-path=/auth
       - --proxy-headers=xforwarded
-      - --hostname-strict=false
+      - --hostname=${CONE_SITE_URL:-https://localhost:8443}/auth
+      - --hostname-backchannel-dynamic=true
       - --health-enabled=true
+      - --import-realm
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/keycloak
@@ -136,6 +143,11 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in deploy/.env}
+      # Read by import/cone-realm.json.
+      CONE_SITE_URL: ${CONE_SITE_URL:-https://localhost:8443}
+      CONE_WEB_CLIENT_SECRET: ${CONE_WEB_CLIENT_SECRET:?set CONE_WEB_CLIENT_SECRET in deploy/.env}
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import:ro,Z
     depends_on:
       db:
         condition: service_healthy

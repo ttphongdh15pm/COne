@@ -178,6 +178,15 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 - Refresh token lưu mã hóa: DPAPI trên Windows, Keychain trên macOS, libsecret trên Linux
 - MFA (GĐ2): bật OTP sẵn có của Keycloak
 
+**Cấu hình đã làm (CT-010)**
+- Realm `cone` import từ `deploy/keycloak/import/cone-realm.json` khi khởi động lần đầu. Client: `cone-web` (bí mật, PKCE), `cone-desktop` (công khai, PKCE, redirect loopback), `cone-api` (chỉ làm audience).
+- Access token 15 phút, phiên hết hạn sau 8 giờ không dùng, refresh token chỉ dùng một lần. Tắt tự đăng ký.
+- Api kiểm tra JWT bằng `Microsoft.AspNetCore.Authentication.JwtBearer`. Trong mạng container, khóa ký lấy từ `http://auth:8080`, còn issuer là địa chỉ công khai `CONE_SITE_URL`.
+- **Mặc định mọi endpoint bắt đăng nhập** (fallback policy). Chỉ health, meta và OpenAPI (môi trường Dev) cho truy cập ẩn danh.
+- **Domain email được phép** cấu hình bằng `Authentication:AllowedEmailDomains` (mặc định `tma.com.vn`), kiểm tra ở mỗi lần gọi `GET /api/me`. So khớp chính xác, không phân biệt hoa thường: `tma.com.vn` không cho phép `mail.tma.com.vn`. Thêm domain bằng biến môi trường `Authentication__AllowedEmailDomains__1=...`.
+- `GET /api/me`: lần đầu đăng nhập thì tạo user từ claim `sub`, `email`, `name`.
+- AD/LDAP: chưa bật. Khi tổ chức có, vào Keycloak Admin, mục User federation, thêm nhà cung cấp LDAP; không cần sửa code.
+
 ### TS-6.2 Phân quyền
 
 - Vai trò hệ thống (Admin) nằm trong Keycloak; vai trò theo community nằm trong CSDL ứng dụng

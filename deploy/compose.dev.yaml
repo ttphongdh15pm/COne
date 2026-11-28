@@ -31,6 +31,9 @@ services:
       - start-dev
       - --http-relative-path=/auth
       - --proxy-headers=xforwarded
+      - --hostname=${CONE_SITE_URL:-https://localhost:8443}/auth
+      - --hostname-backchannel-dynamic=true
+      - --import-realm
     ports: ["8180:8080"]
 
   mail:

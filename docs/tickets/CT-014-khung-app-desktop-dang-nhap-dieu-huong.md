@@ -6,7 +6,7 @@ type: Story
 priority: P1
 points: 8
 status: todo
-depends_on: [CT-010]
+depends_on: [CT-010, CT-016]
 urs: [NFR-05]
 spec: [TS-21, TS-6.1]
 sprint: 9
@@ -20,7 +20,8 @@ Là người dùng, tôi muốn mở app, đăng nhập một lần và chuyển
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Đăng nhập qua trình duyệt hệ thống (PKCE + loopback), lần sau tự đăng nhập bằng refresh token
+- [ ] Đăng nhập qua trình duyệt hệ thống (PKCE + redirect loopback, client `cone-desktop`), lần sau tự đăng nhập bằng refresh token
+- [ ] Refresh token lưu mã hóa (DPAPI trên Windows)
 - [ ] Thanh điều hướng: Feed, Community, Lịch, Tài liệu, Đã lưu, Cài đặt
 - [ ] Đóng cửa sổ thì app thu xuống khay hệ thống, vẫn nhận thông báo; có tùy chọn khởi động cùng Windows
 - [ ] Tự kết nối lại SignalR khi mất mạng, hiện trạng thái "Mất kết nối"

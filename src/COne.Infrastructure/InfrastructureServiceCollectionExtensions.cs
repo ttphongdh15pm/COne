@@ -1,4 +1,6 @@
+using COne.Application.Users;
 using COne.Infrastructure.Persistence;
+using COne.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +17,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         var connectionString = BuildConnectionString(configuration);
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IUserRepository, UserRepository>();
 
         // Always inject TimeProvider instead of calling DateTime.Now / DateTimeOffset.UtcNow.
         services.AddSingleton(TimeProvider.System);

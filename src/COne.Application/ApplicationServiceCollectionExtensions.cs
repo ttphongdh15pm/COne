@@ -1,3 +1,4 @@
+using COne.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace COne.Application;
@@ -8,6 +9,9 @@ public static class ApplicationServiceCollectionExtensions
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<UserProvisioning>();
+
         return services;
     }
 }

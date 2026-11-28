@@ -38,7 +38,8 @@ if (-not (Test-Path $envFile)) {
     $content = (Get-Content (Join-Path $deploy '.env.example') -Raw) `
         -replace '(?m)^KEYCLOAK_ADMIN_PASSWORD=.*$', "KEYCLOAK_ADMIN_PASSWORD=$(New-RandomString 24)" `
         -replace '(?m)^KEYCLOAK_DB_PASSWORD=.*$', "KEYCLOAK_DB_PASSWORD=$(New-RandomString 24)" `
-        -replace '(?m)^MEILI_MASTER_KEY=.*$', "MEILI_MASTER_KEY=$(New-RandomString 32)"
+        -replace '(?m)^MEILI_MASTER_KEY=.*$', "MEILI_MASTER_KEY=$(New-RandomString 32)" `
+        -replace '(?m)^CONE_WEB_CLIENT_SECRET=.*$', "CONE_WEB_CLIENT_SECRET=$(New-RandomString 40)"
     Write-Utf8NoBom $envFile $content
     Write-Host 'created deploy/.env'
 }

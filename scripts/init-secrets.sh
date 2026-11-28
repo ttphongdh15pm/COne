@@ -30,6 +30,7 @@ if [[ ! -f .env ]]; then
   sed -e "s/^KEYCLOAK_ADMIN_PASSWORD=.*/KEYCLOAK_ADMIN_PASSWORD=$(rand 24)/" \
       -e "s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=$(rand 24)/" \
       -e "s/^MEILI_MASTER_KEY=.*/MEILI_MASTER_KEY=$(rand 32)/" \
+      -e "s/^CONE_WEB_CLIENT_SECRET=.*/CONE_WEB_CLIENT_SECRET=$(rand 40)/" \
       .env.example > .env
   echo "created deploy/.env"
 fi
