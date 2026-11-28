@@ -63,8 +63,10 @@ public sealed class CommunityPagesTests : IDisposable
         page.Find("form").Submit();
 
         page.WaitForAssertion(() => _api.Created.ShouldNotBeNull());
-        _api.Created.Name.ShouldBe("Platform Team");
-        _api.Created.Visibility.ShouldBe(CommunityVisibilities.Private);
+        var created = _api.Created;
+        created.ShouldNotBeNull();
+        created.Name.ShouldBe("Platform Team");
+        created.Visibility.ShouldBe(CommunityVisibilities.Private);
         Navigation.Uri.ShouldContain("/communities/");
         Navigation.Uri.ShouldNotEndWith("/new");
     }
