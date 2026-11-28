@@ -42,4 +42,4 @@ Là người dùng, tôi muốn đăng nhập bằng tài khoản công ty để
 
 ## Câu hỏi mở
 
-- Ai tạo tài khoản: quản trị viên tạo từng người (hiện tại), hay cho nhân viên tự đăng ký bằng email `@tma.com.vn` (cần xác nhận email, cần SMTP)?
+_Không có._ (2026-11-28: người dùng chốt quản trị viên tạo tài khoản, không cho tự đăng ký.)

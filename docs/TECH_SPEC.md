@@ -185,7 +185,7 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 - **Mặc định mọi endpoint bắt đăng nhập** (fallback policy). Chỉ health, meta và OpenAPI (môi trường Dev) cho truy cập ẩn danh.
 - **Domain email được phép** cấu hình bằng `Authentication:AllowedEmailDomains` (mặc định `tma.com.vn`), kiểm tra ở mỗi lần gọi `GET /api/me`. So khớp chính xác, không phân biệt hoa thường: `tma.com.vn` không cho phép `mail.tma.com.vn`. Thêm domain bằng biến môi trường `Authentication__AllowedEmailDomains__1=...`.
 - `GET /api/me`: lần đầu đăng nhập thì tạo user từ claim `sub`, `email`, `name`.
-- **Tài khoản riêng trong Keycloak, không kết nối AD/LDAP** (người dùng chốt ngày 2026-11-28). Quản trị viên tạo tài khoản; tắt tự đăng ký.
+- **Tài khoản riêng trong Keycloak, không kết nối AD/LDAP** (người dùng chốt ngày 2026-11-28). **Quản trị viên tạo tài khoản**, tắt tự đăng ký (người dùng chốt ngày 2026-11-28).
 - Mật khẩu: tối thiểu 12 ký tự, không trùng tên đăng nhập hay email, không dùng lại 3 mật khẩu gần nhất. Khóa tài khoản tạm thời sau 10 lần sai.
 - Quên mật khẩu: gửi email qua SMTP nội bộ (cấu hình trong realm, mục Email).
 - Sau này muốn dùng AD vẫn được: bật User federation trong Keycloak, không cần sửa code.
