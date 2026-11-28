@@ -9,7 +9,7 @@ namespace COne.Web.Components.Communities;
 public static class SessionGuard
 {
     public static async Task<T?> RunAsync<T>(NavigationManager navigation, Func<Task<T>> call)
-        where T : class
+        where T : class?
     {
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(call);
