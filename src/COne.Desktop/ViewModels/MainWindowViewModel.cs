@@ -1,5 +1,5 @@
-using COne.Desktop.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using COne.Desktop.Localization;
 
 namespace COne.Desktop.ViewModels;
 

@@ -18,5 +18,5 @@ public sealed class TrExtension : MarkupExtension
     public string Key { get; set; } = string.Empty;
 
     public override object ProvideValue(IServiceProvider serviceProvider) =>
-        new Binding($"[{Key}]") { Source = Localizer.Instance, Mode = BindingMode.OneWay };
+        new Binding(nameof(LocalizedText.Value)) { Source = Localizer.Instance.Text(Key), Mode = BindingMode.OneWay };
 }
