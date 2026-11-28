@@ -18,7 +18,7 @@ sprint: 8
 
 - [ ] Chọn hình thức: pilot với 1–2 community trước, sau đó mở rộng
 - [ ] Kế hoạch di chuyển nội dung/tài liệu cũ (nếu có)
-- [ ] Thông báo ra mắt, hướng dẫn cài app desktop
+- [ ] Thông báo ra mắt kèm địa chỉ web; hướng dẫn cài app desktop khi có
 - [ ] Phân phối bộ cài qua feed nội bộ (`/updates`) hoặc công cụ quản lý máy của IT (Intune, SCCM, GPO)
 - [ ] Chuẩn bị máy chủ Production: cài Docker Engine hoặc Podman, firewall, ổ backup
 - [ ] Rà soát giấy phép Docker Desktop cho máy lập trình viên (nếu dùng Docker)

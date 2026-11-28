@@ -3,13 +3,13 @@ id: CT-014
 title: "Khung app desktop: đăng nhập, điều hướng, khay hệ thống"
 epic: EP-01
 type: Story
-priority: P0
+priority: P1
 points: 8
 status: todo
 depends_on: [CT-010]
 urs: [NFR-05]
 spec: [TS-21, TS-6.1]
-sprint: 2
+sprint: 9
 ---
 
 # CT-014 · Khung app desktop: đăng nhập, điều hướng, khay hệ thống
@@ -28,7 +28,7 @@ Là người dùng, tôi muốn mở app, đăng nhập một lần và chuyển
 
 ## Ghi chú thực hiện
 
-_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+- 2026-11-28: Chuyển xuống ưu tiên 2 (sprint 9): làm web trước, desktop sau (ADR-0005, NFR-05).
 
 ## Câu hỏi mở
 

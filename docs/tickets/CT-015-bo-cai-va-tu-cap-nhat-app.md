@@ -3,13 +3,13 @@ id: CT-015
 title: "Bộ cài và tự cập nhật app desktop"
 epic: EP-01
 type: Tech
-priority: P0
+priority: P1
 points: 5
 status: todo
 depends_on: [CT-014, CT-009]
 urs: [NFR-05, NFR-10]
 spec: [TS-21, TS-5]
-sprint: 8
+sprint: 9
 ---
 
 # CT-015 · Bộ cài và tự cập nhật app desktop
@@ -24,7 +24,7 @@ sprint: 8
 
 ## Ghi chú thực hiện
 
-_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+- 2026-11-28: Chuyển xuống ưu tiên 2 (sprint 9): làm web trước, desktop sau (ADR-0005, NFR-05).
 
 ## Câu hỏi mở
 

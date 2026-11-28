@@ -1,6 +1,6 @@
 # URS – COne (Thông báo, Tài liệu, Nhắc lịch)
 
-- **Phiên bản:** 1.2
+- **Phiên bản:** 1.3
 - **Ngày:** 2026-11-28
 - **Tham chiếu:** MS Teams Community
 - **Đặc tả kỹ thuật:** `TECH_SPEC.md`
@@ -9,7 +9,7 @@
 
 ## 1. Tổng quan
 
-Ứng dụng giúp tổ chức đăng thông báo, chia sẻ tài liệu và nhắc lịch cho từng cộng đồng (community), tương tự MS Teams Community. Bản đầu là **ứng dụng desktop** (ưu tiên Windows); web và mobile để giai đoạn sau.
+Ứng dụng giúp tổ chức đăng thông báo, chia sẻ tài liệu và nhắc lịch cho từng cộng đồng (community), tương tự MS Teams Community. Làm **bản web trước** (chạy trên trình duyệt), sau đó đến **ứng dụng desktop** (ưu tiên Windows); mobile để giai đoạn sau.
 
 ### 1.1 Mục tiêu
 
@@ -103,7 +103,7 @@ Cột Ưu tiên: **MVP** = làm trong bản đầu, **GĐ2** = giai đoạn sau.
 
 | Mã | Yêu cầu | Ưu tiên |
 | --- | --- | --- |
-| FR-60 | Thông báo trên desktop (toast của hệ điều hành), email, chuông trong app | MVP |
+| FR-60 | Thông báo trong app (chuông, thông báo nổi), email; thông báo của trình duyệt cho bản web; toast của hệ điều hành cho app desktop | MVP |
 | FR-61 | ~~Kênh bổ sung: SMS, Zalo, Teams~~ | Ngoài phạm vi (cloud), trừ khi có SMS gateway nội bộ |
 | FR-62 | Người dùng tự chọn loại và kênh thông báo muốn nhận | MVP |
 
@@ -135,7 +135,7 @@ Cột Ưu tiên: **MVP** = làm trong bản đầu, **GĐ2** = giai đoạn sau.
 | NFR-02 | Hiệu năng | Số người dùng đồng thời, thời gian phản hồi và dung lượng file tối đa: **cần chốt con số** |
 | NFR-03 | Gửi hàng loạt | Gửi thông báo, nhắc lịch cho hàng nghìn người không bị nghẽn; tự gửi lại khi lỗi; theo dõi được trạng thái gửi từng người |
 | NFR-04 | Thời gian | Lưu giờ theo UTC, hiển thị theo múi giờ từng người |
-| NFR-05 | Nền tảng | App desktop: Windows 10/11 bắt buộc; macOS và Linux nếu không tốn thêm nhiều công. Web và mobile: giai đoạn sau |
+| NFR-05 | Nền tảng | **Ưu tiên 1 – Web:** chạy trên Chrome, Edge, Firefox, Safari bản mới; dùng tốt trên màn hình máy tính và máy tính bảng. **Ưu tiên 2 – App desktop:** Windows 10/11 bắt buộc; macOS và Linux nếu không tốn thêm nhiều công. Mobile: giai đoạn sau |
 | NFR-06 | Tích hợp | REST API, webhook cho hệ thống khác |
 | NFR-07 | Ngôn ngữ | Hỗ trợ nhiều ngôn ngữ. MVP có tiếng Việt (mặc định) và tiếng Anh. Người dùng đổi ngôn ngữ trong app, áp dụng ngay không cần khởi động lại. Thêm ngôn ngữ mới chỉ cần thêm file bản dịch |
 | NFR-08 | Khả năng truy cập | Đáp ứng chuẩn WCAG 2.1 mức AA |

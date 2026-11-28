@@ -17,7 +17,8 @@ sprint: null
 ## Tiêu chí nghiệm thu
 
 - [ ] User flow cho: đăng thông báo, tạo sự kiện, upload tài liệu, xác nhận đã đọc, RSVP
-- [ ] Wireframe và mockup hi-fi cho app desktop (cửa sổ lớn và nhỏ)
+- [ ] Wireframe và mockup hi-fi cho web trước (máy tính, máy tính bảng), sau đó app desktop
+- [ ] Chọn theme Radzen và màu thương hiệu
 - [ ] Design system: màu (gồm màu mức Quan trọng/Khẩn), typography, component
 - [ ] Prototype bấm thử được, test với 5 người dùng thật, ghi nhận phản hồi
 

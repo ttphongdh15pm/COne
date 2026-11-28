@@ -1,6 +1,6 @@
 # ADR-0002: Backend .NET 10, client desktop Avalonia
 
-- **Trạng thái:** Accepted
+- **Trạng thái:** Accepted. Thứ tự ưu tiên client đổi theo ADR-0005: làm web trước, desktop sau
 - **Ngày:** 2026-11-28
 - **Ticket:** CT-001
 

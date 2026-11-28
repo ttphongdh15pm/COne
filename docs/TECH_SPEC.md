@@ -1,6 +1,6 @@
 # Đặc tả kỹ thuật – COne
 
-- **Phiên bản:** 1.2 (bản nháp)
+- **Phiên bản:** 1.3 (bản nháp)
 - **Ngày:** 2026-11-28
 - **Tài liệu liên quan:** `URS.md` (yêu cầu nghiệp vụ), `tickets/` (kế hoạch thực hiện, mỗi ticket một file)
 - **Mã mục:** mỗi mục có mã `TS-<số>` để ticket dẫn chiếu
@@ -20,7 +20,7 @@ Tài liệu mô tả cách hiện thực các yêu cầu trong `URS.md`: kiến 
 
 5. **Mã nguồn và CI đặt trên GitHub** (GitHub Actions). Đây chỉ là nơi chứa code và chạy build; ứng dụng và dữ liệu không chạy trên cloud.
 
-**Client:** app desktop C# (Avalonia UI), ưu tiên Windows. Web và mobile để giai đoạn sau, nên MVP không cần dịch vụ push của Google/Apple.
+**Client:** (1) **web** viết bằng Blazor + Radzen, làm trước; (2) **app desktop** C# (Avalonia UI), ưu tiên Windows, làm sau (ADR-0005). Mobile để giai đoạn sau, nên MVP không cần dịch vụ push của Google/Apple.
 
 ---
 
@@ -28,7 +28,10 @@ Tài liệu mô tả cách hiện thực các yêu cầu trong `URS.md`: kiến 
 
 ```mermaid
 flowchart LR
-    U[Desktop app<br/>Avalonia] -->|HTTPS + SignalR| RP[Reverse proxy<br/>Caddy]
+    B[Trình duyệt] -->|HTTPS + SignalR| RP[Reverse proxy<br/>Caddy]
+    U[Desktop app<br/>Avalonia] -->|HTTPS + SignalR| RP
+    RP --> WEB[Web app<br/>Blazor + Radzen]
+    WEB -->|HTTP + token| API
     RP --> API[Backend API<br/>ASP.NET Core]
     RP --> UPD[Feed cập nhật app<br/>file tĩnh]
     RP --> KC[Keycloak]
@@ -46,7 +49,7 @@ flowchart LR
 | Lớp | Thành phần | Vai trò |
 | --- | --- | --- |
 | Biên | Reverse proxy | TLS, định tuyến, nén, giới hạn kích thước request |
-| Client | App desktop Avalonia | Giao diện người dùng, nhận realtime qua SignalR, hiện toast của hệ điều hành |
+| Client | Web (Blazor + Radzen), app desktop (Avalonia) | Giao diện người dùng; cả hai chỉ gọi Api, nhận realtime qua SignalR |
 | Ứng dụng | Backend API (ASP.NET Core, .NET 10) | REST API, SignalR hub |
 | Xử lý nền | Worker | Job hẹn giờ, gửi thông báo, quét virus, sinh preview, cập nhật index |
 | Dữ liệu | PostgreSQL, SeaweedFS, Meilisearch | Lưu trữ (kiêm hàng đợi job Hangfire), file, tìm kiếm |
@@ -65,6 +68,7 @@ flowchart LR
 | Service | Image (gợi ý) | Cổng nội bộ | Volume | Ghi chú |
 | --- | --- | --- | --- | --- |
 | `proxy` | `caddy:2` | 80, 443 (ra ngoài) | `caddy_data`, `caddy_config` | Duy nhất mở cổng ra ngoài |
+| `web` | build từ `src/COne.Web/Dockerfile` | 8080 | – | Blazor Interactive Server; nhiều bản cần sticky session |
 | `api` | build từ `src/COne.Api/Dockerfile` | 8080 | – | Stateless, scale ngang |
 | `worker` | build từ `src/COne.Worker/Dockerfile` | – | – | Hangfire server: job hẹn giờ, gửi thông báo |
 | `db` | `postgres:17` | 5432 | `pg_data` | Dữ liệu app + kho job Hangfire |
@@ -154,7 +158,7 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 ## TS-5. Mạng, reverse proxy, TLS
 
 - Chỉ `proxy` mở cổng ra ngoài; mạng `backend` khai báo `internal: true`
-- Định tuyến: `/api` và `/hubs` (SignalR) → `api`, `/auth` → `auth`, `/updates` → feed cập nhật app desktop
+- Định tuyến: `/api` và `/hubs` (SignalR) → `api`, `/auth` → `auth`, `/updates` → feed cập nhật app desktop, mọi đường dẫn còn lại → `web`
 - TLS: chứng chỉ từ CA nội bộ của tổ chức; không có CA thì Caddy tự sinh (`tls internal`) và phân phối CA root cho máy người dùng
 - Ép HTTPS, bật HSTS, chỉ TLS 1.2 trở lên
 - Giới hạn kích thước body bằng dung lượng file tối đa (TS-9)
@@ -168,6 +172,7 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 
 - **Keycloak** là Identity Provider, ứng dụng kết nối qua **OpenID Connect**
 - Keycloak liên kết (User Federation) với **AD/LDAP nội bộ**; nếu tổ chức không có AD, dùng tài khoản nội bộ của Keycloak
+- Web: Authorization Code + PKCE ở phía server `COne.Web` (mô hình BFF), cookie phiên `HttpOnly`, token không xuống trình duyệt (CT-017)
 - App desktop: Authorization Code + PKCE, mở trình duyệt hệ thống và nhận kết quả qua redirect loopback (`http://127.0.0.1:<port>`), thư viện `Duende.IdentityModel.OidcClient`
 - Access token ≤ 1 giờ, refresh token ≤ 8 giờ (cấu hình được)
 - Refresh token lưu mã hóa: DPAPI trên Windows, Keychain trên macOS, libsecret trên Linux
@@ -195,6 +200,34 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 | Thông báo | `notifications`, `notification_deliveries`, `notification_preferences` |
 | Quản trị | `reports`, `audit_logs`, `system_settings` |
 
+### TS-7.1b Sơ đồ quan hệ (ERD, MVP)
+
+```mermaid
+erDiagram
+    users ||--o{ memberships : "tham gia"
+    communities ||--o{ memberships : "có"
+    communities ||--o{ channels : "chia thành"
+    channels ||--o{ posts : "chứa"
+    users ||--o{ posts : "viết"
+    posts ||--o{ post_reads : "được đọc"
+    posts ||--o{ attachments : "đính kèm"
+    posts ||--o{ comments : "có"
+    comments ||--o{ comments : "trả lời"
+    communities ||--o{ folders : "có"
+    folders ||--o{ folders : "thư mục con"
+    folders ||--o{ documents : "chứa"
+    communities ||--o{ events : "tổ chức"
+    events ||--o{ event_exceptions : "ngoại lệ"
+    events ||--o{ reminders : "nhắc"
+    events ||--o{ rsvps : "phản hồi"
+    users ||--o{ rsvps : "trả lời"
+    users ||--o{ notifications : "nhận"
+```
+
+- `reactions` gắn vào bài hoặc bình luận qua `target_type` + `target_id` (không có khóa ngoại).
+- `audit_logs` không có khóa ngoại, để bản ghi còn lại khi đối tượng đã bị xóa.
+- Bảng phụ chưa có ở MVP lõi (`bookmarks`, `join_requests`, `share_links`, `document_permissions`, `event_audiences`, `notification_deliveries`, `notification_preferences`, `reports`, `system_settings`, `user_settings`, `devices`): ticket tính năng tạo khi cần.
+
 ### TS-7.2 Quy tắc
 
 - Khóa chính UUID v7 (sắp xếp được theo thời gian)
@@ -209,6 +242,7 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 ## TS-8. Nội dung, định dạng, emoji
 
 - Lưu nội dung dạng **Markdown mở rộng** (CommonMark + bảng, gạch ngang, màu chữ qua cú pháp riêng) làm nguồn; server sinh bản HTML đã sanitize để index và dùng cho email
+- Web: cân nhắc `RadzenHtmlEditor` (soạn dạng WYSIWYG, đầu ra HTML). **Chốt ở CT-040** việc lưu Markdown hay HTML đã sanitize, vì web làm trước
 - App desktop: editor rich text dạng WYSIWYG trên nền Markdown (chốt thư viện trong ADR; phương án dự phòng là editor Markdown có thanh công cụ và xem trước)
 - Thư viện xử lý: Markdig (parse/render), HtmlSanitizer (sanitize)
 - Sanitize phía server theo whitelist thẻ/thuộc tính; chặn `script`, `iframe`, `on*`, `javascript:`
@@ -398,7 +432,7 @@ Quy mô lớn hơn: tách `db`, `search`, `objectstore` sang máy riêng, tăng 
 - Deploy lên máy chủ nội bộ: GitHub Actions **self-hosted runner** đặt trong mạng nội bộ, chạy `compose pull && compose up -d`; Production cần phê duyệt (GitHub Environments)
 - Nếu không cho GitHub kết nối vào mạng nội bộ: CI chỉ build và đẩy image; quản trị viên tự chạy script deploy
 
-## TS-21. App desktop
+## TS-21. App desktop (ưu tiên 2, làm sau web)
 
 - **Avalonia UI 11** + **CommunityToolkit.Mvvm**, mô hình MVVM, compiled binding
 - Gọi API bằng HTTP client sinh từ OpenAPI của `api` (hoặc dùng chung DTO trong `COne.Contracts`)
@@ -429,22 +463,44 @@ Yêu cầu: NFR-07. MVP có tiếng Việt (mặc định) và tiếng Anh; ki�
 - Nội dung do người dùng viết (bài, bình luận, tên community) không dịch.
 - Ngôn ngữ của người dùng lưu ở `users.locale` (`vi`, `en`); dùng cho email, thông báo và lần đăng nhập sau (CT-012).
 
+**Bản dịch dùng chung**
+- File bản dịch nằm trong project `COne.Localization`: `src/COne.Localization/Resources/Strings.resx` (tiếng Anh, ngôn ngữ trung lập) và `Strings.vi.resx`. Web và desktop dùng chung, mỗi ngôn ngữ chỉ một file. Khóa đặt theo dạng `<Khu vực>_<Tên>`, ví dụ `Nav_Calendar`.
+- `Languages`: danh sách ngôn ngữ hỗ trợ, mặc định tiếng Việt. `Translations.Get(key, culture)`: tra chuỗi.
+- Test `COne.Localization.Tests` chặn thiếu bản dịch: mọi file `Strings.*.resx` phải có đúng bộ khóa của `Strings.resx` và không có giá trị rỗng.
+
+**Web**
+- Razor: `@T["Nav_Calendar"]` (`Translator` được inject sẵn trong `_Imports.razor`).
+- Ngôn ngữ chọn theo thứ tự: cookie `.AspNetCore.Culture` → header `Accept-Language` → tiếng Việt.
+- Đổi ngôn ngữ: `GET /culture/set?culture=en&redirectUri=/calendar` lưu cookie rồi tải lại trang. Chỉ cho chuyển hướng tới đường dẫn nội bộ, để tránh lỗi open redirect.
+
 **App desktop**
-- File bản dịch: `src/COne.Desktop/Resources/Strings.resx` (tiếng Anh, ngôn ngữ trung lập) và `Strings.vi.resx`. Khóa đặt theo dạng `<Khu vực>_<Tên>`, ví dụ `Nav_Calendar`.
 - `Localization/Localizer`: tra chuỗi, đổi ngôn ngữ lúc đang chạy, đồng thời đặt `CurrentCulture` để ngày giờ và số hiển thị theo ngôn ngữ đã chọn.
 - XAML: `Text="{l:Tr Nav_Calendar}"` (với `xmlns:l="using:COne.Desktop.Localization"`); chữ tự đổi khi đổi ngôn ngữ.
 - ViewModel: đọc `Localizer[key]` và nghe sự kiện `CultureChanged` để làm mới chữ.
 - Ngôn ngữ không hỗ trợ thì dùng tiếng Việt; khóa bị thiếu hiện `[Khóa]` để dễ phát hiện.
-- Test `LocalizationTests` chặn thiếu bản dịch: mọi file `Strings.*.resx` phải có đúng bộ khóa của `Strings.resx` và không có giá trị rỗng.
 
 **Thêm một ngôn ngữ**
-1. Tạo `Strings.<mã>.resx` với đủ mọi khóa.
-2. Thêm mã vào `Localizer.SupportedCultures` và khóa `Language_<mã>` (tên ngôn ngữ viết bằng chính ngôn ngữ đó) vào mọi file.
+1. Tạo `src/COne.Localization/Resources/Strings.<mã>.resx` với đủ mọi khóa.
+2. Thêm mã vào `Languages.Supported` và khóa `Language_<mã>` (tên ngôn ngữ viết bằng chính ngôn ngữ đó) vào mọi file.
 3. Server: thêm mã vào danh sách ngôn ngữ hỗ trợ của Api (khi làm phần server, xem dưới).
 
 **Server (làm khi có email/thông báo, CT-108)**
 - Api dùng `RequestLocalization` theo header `Accept-Language` cho thông báo lỗi `ProblemDetails`.
 - Email và thông báo dùng `users.locale` của người nhận, không theo người gửi.
+
+## TS-23. Web app
+
+Xem ADR-0005.
+
+- Project `src/COne.Web`: Blazor Web App .NET 10, render **Interactive Server**, component **Radzen.Blazor**.
+- Cấu trúc: `Components/App.razor` (khung HTML, theme Radzen), `Components/Routes.razor`, `Components/Layout/` (MainLayout, NavMenu, LanguagePicker), `Components/Pages/` (mỗi trang một file).
+- **Quy tắc**
+  - Dùng component Radzen (RadzenDataGrid, RadzenTemplateForm, RadzenDialog...) trước khi tự viết; chỉnh giao diện bằng class tiện ích `rz-*` và biến theme, hạn chế CSS riêng.
+  - Component chỉ lo hiển thị; logic nghiệp vụ nằm ở Api. Gọi Api qua typed `HttpClient` và DTO trong `COne.Contracts` (CT-017).
+  - Mọi chữ hiển thị qua `@T["Khoa"]`.
+  - Mỗi component hay trang mới có test bUnit (`tests/COne.Web.Tests`); luồng HTTP (cookie, redirect) test bằng `WebApplicationFactory`.
+- **Triển khai:** container `web` sau Caddy tại `/`. Chạy nhiều bản cần sticky session (`lb_policy cookie`) vì Interactive Server giữ một kết nối SignalR cho mỗi tab.
+- **Hỗ trợ trình duyệt:** Chrome, Edge, Firefox, Safari bản mới; màn hình từ 768px (máy tính bảng) trở lên.
 
 ## TS-20. Câu hỏi mở kỹ thuật
 

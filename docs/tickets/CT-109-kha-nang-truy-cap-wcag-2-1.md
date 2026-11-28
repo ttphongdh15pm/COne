@@ -18,8 +18,8 @@ sprint: 8
 ## Tiêu chí nghiệm thu
 
 - [ ] Độ tương phản màu ≥ 4.5:1 cho chữ thường
-- [ ] Dùng được hoàn toàn bằng bàn phím trong app desktop
-- [ ] Hoạt động với screen reader (NVDA, Narrator; VoiceOver nếu hỗ trợ macOS)
+- [ ] Dùng được hoàn toàn bằng bàn phím trên web và app desktop
+- [ ] Hoạt động với screen reader (NVDA, Narrator; VoiceOver trên Safari)
 - [ ] Ảnh có alt text; nhãn Quan trọng/Khẩn có chữ, không chỉ dựa vào màu
 
 ## Ghi chú thực hiện

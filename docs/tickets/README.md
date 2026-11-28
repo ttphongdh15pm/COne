@@ -25,7 +25,7 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 - [ ] Kiểm tra phân quyền cho mọi API mới (không có quyền → 403)
 - [ ] Ghi audit log cho thao tác tạo/sửa/xóa
 - [ ] Chuỗi hiển thị có bản tiếng Việt và tiếng Anh
-- [ ] Chạy được trên app desktop (Windows 10/11; macOS, Linux nếu áp dụng)
+- [ ] Chạy được trên web (Chrome, Edge, Firefox, Safari); với tính năng có ở desktop: chạy được trên Windows 10/11
 - [ ] Chạy được bằng `docker compose` và `podman compose`
 - [ ] Cập nhật `docs/TECH_SPEC.md` / ADR nếu có quyết định kỹ thuật mới
 - [ ] PR được review (subagent `code-reviewer` + người)
@@ -35,7 +35,7 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | Epic | Tên | Số ticket | Tổng điểm |
 | --- | --- | --- | --- |
 | EP-00 | Nền tảng & hạ tầng | 10 | 47 |
-| EP-01 | Xác thực, phân quyền & app desktop | 6 | 34 |
+| EP-01 | Xác thực, phân quyền, web & app desktop | 8 | 47 |
 | EP-02 | Community & kênh | 3 | 13 |
 | EP-03 | Thông báo (Announcement) | 5 | 29 |
 | EP-04 | Trình soạn thảo, định dạng & emoji | 3 | 16 |
@@ -47,15 +47,15 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | EP-10 | Quản trị & tuân thủ | 4 | 18 |
 | EP-11 | Phi chức năng (NFR) | 6 | 29 |
 | EP-12 | Phi kỹ thuật | 9 | 31 |
-| **Tổng** | | **64** | **318** |
+| **Tổng** | | **66** | **331** |
 
 ## Danh sách ticket
 
 | Mã | Tiêu đề | Epic | Loại | Ưu tiên | Điểm | Sprint |
 | --- | --- | --- | --- | --- | --- | --- |
-| [CT-000](CT-000-xac-minh-khung-repo-build-va-test.md) | Xác minh khung repo build và test được | EP-00 | Tech | P0 | 2 | null |
-| [CT-001](CT-001-thiet-ke-kien-truc-tong-the-va.md) | Thiết kế kiến trúc tổng thể và chốt tech stack | EP-00 | Tech | P0 | 5 | null |
-| [CT-002](CT-002-khoi-tao-repository-coding-convention-ci.md) | Khởi tạo repository, coding convention, CI | EP-00 | Tech | P0 | 3 | null |
+| [CT-000](CT-000-xac-minh-khung-repo-build-va-test.md) | Xác minh khung repo build và test được | EP-00 | Tech | P0 | 2 | None |
+| [CT-001](CT-001-thiet-ke-kien-truc-tong-the-va.md) | Thiết kế kiến trúc tổng thể và chốt tech stack | EP-00 | Tech | P0 | 5 | None |
+| [CT-002](CT-002-khoi-tao-repository-coding-convention-ci.md) | Khởi tạo repository, coding convention, CI | EP-00 | Tech | P0 | 3 | None |
 | [CT-003](CT-003-moi-truong-dev-staging-production-va-cd.md) | Môi trường Dev / Staging / Production và CD | EP-00 | Tech | P0 | 5 | 1 |
 | [CT-004](CT-004-thiet-ke-csdl-loi.md) | Thiết kế CSDL lõi | EP-00 | Tech | P0 | 5 | 1 |
 | [CT-005](CT-005-dich-vu-luu-tru-file.md) | Dịch vụ lưu trữ file | EP-00 | Tech | P0 | 5 | 1 |
@@ -67,8 +67,10 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | [CT-011](CT-011-mo-hinh-phan-quyen-rbac-theo-community.md) | Mô hình phân quyền RBAC theo community/kênh | EP-01 | Tech | P0 | 8 | 2 |
 | [CT-012](CT-012-ho-so-ca-nhan-ngon-ngu-mui.md) | Hồ sơ cá nhân, ngôn ngữ, múi giờ | EP-01 | Story | P1 | 3 | 7 |
 | [CT-013](CT-013-trang-quan-tri-nguoi-dung-admin.md) | Trang quản trị người dùng (Admin) | EP-01 | Story | P1 | 2 | 7 |
-| [CT-014](CT-014-khung-app-desktop-dang-nhap-dieu-huong.md) | Khung app desktop: đăng nhập, điều hướng, khay hệ thống | EP-01 | Story | P0 | 8 | 2 |
-| [CT-015](CT-015-bo-cai-va-tu-cap-nhat-app.md) | Bộ cài và tự cập nhật app desktop | EP-01 | Tech | P0 | 5 | 8 |
+| [CT-014](CT-014-khung-app-desktop-dang-nhap-dieu-huong.md) | Khung app desktop: đăng nhập, điều hướng, khay hệ thống | EP-01 | Story | P1 | 8 | 9 |
+| [CT-015](CT-015-bo-cai-va-tu-cap-nhat-app.md) | Bộ cài và tự cập nhật app desktop | EP-01 | Tech | P1 | 5 | 9 |
+| [CT-016](CT-016-khung-web-app-radzen-menu-doi-ngon-ngu.md) | Khung web app: layout Radzen, menu, đổi ngôn ngữ | EP-01 | Story | P0 | 5 | 2 |
+| [CT-017](CT-017-dang-nhap-web-qua-keycloak-va-goi-api.md) | Đăng nhập web qua Keycloak và gọi Api | EP-01 | Story | P0 | 8 | 2 |
 | [CT-020](CT-020-tao-va-cau-hinh-community.md) | Tạo và cấu hình community | EP-02 | Story | P0 | 5 | 2 |
 | [CT-021](CT-021-kenh-trong-community.md) | Kênh trong community | EP-02 | Story | P0 | 3 | 2 |
 | [CT-022](CT-022-quan-ly-thanh-vien.md) | Quản lý thành viên | EP-02 | Story | P0 | 5 | 2 |
@@ -99,18 +101,18 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | [CT-090](CT-090-ha-tang-search-index.md) | Hạ tầng search index | EP-09 | Tech | P0 | 5 | 7 |
 | [CT-091](CT-091-giao-dien-tim-kiem-va-bo-loc.md) | Giao diện tìm kiếm và bộ lọc | EP-09 | Story | P0 | 5 | 7 |
 | [CT-100](CT-100-kiem-duyet-noi-dung-va-bao-cao.md) | Kiểm duyệt nội dung và báo cáo vi phạm | EP-10 | Story | P0 | 5 | 7 |
+| [CT-101](CT-101-chot-so-lieu-tai-va-muc-tieu.md) | Chốt số liệu tải và mục tiêu hiệu năng | EP-11 | NFR | P0 | 2 | None |
 | [CT-102](CT-102-audit-log.md) | Audit log | EP-10 | Tech | P0 | 5 | 2 |
 | [CT-103](CT-103-gioi-han-tan-suat-gui-chong-spam.md) | Giới hạn tần suất gửi (chống spam) | EP-10 | Tech | P0 | 3 | 7 |
-| [CT-105](CT-105-trang-cau-hinh-he-thong-admin.md) | Trang cấu hình hệ thống (Admin) | EP-10 | Story | P1 | 5 | 7 |
-| [CT-101](CT-101-chot-so-lieu-tai-va-muc-tieu.md) | Chốt số liệu tải và mục tiêu hiệu năng | EP-11 | NFR | P0 | 2 | null |
 | [CT-104](CT-104-quet-virus-file-upload.md) | Quét virus file upload | EP-11 | NFR | P0 | 5 | 4 |
+| [CT-105](CT-105-trang-cau-hinh-he-thong-admin.md) | Trang cấu hình hệ thống (Admin) | EP-10 | Story | P1 | 5 | 7 |
 | [CT-106](CT-106-kiem-thu-bao-mat.md) | Kiểm thử bảo mật | EP-11 | NFR | P0 | 8 | 8 |
 | [CT-107](CT-107-kiem-thu-tai.md) | Kiểm thử tải | EP-11 | NFR | P0 | 5 | 8 |
 | [CT-108](CT-108-da-ngon-ngu-i18n.md) | Đa ngôn ngữ (i18n) | EP-11 | NFR | P0 | 3 | 1 |
 | [CT-109](CT-109-kha-nang-truy-cap-wcag-2-1.md) | Khả năng truy cập (WCAG 2.1 AA) | EP-11 | NFR | P1 | 6 | 8 |
-| [CT-120](CT-120-hoan-thien-urs-va-ma-tran-phan.md) | Hoàn thiện URS và ma trận phân quyền | EP-12 | Non-tech | P0 | 3 | null |
-| [CT-121](CT-121-thiet-ke-ux-ui-va-design-system.md) | Thiết kế UX/UI và design system | EP-12 | Non-tech | P0 | 8 | null |
-| [CT-122](CT-122-chinh-sach-quyen-rieng-tu-va-bao.md) | Chính sách quyền riêng tư và bảo vệ dữ liệu | EP-12 | Non-tech | P0 | 3 | null |
+| [CT-120](CT-120-hoan-thien-urs-va-ma-tran-phan.md) | Hoàn thiện URS và ma trận phân quyền | EP-12 | Non-tech | P0 | 3 | None |
+| [CT-121](CT-121-thiet-ke-ux-ui-va-design-system.md) | Thiết kế UX/UI và design system | EP-12 | Non-tech | P0 | 8 | None |
+| [CT-122](CT-122-chinh-sach-quyen-rieng-tu-va-bao.md) | Chính sách quyền riêng tư và bảo vệ dữ liệu | EP-12 | Non-tech | P0 | 3 | None |
 | [CT-123](CT-123-quy-dinh-noi-dung-cong-dong.md) | Quy định nội dung cộng đồng | EP-12 | Non-tech | P1 | 2 | 7 |
 | [CT-124](CT-124-ke-hoach-kiem-thu-va-uat.md) | Kế hoạch kiểm thử và UAT | EP-12 | Non-tech | P0 | 5 | 8 |
 | [CT-125](CT-125-tai-lieu-huong-dan-su-dung.md) | Tài liệu hướng dẫn sử dụng | EP-12 | Non-tech | P1 | 3 | 8 |
@@ -124,13 +126,14 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | --- | --- | --- |
 | Sprint 0 | Chuẩn bị | CT-000, CT-001, CT-002, CT-101, CT-120, CT-121, CT-122 |
 | Sprint 1 | Hạ tầng | CT-009, CT-003, CT-004, CT-005, CT-006, CT-007, CT-108 |
-| Sprint 2 | Đăng nhập, app desktop, community | CT-010, CT-011, CT-014, CT-020, CT-021, CT-022, CT-102 |
+| Sprint 2 | Đăng nhập, web app, community | CT-010, CT-011, CT-016, CT-017, CT-020, CT-021, CT-022, CT-102 |
 | Sprint 3 | Editor, thông báo | CT-040, CT-041, CT-030, CT-080, CT-081 |
 | Sprint 4 | Thông báo nâng cao, tài liệu | CT-031, CT-032, CT-033, CT-050, CT-104 |
 | Sprint 5 | Tài liệu, lịch | CT-051, CT-052, CT-060, CT-061, CT-082 |
 | Sprint 6 | Nhắc lịch, tương tác | CT-062, CT-063, CT-064, CT-065, CT-070, CT-071 |
 | Sprint 7 | Tìm kiếm, quản trị, hoàn thiện | CT-090, CT-091, CT-100, CT-103, các ticket P1 |
-| Sprint 8 | Kiểm thử, ra mắt | CT-015, CT-106, CT-107, CT-109, CT-124, CT-125–CT-128 |
+| Sprint 8 | Kiểm thử, ra mắt web | CT-106, CT-107, CT-109, CT-124, CT-125–CT-128 |
+| Sprint 9 | App desktop (ưu tiên 2) | CT-014, CT-015 và phần desktop của các tính năng đã có trên web |
 
 ## Giai đoạn 2
 

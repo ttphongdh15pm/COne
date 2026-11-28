@@ -7,7 +7,7 @@ Repo này được phát triển **chủ yếu bằng Claude Code**. File này l
 **COne**: app quản lý thông báo, tài liệu và nhắc lịch cho từng cộng đồng (giống MS Teams Community). Tên sản phẩm và tiền tố namespace là `COne`; "community" là khái niệm nghiệp vụ (cộng đồng), không phải tên sản phẩm.
 
 - Backend: **.NET 10**, ASP.NET Core, EF Core + PostgreSQL
-- Client: **app desktop Avalonia UI** (ưu tiên Windows); chưa có web và mobile
+- Client: **(1) Web: Blazor + Radzen, làm trước**; (2) app desktop Avalonia UI (ưu tiên Windows), làm sau (ADR-0005); chưa có mobile
 - Triển khai: **tự host bằng container** (Docker hoặc Podman), **không dùng cloud service**
 - Mã nguồn và CI: GitHub, GitHub Actions
 
@@ -34,6 +34,7 @@ dotnet test                                    # đầy đủ, cần Docker/Podm
 
 # Chạy local
 dotnet run --project src/COne.Api        # http://localhost:5080
+dotnet run --project src/COne.Web        # http://localhost:5090
 dotnet run --project src/COne.Desktop
 
 # Stack container (chạy trong deploy/). Lần đầu: ../scripts/init-secrets.sh (hoặc .ps1 trên Windows)
@@ -54,14 +55,18 @@ src/
   COne.Domain/          Entity, value object, quy tắc nghiệp vụ. Không phụ thuộc gì.
   COne.Application/     Use case, interface (port). Chỉ phụ thuộc Domain.
   COne.Infrastructure/  EF Core, kho S3, search, email... Hiện thực port của Application.
-  COne.Contracts/       DTO dùng chung giữa Api và Desktop. Không phụ thuộc gì.
+  COne.Contracts/       DTO dùng chung giữa Api, Web và Desktop. Không phụ thuộc gì.
+  COne.Localization/    Bản dịch dùng chung (Strings.resx, Strings.vi.resx). Không phụ thuộc gì.
   COne.Api/             ASP.NET Core: endpoint, SignalR hub, auth.
   COne.Worker/          Job nền (Hangfire, CT-006).
-  COne.Desktop/         Avalonia. Chỉ nói chuyện với server qua HTTP/SignalR + Contracts.
+  COne.Web/             Blazor Web App + Radzen (ưu tiên 1). Chỉ nói chuyện với Api qua HTTP + Contracts.
+  COne.Desktop/         Avalonia (ưu tiên 2). Chỉ nói chuyện với server qua HTTP/SignalR + Contracts.
 tests/
   COne.Domain.Tests/          Unit test cho Domain
   COne.Architecture.Tests/    Kiểm tra quy tắc phụ thuộc ở trên (NetArchTest)
   COne.Api.IntegrationTests/  WebApplicationFactory + Testcontainers (PostgreSQL thật)
+  COne.Web.Tests/             Component test (bUnit) + test HTTP (WebApplicationFactory)
+  COne.Localization.Tests/    Chặn thiếu bản dịch
   COne.Desktop.Tests/         ViewModel test + UI test headless (Avalonia.Headless.XUnit)
 deploy/   compose, Caddyfile, script khởi tạo DB
 docs/     URS, spec, ADR, ticket
@@ -88,7 +93,7 @@ Dùng `/implement CT-xxx`. Các bước:
 
 **Chung**
 - Code, tên biến, comment, dữ liệu test, commit message: **chỉ tiếng Anh, không dùng tiếng Việt**. Tài liệu trong `docs/`: tiếng Việt.
-- Chữ hiển thị cho người dùng: **chỉ nằm trong file bản dịch** (`Resources/Strings.resx` tiếng Anh, `Strings.vi.resx` tiếng Việt). Mọi khóa mới phải có ở tất cả file, nếu thiếu thì `LocalizationTests` sẽ đỏ. Xem TS-22.
+- Chữ hiển thị cho người dùng: **chỉ nằm trong file bản dịch** (`src/COne.Localization/Resources/Strings.resx` tiếng Anh, `Strings.vi.resx` tiếng Việt), dùng chung cho web và desktop. Mọi khóa mới phải có ở tất cả file, nếu thiếu thì `COne.Localization.Tests` sẽ đỏ. Xem TS-22.
 - Nullable bật, warning là lỗi. Không dùng `#pragma warning disable` hay `!` (null-forgiving) để lấp lỗi, trừ khi có comment giải thích.
 - File-scoped namespace, `_camelCase` cho field private, `PascalCase` cho static readonly và const.
 - Mọi hàm I/O là `async` và nhận `CancellationToken`.
@@ -110,7 +115,12 @@ Dùng `/implement CT-xxx`. Các bước:
 - **Không sửa migration đã merge vào `main`**; tạo migration mới.
 - Soft delete (`deleted_at`) cho post, document, event, comment (TS-7.2).
 
-**Desktop**
+**Web** (TS-23)
+- Dùng component Radzen trước khi tự viết; chỉnh giao diện bằng class `rz-*` và biến theme.
+- Component chỉ lo hiển thị; logic nghiệp vụ ở Api. Gọi Api qua typed `HttpClient` + DTO trong `COne.Contracts`.
+- Chữ hiển thị: `@T["Khoa"]`. Mỗi component hay trang mới có test bUnit.
+
+**Desktop** (làm sau web)
 - MVVM với CommunityToolkit.Mvvm. ViewModel không tham chiếu `Avalonia.Controls` (có test kiến trúc chặn).
 - Dùng compiled binding: mọi view khai báo `x:DataType`.
 - Code-behind chỉ có `InitializeComponent` và xử lý thuần giao diện (focus, animation).
@@ -151,6 +161,8 @@ Dùng `/implement CT-xxx`. Các bước:
 
 Cập nhật 2026-11-28:
 
-- **CI xanh** trên `main` (build, test, format, Trivy). Phiên bản package: .NET 10.0.15, Avalonia 11.3.23.
-- Đang làm dở: CT-000 (chỉ còn kiểm tra trên máy thật), CT-001, CT-002 (còn pre-commit hook), CT-009. Xem "Ghi chú thực hiện" trong từng ticket.
+- **Ưu tiên: web trước, desktop sau** (ADR-0005). Ticket desktop CT-014, CT-015 chuyển xuống sprint 9.
+- CSDL lõi (CT-004) và migration `InitialSchema` đã có; còn chờ người dùng duyệt ERD (TS-7.1b).
+- Đa ngôn ngữ: dùng chung `COne.Localization`; web đổi ngôn ngữ qua cookie, desktop đổi ngay khi đang chạy.
+- Đang làm dở: CT-000 (kiểm tra trên máy thật), CT-001, CT-002 (pre-commit hook), CT-004 (duyệt ERD), CT-009, CT-016, CT-108.
 - Đọc kết quả CI: lỗi được `scripts/ci-run.sh` in ra annotation trên trang run.
