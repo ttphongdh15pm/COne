@@ -36,10 +36,16 @@ public sealed class CommunityRepository(AppDbContext context) : ICommunityReposi
                       || membership != null
                       || (community.Visibility != CommunityVisibility.InviteOnly && !community.IsArchived)
                 orderby membership == null, community.Name
-                select new { community, Role = membership == null ? (MembershipRole?)null : membership.Role })
+                select new
+                {
+                    community,
+                    Role = membership == null ? (MembershipRole?)null : membership.Role,
+                    Pending = context.JoinRequests.Any(r =>
+                        r.CommunityId == community.Id && r.UserId == userId && r.Status == JoinRequestStatus.Pending),
+                })
             .ToListAsync(cancellationToken);
 
-        return rows.Select(r => new DirectoryEntry(r.community, r.Role)).ToList();
+        return rows.Select(r => new DirectoryEntry(r.community, r.Role, r.Pending)).ToList();
     }
 
     public void Add(Community community, Channel defaultChannel, Membership ownerMembership)

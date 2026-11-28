@@ -43,4 +43,12 @@ public sealed class Membership : Entity
     }
 
     public bool IsActiveAt(DateTimeOffset now) => ExpiresAt is null || ExpiresAt > now;
+
+    /// <summary>FR-12: owners change roles. Guests need an expiry date; other roles drop it.</summary>
+    public void ChangeRole(MembershipRole role, DateTimeOffset? expiresAt, DateTimeOffset now)
+    {
+        MembershipRules.CheckExpiry(role, expiresAt, now);
+        Role = role;
+        ExpiresAt = role == MembershipRole.Guest ? expiresAt : null;
+    }
 }

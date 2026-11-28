@@ -89,6 +89,14 @@ public static class PermissionMatrix
         return Grants[member].Contains(permission);
     }
 
+    /// <summary>
+    /// Which role an inviter may give (CT-022): owners any role, moderators members and guests only.
+    /// Changing an existing member's role needs ChangeRoles (owners).
+    /// </summary>
+    public static bool CanAssignRole(MembershipRole actor, MembershipRole role) =>
+        actor == MembershipRole.Owner
+        || (actor == MembershipRole.Moderator && role is MembershipRole.Member or MembershipRole.Guest);
+
     /// <summary>Owners remove anyone; moderators remove members and guests only.</summary>
     public static bool CanRemoveMember(MembershipRole actor, MembershipRole target) =>
         actor == MembershipRole.Owner

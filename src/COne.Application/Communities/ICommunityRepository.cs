@@ -2,8 +2,8 @@ using COne.Domain.Communities;
 
 namespace COne.Application.Communities;
 
-/// <summary>A community as seen by one user: their active role, or null when not a member.</summary>
-public sealed record DirectoryEntry(Community Community, MembershipRole? MyRole);
+/// <summary>A community as seen by one user; <paramref name="JoinRequestPending"/> when they asked to join and wait.</summary>
+public sealed record DirectoryEntry(Community Community, MembershipRole? MyRole, bool JoinRequestPending = false);
 
 /// <summary>Port implemented in Infrastructure.</summary>
 public interface ICommunityRepository

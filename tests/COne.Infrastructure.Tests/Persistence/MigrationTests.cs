@@ -16,7 +16,7 @@ public sealed class MigrationTests : IAsyncLifetime
     private static readonly string[] CoreTables =
     [
         "users", "communities", "channels", "memberships", "posts", "post_reads", "attachments", "comments", "reactions",
-        "folders", "documents", "events", "event_exceptions", "reminders", "rsvps", "notifications", "audit_logs",
+        "folders", "documents", "events", "event_exceptions", "reminders", "rsvps", "notifications", "audit_logs", "invitations", "join_requests",
     ];
 
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("docker.io/library/postgres:17").Build();
@@ -45,6 +45,14 @@ public sealed class MigrationTests : IAsyncLifetime
         }
 
         (await context.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Model_has_no_changes_without_a_migration()
+    {
+        await using var context = CreateContext();
+
+        context.Database.HasPendingModelChanges().ShouldBeFalse();
     }
 
     [Fact]

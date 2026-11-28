@@ -39,7 +39,7 @@ public static class CommunityEndpoints
     private static async Task<IResult> ListAsync(CommunityService service, HttpContext http, CancellationToken cancellationToken)
     {
         var entries = await service.ListDirectoryAsync(http.GetCurrentUser(), cancellationToken);
-        return Results.Ok(entries.Select(e => ToResponse(e.Community, e.MyRole, null)).ToList());
+        return Results.Ok(entries.Select(e => ToResponse(e.Community, e.MyRole, null) with { JoinRequestPending = e.JoinRequestPending }).ToList());
     }
 
     private static async Task<IResult> CreateAsync(

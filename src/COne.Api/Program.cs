@@ -39,6 +39,7 @@ app.MapMetaEndpoints();
 app.MapMeEndpoints();
 app.MapCommunityEndpoints();
 app.MapChannelEndpoints();
+app.MapMemberEndpoints();
 
 app.Run();
 
