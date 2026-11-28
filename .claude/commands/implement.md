@@ -10,7 +10,7 @@ Thực hiện ticket **$ARGUMENTS** theo đúng "Quy trình làm một ticket" t
 - Đọc các mục `spec` (trong `docs/TECH_SPEC.md`), mã `urs` (trong `docs/URS.md`) và ADR liên quan.
 - Kiểm tra `depends_on`: ticket nào chưa `done` thì **dừng**, liệt kê ra, hỏi người dùng có làm tiếp không.
 - `type: Non-tech`: chỉ hỗ trợ soạn tài liệu, không viết code, không đổi `status`.
-- `git status` phải sạch. Tạo nhánh `$ARGUMENTS-<slug-ngan>` (chữ thường) từ `main` mới nhất.
+- `git status` phải sạch. Tạo nhánh từ `main` mới nhất theo quy tắc trong `CLAUDE.md`: `Features/$ARGUMENTS-<slug-ngan>` cho tính năng mới, `Bugfixes/...` cho sửa lỗi, `Improvements/...` cho kỹ thuật, hạ tầng, refactor, CI, tài liệu.
 
 ## 2. Kế hoạch
 - Đặt `status: in-progress`.

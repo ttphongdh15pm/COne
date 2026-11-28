@@ -73,7 +73,7 @@ Dùng `/implement CT-xxx`. Các bước:
 
 1. **Đọc** file ticket, các mục `spec` và `urs` nó dẫn chiếu, và code liên quan.
 2. **Kiểm tra** mọi ticket trong `depends_on` đã `done`. Chưa xong thì dừng và báo.
-3. **Tạo nhánh** `ct-xxx-<slug-ngan>` từ `main`. Đặt `status: in-progress`.
+3. **Tạo nhánh** từ `main` theo quy tắc ở mục "Git và PR". Đặt `status: in-progress`.
 4. **Lập kế hoạch** ngắn (file sẽ sửa, test sẽ viết, rủi ro), ghi vào mục "Ghi chú thực hiện". Ticket 8 điểm trở lên: đề xuất cách chia nhỏ trước.
 5. **Viết test trước** từ tiêu chí nghiệm thu: mỗi tiêu chí có ít nhất một test, hoặc ghi rõ vì sao chỉ kiểm tra thủ công được.
 6. **Viết code** đến khi test xanh. Thay đổi nhỏ, từng bước.
@@ -121,7 +121,16 @@ Dùng `/implement CT-xxx`. Các bước:
 
 ## Git và PR
 
-- Nhánh: `ct-xxx-<slug>`. Không commit thẳng vào `main`, không `push --force` lên `main`.
+- Tên nhánh: `<Loại>/CT-xxx-<slug-ngan>`, ví dụ `Features/CT-030-announcement-composer`. Loại là một trong ba:
+
+  | Loại | Dùng khi |
+  | --- | --- |
+  | `Features/` | Thêm tính năng mới cho người dùng (thường là ticket `type: Story`) |
+  | `Bugfixes/` | Sửa lỗi |
+  | `Improvements/` | Cải tiến không thêm tính năng: kỹ thuật, hạ tầng, hiệu năng, refactor, CI, tài liệu (thường là `Tech`, `NFR`) |
+
+  Viết hoa đúng như bảng (`Features`, không phải `features`): Windows và macOS không phân biệt hoa thường, hai cách viết sẽ đụng nhau. `<slug-ngan>` là chữ thường, nối bằng `-`. Sửa lỗi không có ticket: `Bugfixes/<slug-ngan>`, và nêu lỗi trong mô tả PR.
+- Không commit thẳng vào `main`, không `push --force` lên `main`.
 - Commit theo Conventional Commits, có mã ticket: `feat(CT-030): add announcement composer`.
 - PR: tiêu đề `CT-xxx: <tiêu đề ticket>`, điền đủ `.github/pull_request_template.md`.
 - Mỗi PR chỉ làm một ticket. Thấy việc khác cần làm thì ghi vào mục "Câu hỏi mở" hoặc đề xuất ticket mới, không làm luôn.
