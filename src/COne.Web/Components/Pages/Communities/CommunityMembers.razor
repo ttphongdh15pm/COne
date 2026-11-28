@@ -39,8 +39,9 @@ else
             <RadzenStack id="join-requests" Gap="0.5rem">
                 @for (var index = 0; index < _requests.Count; index++)
                 {
+                    var position = index;
                     var request = _requests[index];
-                    <RadzenCard Variant="Variant.Outlined" id="@($"join-request-{index}")">
+                    <RadzenCard Variant="Variant.Outlined" id="@($"join-request-{position}")">
                         <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
                             <RadzenStack Gap="0">
                                 <RadzenText class="rz-m-0">@request.DisplayName &lt;@request.Email&gt;</RadzenText>
@@ -49,9 +50,9 @@ else
                                     <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600">@request.Message</RadzenText>
                                 }
                             </RadzenStack>
-                            <RadzenButton id="@($"approve-request-{index}")" Size="ButtonSize.Small" Text="@T["Member_Approve"]"
+                            <RadzenButton id="@($"approve-request-{position}")" Size="ButtonSize.Small" Text="@T["Member_Approve"]"
                                           Click="@(() => DecideAsync(request, true))" />
-                            <RadzenButton id="@($"reject-request-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Reject"]"
+                            <RadzenButton id="@($"reject-request-{position}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Reject"]"
                                           Click="@(() => DecideAsync(request, false))" />
                         </RadzenStack>
                     </RadzenCard>
@@ -65,11 +66,12 @@ else
             <RadzenStack id="pending-invitations" Gap="0.25rem">
                 @for (var index = 0; index < _invitations.Count; index++)
                 {
+                    var position = index;
                     var invitation = _invitations[index];
-                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" id="@($"invitation-{index}")">
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" id="@($"invitation-{position}")">
                         <RadzenText class="rz-m-0">@invitation.DisplayName &lt;@invitation.Email&gt;</RadzenText>
                         <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@T["Community_Role_" + invitation.Role]" />
-                        <RadzenButton id="@($"cancel-invitation-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_CancelInvitation"]"
+                        <RadzenButton id="@($"cancel-invitation-{position}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_CancelInvitation"]"
                                       Click="@(() => CancelInvitationAsync(invitation))" />
                     </RadzenStack>
                 }

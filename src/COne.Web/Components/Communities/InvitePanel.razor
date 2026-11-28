@@ -15,9 +15,10 @@
             <RadzenStack Gap="0.25rem">
                 @for (var index = 0; index < _results.Count; index++)
                 {
+                    var position = index;
                     var person = _results[index];
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
-                        <RadzenButton id="@($"user-result-{index}")" Icon="person_add" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                        <RadzenButton id="@($"user-result-{position}")" Icon="person_add" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
                                       Click="@(() => AddEmail(person.Email))" />
                         <RadzenText class="rz-m-0">@person.DisplayName &lt;@person.Email&gt;</RadzenText>
                     </RadzenStack>

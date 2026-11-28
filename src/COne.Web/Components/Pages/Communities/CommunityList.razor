@@ -16,13 +16,14 @@
         <RadzenStack Gap="0.5rem">
             @for (var index = 0; index < _invitations.Count; index++)
             {
+                var position = index;
                 var invitation = _invitations[index];
-                <RadzenCard Variant="Variant.Outlined" id="@($"invitation-{index}")">
+                <RadzenCard Variant="Variant.Outlined" id="@($"invitation-{position}")">
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
                         <RadzenText class="rz-m-0">@T.Format("Member_InvitationText", invitation.InvitedByName, invitation.CommunityName, T["Community_Role_" + invitation.Role])</RadzenText>
-                        <RadzenButton id="@($"accept-invitation-{index}")" Size="ButtonSize.Small" Text="@T["Member_Accept"]"
+                        <RadzenButton id="@($"accept-invitation-{position}")" Size="ButtonSize.Small" Text="@T["Member_Accept"]"
                                       Click="@(() => RespondAsync(invitation, true))" />
-                        <RadzenButton id="@($"decline-invitation-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Decline"]"
+                        <RadzenButton id="@($"decline-invitation-{position}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Decline"]"
                                       Click="@(() => RespondAsync(invitation, false))" />
                     </RadzenStack>
                 </RadzenCard>
