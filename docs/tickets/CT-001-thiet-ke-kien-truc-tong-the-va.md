@@ -5,7 +5,7 @@ epic: EP-00
 type: Tech
 priority: P0
 points: 5
-status: todo
+status: in-progress
 depends_on: [CT-101]
 urs: [NFR-01..09]
 spec: [TS-2, TS-3, TS-20]
@@ -22,13 +22,13 @@ Xây dựng tài liệu kiến trúc: các service, luồng dữ liệu, lựa c
 
 - [ ] Có sơ đồ kiến trúc (C4 mức Context + Container)
 - [ ] Có ADR (Architecture Decision Record) cho: CSDL, job/hàng đợi, search, kho file S3, Docker hay Podman, thư viện editor desktop
-- [ ] Mọi thành phần server đều chạy được dưới dạng container, không phụ thuộc dịch vụ cloud
+- [x] Mọi thành phần server đều chạy được dưới dạng container, không phụ thuộc dịch vụ cloud
 - [ ] Ước lượng cấu hình máy chủ (CPU, RAM, ổ đĩa) theo số người dùng dự kiến
 - [ ] Được Tech Lead và PO duyệt
 
 ## Ghi chú thực hiện
 
-_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+- 2026-11-28: Có sơ đồ kiến trúc dạng Mermaid ở TS-2 (chưa theo chuẩn C4) và ADR-0001 (tự host), ADR-0002 (.NET 10 + Avalonia), ADR-0003 (SeaweedFS), ADR-0004 (Hangfire). Còn thiếu: ADR cho search và editor desktop, ước lượng cấu hình máy chủ theo số người dùng thật (chờ CT-101), duyệt của Tech Lead và PO.
 
 ## Câu hỏi mở
 

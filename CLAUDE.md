@@ -146,4 +146,7 @@ Dùng `/implement CT-xxx`. Các bước:
 
 ## Trạng thái hiện tại
 
-Khung repo được dựng **khi chưa chạy được `dotnet`**. Ticket đầu tiên là **CT-000**: chạy build và test thật, cập nhật phiên bản package, sửa cho xanh.
+Cập nhật 2026-11-28:
+
+- Khung repo đã lên GitHub nhưng **chưa từng build xanh**: CI lần đầu thất bại. Việc đầu tiên là **CT-000**: đọc log CI hoặc chạy `dotnet build` / `dotnet test` local, cập nhật phiên bản package, sửa cho xanh.
+- Đang làm dở: CT-000, CT-001, CT-002, CT-009 (xem mục "Ghi chú thực hiện" trong từng ticket).

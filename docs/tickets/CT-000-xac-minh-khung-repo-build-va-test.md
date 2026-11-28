@@ -5,7 +5,7 @@ epic: EP-00
 type: Tech
 priority: P0
 points: 2
-status: todo
+status: in-progress
 depends_on: []
 urs: []
 spec: [TS-3, TS-18]
@@ -29,6 +29,8 @@ Khung repo được dựng khi chưa chạy được `dotnet` nên chưa qua bui
 ## Ghi chú thực hiện
 
 Đã chạy được ở bước dựng khung: `docker compose config -q` (dev, prod). Chưa chạy được: `dotnet restore/build/test` (môi trường dựng khung không có .NET SDK và NuGet), chưa kéo image.
+
+- 2026-11-28: CI chạy lần đầu trên GitHub Actions cho commit `e6cf0f1` và `a97462e`: **thất bại**. Chưa đọc được log lỗi từ môi trường dựng khung. Việc tiếp: đọc log job `Build and test (Linux)`, sửa phiên bản package và lỗi build.
 
 ## Câu hỏi mở
 

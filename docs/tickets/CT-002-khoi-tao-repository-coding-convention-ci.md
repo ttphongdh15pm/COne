@@ -5,7 +5,7 @@ epic: EP-00
 type: Tech
 priority: P0
 points: 3
-status: todo
+status: in-progress
 depends_on: [CT-001]
 urs: []
 spec: [TS-18]
@@ -16,15 +16,18 @@ sprint: null
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Monorepo .NET: backend, worker, app desktop, test theo cấu trúc trong `CLAUDE.md`
+- [x] Monorepo .NET: backend, worker, app desktop, test theo cấu trúc trong `CLAUDE.md`
 - [ ] Lint, format, pre-commit hook
 - [ ] CI chạy build + test + quét bảo mật dependency mỗi pull request, trên GitHub Actions
 - [ ] CI build image container và quét lỗ hổng image (Trivy)
-- [ ] Branch strategy và quy tắc PR được ghi trong `CONTRIBUTING.md`
+- [x] Branch strategy và quy tắc PR được ghi trong `CONTRIBUTING.md`
 
 ## Ghi chú thực hiện
 
 Khung repo đã dựng sẵn (2026-11-28): solution `.slnx`, `Directory.Build.props`, `.editorconfig`, CI `.github/workflows/ci.yml`, `CONTRIBUTING` thay bằng `CLAUDE.md`. Còn lại: xác minh chạy thật trong CT-000, thêm quét SAST nếu cần.
+
+- 2026-11-28: Dựng xong cấu trúc repo, `.editorconfig`, `Directory.Build.props` (warning là lỗi), CI `.github/workflows/ci.yml`, Dependabot (chặn nâng bản major). Quy tắc nhánh `Features/` · `Bugfixes/` · `Improvements/` và PR ghi trong `CLAUDE.md` thay cho `CONTRIBUTING.md`.
+- Còn lại: pre-commit hook; CI chưa xanh (xem CT-000) nên chưa tick các mục CI.
 
 ## Câu hỏi mở
 
