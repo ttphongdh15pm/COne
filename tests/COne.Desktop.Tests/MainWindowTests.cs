@@ -10,7 +10,7 @@ namespace COne.Desktop.Tests;
 
 public sealed class MainWindowTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void View_model_starts_on_feed()
     {
         Localizer.Instance.SetCulture("en");
@@ -20,7 +20,7 @@ public sealed class MainWindowTests
         viewModel.Sections.Select(s => s.Title).ShouldContain("Calendar");
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Language_options_show_native_names()
     {
         var viewModel = new MainWindowViewModel();
@@ -29,7 +29,7 @@ public sealed class MainWindowTests
         viewModel.Languages.Single(l => l.Code == "en").NativeName.ShouldBe("English");
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Picking_a_language_renames_the_sections()
     {
         Localizer.Instance.SetCulture("en");
@@ -55,6 +55,7 @@ public sealed class MainWindowTests
         var title = window.FindControl<TextBlock>("SectionTitle");
         title.ShouldNotBeNull();
         title.Text.ShouldBe("Calendar");
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -73,5 +74,6 @@ public sealed class MainWindowTests
         Dispatcher.UIThread.RunJobs();
 
         label.Text.ShouldBe(Translations.Get("Settings_Language", Languages.Resolve("vi")));
+        window.Close();
     }
 }

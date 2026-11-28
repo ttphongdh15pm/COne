@@ -1,15 +1,19 @@
 using System.Globalization;
+using Avalonia.Headless.XUnit;
 using COne.Desktop.Localization;
 using COne.Localization;
 
 namespace COne.Desktop.Tests;
 
-/// <summary>Runtime language switching in the desktop app. Translation file checks live in COne.Localization.Tests.</summary>
+/// <summary>
+/// Runtime language switching in the desktop app. Translation file checks live in COne.Localization.Tests.
+/// Every test runs on the Avalonia UI thread: switching language updates bound controls, which must happen on that thread.
+/// </summary>
 public sealed class LocalizationTests
 {
     private static string Vietnamese(string key) => Translations.Get(key, Languages.Resolve("vi"));
 
-    [Fact]
+    [AvaloniaFact]
     public void Switching_language_changes_the_text()
     {
         var localizer = Localizer.Instance;
@@ -22,7 +26,7 @@ public sealed class LocalizationTests
         localizer["Nav_Calendar"].ShouldNotBe("Calendar");
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Live_text_updates_when_the_language_changes()
     {
         var localizer = Localizer.Instance;
@@ -35,7 +39,7 @@ public sealed class LocalizationTests
         text.Value.ShouldBe(Vietnamese("Nav_Documents"));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Switching_language_raises_culture_changed_once()
     {
         var localizer = Localizer.Instance;
@@ -57,7 +61,7 @@ public sealed class LocalizationTests
         raised.ShouldBe(1);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Dates_follow_the_ui_language()
     {
         Localizer.Instance.SetCulture("en");
