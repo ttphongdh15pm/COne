@@ -8,7 +8,7 @@
             @foreach (var community in Items)
             {
                 <RadzenColumn Size="12" SizeMD="6" SizeLG="4">
-                    <CommunityCard Community="@community" />
+                    <CommunityCard Community="@community" OnRequestJoin="@OnRequestJoin" />
                 </RadzenColumn>
             }
         </RadzenRow>
@@ -24,4 +24,7 @@
 
     [Parameter, EditorRequired]
     public IReadOnlyList<CommunityResponse> Items { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<CommunityResponse> OnRequestJoin { get; set; }
 }

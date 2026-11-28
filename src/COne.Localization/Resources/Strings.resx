@@ -207,4 +207,127 @@
   <data name="Channel_Conflict" xml:space="preserve">
     <value>A channel with this name already exists, or the default channel cannot be archived.</value>
   </data>
+  <data name="Member_Title" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Member_Count" xml:space="preserve">
+    <value>Members ({0})</value>
+  </data>
+  <data name="Member_Invite" xml:space="preserve">
+    <value>Invite people</value>
+  </data>
+  <data name="Member_SearchPeople" xml:space="preserve">
+    <value>Name or email</value>
+  </data>
+  <data name="Member_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Member_NoPeopleFound" xml:space="preserve">
+    <value>No one found. Only people who already have an account can be invited.</value>
+  </data>
+  <data name="Member_InviteEmails" xml:space="preserve">
+    <value>Emails (one per line, or paste a list)</value>
+  </data>
+  <data name="Member_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Member_GuestUntil" xml:space="preserve">
+    <value>Guest until</value>
+  </data>
+  <data name="Member_GuestUntilDate" xml:space="preserve">
+    <value>Guest until {0}</value>
+  </data>
+  <data name="Member_SendInvites" xml:space="preserve">
+    <value>Send invitations</value>
+  </data>
+  <data name="Member_Invited" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="Member_NotFound" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="Member_AlreadyMembers" xml:space="preserve">
+    <value>Already members</value>
+  </data>
+  <data name="Member_AlreadyInvited" xml:space="preserve">
+    <value>Already invited</value>
+  </data>
+  <data name="Member_JoinRequests" xml:space="preserve">
+    <value>Requests to join</value>
+  </data>
+  <data name="Member_Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="Member_Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Member_Approved" xml:space="preserve">
+    <value>Request approved.</value>
+  </data>
+  <data name="Member_Rejected" xml:space="preserve">
+    <value>Request rejected.</value>
+  </data>
+  <data name="Member_PendingInvitations" xml:space="preserve">
+    <value>Pending invitations</value>
+  </data>
+  <data name="Member_CancelInvitation" xml:space="preserve">
+    <value>Cancel invitation</value>
+  </data>
+  <data name="Member_InvitationCancelled" xml:space="preserve">
+    <value>Invitation cancelled.</value>
+  </data>
+  <data name="Member_SearchMembers" xml:space="preserve">
+    <value>Search members</value>
+  </data>
+  <data name="Member_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Member_RemoveConfirm" xml:space="preserve">
+    <value>Remove from community</value>
+  </data>
+  <data name="Member_Removed" xml:space="preserve">
+    <value>Member removed.</value>
+  </data>
+  <data name="Member_LastOwnerOrChanged" xml:space="preserve">
+    <value>The community needs at least one owner, or this has already changed.</value>
+  </data>
+  <data name="Member_LastOwner" xml:space="preserve">
+    <value>You are the only owner. Make someone else an owner before you leave.</value>
+  </data>
+  <data name="Member_Leave" xml:space="preserve">
+    <value>Leave community</value>
+  </data>
+  <data name="Member_LeaveConfirm" xml:space="preserve">
+    <value>Yes, leave</value>
+  </data>
+  <data name="Member_YourInvitations" xml:space="preserve">
+    <value>Invitations for you</value>
+  </data>
+  <data name="Member_InvitationText" xml:space="preserve">
+    <value>{0} invited you to {1} as {2}.</value>
+  </data>
+  <data name="Member_Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Member_Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="Member_InvitationAccepted" xml:space="preserve">
+    <value>Invitation accepted.</value>
+  </data>
+  <data name="Member_InvitationDeclined" xml:space="preserve">
+    <value>Invitation declined.</value>
+  </data>
+  <data name="Member_InvitationGone" xml:space="preserve">
+    <value>This invitation is no longer valid.</value>
+  </data>
+  <data name="Member_RequestToJoin" xml:space="preserve">
+    <value>Ask to join</value>
+  </data>
+  <data name="Member_RequestSent" xml:space="preserve">
+    <value>Request sent. You will be notified of the decision.</value>
+  </data>
+  <data name="Member_RequestPending" xml:space="preserve">
+    <value>Request pending</value>
+  </data>
 </root>

@@ -207,4 +207,127 @@
   <data name="Channel_Conflict" xml:space="preserve">
     <value>Đã có kênh trùng tên, hoặc không thể lưu trữ kênh mặc định.</value>
   </data>
+  <data name="Member_Title" xml:space="preserve">
+    <value>Thành viên</value>
+  </data>
+  <data name="Member_Count" xml:space="preserve">
+    <value>Thành viên ({0})</value>
+  </data>
+  <data name="Member_Invite" xml:space="preserve">
+    <value>Mời thành viên</value>
+  </data>
+  <data name="Member_SearchPeople" xml:space="preserve">
+    <value>Tên hoặc email</value>
+  </data>
+  <data name="Member_Search" xml:space="preserve">
+    <value>Tìm</value>
+  </data>
+  <data name="Member_NoPeopleFound" xml:space="preserve">
+    <value>Không tìm thấy ai. Chỉ mời được người đã có tài khoản.</value>
+  </data>
+  <data name="Member_InviteEmails" xml:space="preserve">
+    <value>Email (mỗi dòng một người, hoặc dán danh sách)</value>
+  </data>
+  <data name="Member_Role" xml:space="preserve">
+    <value>Vai trò</value>
+  </data>
+  <data name="Member_GuestUntil" xml:space="preserve">
+    <value>Khách đến ngày</value>
+  </data>
+  <data name="Member_GuestUntilDate" xml:space="preserve">
+    <value>Khách đến {0}</value>
+  </data>
+  <data name="Member_SendInvites" xml:space="preserve">
+    <value>Gửi lời mời</value>
+  </data>
+  <data name="Member_Invited" xml:space="preserve">
+    <value>Đã mời</value>
+  </data>
+  <data name="Member_NotFound" xml:space="preserve">
+    <value>Chưa có tài khoản</value>
+  </data>
+  <data name="Member_AlreadyMembers" xml:space="preserve">
+    <value>Đã là thành viên</value>
+  </data>
+  <data name="Member_AlreadyInvited" xml:space="preserve">
+    <value>Đã được mời</value>
+  </data>
+  <data name="Member_JoinRequests" xml:space="preserve">
+    <value>Yêu cầu tham gia</value>
+  </data>
+  <data name="Member_Approve" xml:space="preserve">
+    <value>Duyệt</value>
+  </data>
+  <data name="Member_Reject" xml:space="preserve">
+    <value>Từ chối</value>
+  </data>
+  <data name="Member_Approved" xml:space="preserve">
+    <value>Đã duyệt yêu cầu.</value>
+  </data>
+  <data name="Member_Rejected" xml:space="preserve">
+    <value>Đã từ chối yêu cầu.</value>
+  </data>
+  <data name="Member_PendingInvitations" xml:space="preserve">
+    <value>Lời mời đang chờ</value>
+  </data>
+  <data name="Member_CancelInvitation" xml:space="preserve">
+    <value>Hủy lời mời</value>
+  </data>
+  <data name="Member_InvitationCancelled" xml:space="preserve">
+    <value>Đã hủy lời mời.</value>
+  </data>
+  <data name="Member_SearchMembers" xml:space="preserve">
+    <value>Tìm thành viên</value>
+  </data>
+  <data name="Member_Remove" xml:space="preserve">
+    <value>Xóa</value>
+  </data>
+  <data name="Member_RemoveConfirm" xml:space="preserve">
+    <value>Xóa khỏi community</value>
+  </data>
+  <data name="Member_Removed" xml:space="preserve">
+    <value>Đã xóa thành viên.</value>
+  </data>
+  <data name="Member_LastOwnerOrChanged" xml:space="preserve">
+    <value>Community cần ít nhất một Owner, hoặc việc này đã thay đổi.</value>
+  </data>
+  <data name="Member_LastOwner" xml:space="preserve">
+    <value>Bạn là Owner duy nhất. Hãy chỉ định Owner khác trước khi rời.</value>
+  </data>
+  <data name="Member_Leave" xml:space="preserve">
+    <value>Rời community</value>
+  </data>
+  <data name="Member_LeaveConfirm" xml:space="preserve">
+    <value>Xác nhận rời</value>
+  </data>
+  <data name="Member_YourInvitations" xml:space="preserve">
+    <value>Lời mời dành cho bạn</value>
+  </data>
+  <data name="Member_InvitationText" xml:space="preserve">
+    <value>{0} mời bạn vào {1} với vai trò {2}.</value>
+  </data>
+  <data name="Member_Accept" xml:space="preserve">
+    <value>Chấp nhận</value>
+  </data>
+  <data name="Member_Decline" xml:space="preserve">
+    <value>Từ chối</value>
+  </data>
+  <data name="Member_InvitationAccepted" xml:space="preserve">
+    <value>Đã chấp nhận lời mời.</value>
+  </data>
+  <data name="Member_InvitationDeclined" xml:space="preserve">
+    <value>Đã từ chối lời mời.</value>
+  </data>
+  <data name="Member_InvitationGone" xml:space="preserve">
+    <value>Lời mời này không còn hiệu lực.</value>
+  </data>
+  <data name="Member_RequestToJoin" xml:space="preserve">
+    <value>Xin tham gia</value>
+  </data>
+  <data name="Member_RequestSent" xml:space="preserve">
+    <value>Đã gửi yêu cầu. Bạn sẽ nhận thông báo khi có kết quả.</value>
+  </data>
+  <data name="Member_RequestPending" xml:space="preserve">
+    <value>Đang chờ duyệt</value>
+  </data>
 </root>

@@ -43,6 +43,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return CreateClientFor(subject, $"{subject}@tma.com.vn", "Test User", realmRoles);
     }
 
+    /// <summary>In-app notifications of one type written for a user (the bell comes in CT-081).</summary>
+    public async Task<int> CountNotificationsAsync(Guid userId, string type)
+    {
+        using var scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Notifications
+            .CountAsync(n => n.UserId == userId && n.Type == type);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());

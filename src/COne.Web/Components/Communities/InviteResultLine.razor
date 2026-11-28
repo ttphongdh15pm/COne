@@ -1,0 +1,12 @@
+@if (Emails.Count > 0)
+{
+    <RadzenText TextStyle="TextStyle.Body2" class="@($"invite-{Key}")">@T[Key]: @string.Join(", ", Emails)</RadzenText>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Key { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Emails { get; set; } = [];
+}

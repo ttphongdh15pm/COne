@@ -8,10 +8,25 @@
             <RadzenText TextStyle="TextStyle.Body2" class="rz-color-base-600">@Community.Description</RadzenText>
         }
         <CommunityBadges Community="@Community" />
+        @if (Community is { MyRole: null, IsArchived: false, Visibility: CommunityVisibilities.Private })
+        {
+            @if (Community.JoinRequestPending)
+            {
+                <RadzenBadge BadgeStyle="BadgeStyle.Secondary" Text="@T["Member_RequestPending"]" class="join-request-pending" />
+            }
+            else if (OnRequestJoin.HasDelegate)
+            {
+                <RadzenButton class="request-join" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="how_to_reg"
+                              Text="@T["Member_RequestToJoin"]" Click="@(() => OnRequestJoin.InvokeAsync(Community))" />
+            }
+        }
     </RadzenStack>
 </RadzenCard>
 
 @code {
     [Parameter, EditorRequired]
     public CommunityResponse Community { get; set; } = default!; // Set by the parent; EditorRequired enforces it.
+
+    [Parameter]
+    public EventCallback<CommunityResponse> OnRequestJoin { get; set; }
 }

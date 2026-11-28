@@ -1,0 +1,276 @@
+@page "/communities/{CommunityId:guid}/members"
+@using System.Net
+@using COne.Contracts.Users
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Member_Title"] · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_community is null || _community.MyRole is null)
+{
+    <RadzenAlert id="community-not-found" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Community_NotFound"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Member_Title"]: @_community.Name</RadzenText>
+        <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_back" Text="@T["Channel_Back"]"
+                      Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+    </RadzenStack>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="members-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+    }
+
+    @if (CanManage)
+    {
+        <div class="rz-mt-4">
+            <InvitePanel CommunityId="@CommunityId" MyRole="@_community.MyRole" TimeZoneId="@_me?.TimeZoneId" OnInvited="LoadPendingAsync" />
+        </div>
+
+        @if (_requests.Count > 0)
+        {
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Member_JoinRequests"]</RadzenText>
+            <RadzenStack id="join-requests" Gap="0.5rem">
+                @for (var index = 0; index < _requests.Count; index++)
+                {
+                    var request = _requests[index];
+                    <RadzenCard Variant="Variant.Outlined" id="@($"join-request-{index}")">
+                        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                            <RadzenStack Gap="0">
+                                <RadzenText class="rz-m-0">@request.DisplayName &lt;@request.Email&gt;</RadzenText>
+                                @if (!string.IsNullOrWhiteSpace(request.Message))
+                                {
+                                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600">@request.Message</RadzenText>
+                                }
+                            </RadzenStack>
+                            <RadzenButton id="@($"approve-request-{index}")" Size="ButtonSize.Small" Text="@T["Member_Approve"]"
+                                          Click="@(() => DecideAsync(request, true))" />
+                            <RadzenButton id="@($"reject-request-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Reject"]"
+                                          Click="@(() => DecideAsync(request, false))" />
+                        </RadzenStack>
+                    </RadzenCard>
+                }
+            </RadzenStack>
+        }
+
+        @if (_invitations.Count > 0)
+        {
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Member_PendingInvitations"]</RadzenText>
+            <RadzenStack id="pending-invitations" Gap="0.25rem">
+                @for (var index = 0; index < _invitations.Count; index++)
+                {
+                    var invitation = _invitations[index];
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" id="@($"invitation-{index}")">
+                        <RadzenText class="rz-m-0">@invitation.DisplayName &lt;@invitation.Email&gt;</RadzenText>
+                        <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@T["Community_Role_" + invitation.Role]" />
+                        <RadzenButton id="@($"cancel-invitation-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_CancelInvitation"]"
+                                      Click="@(() => CancelInvitationAsync(invitation))" />
+                    </RadzenStack>
+                }
+            </RadzenStack>
+        }
+    }
+
+    <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T.Format("Member_Count", _total)</RadzenText>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+        <RadzenTextBox id="member-search" @bind-Value="@_search" Placeholder="@T["Member_SearchMembers"]" Style="min-width: 16rem" />
+        <RadzenButton id="member-search-submit" Icon="search" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Search"]" Click="SearchMembersAsync" />
+    </RadzenStack>
+
+    <RadzenStack id="member-list" Gap="0.5rem" class="rz-mt-4">
+        @for (var index = 0; index < _members.Count; index++)
+        {
+            var i = index;
+            var member = _members[i];
+            var edit = _edits[member.UserId];
+            var isMe = member.UserId == _me?.Id;
+            <RadzenCard Variant="Variant.Outlined" id="@($"member-{i}")">
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                    <RadzenStack Gap="0" Style="min-width: 14rem">
+                        <RadzenText class="rz-m-0">@member.DisplayName</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600">@member.Email</RadzenText>
+                    </RadzenStack>
+                    @if (MemberRoles.CanChangeRoles(_community.MyRole) && !isMe)
+                    {
+                        <RadzenDropDown id="@($"member-role-{i}")" TValue="string" @bind-Value="@edit.Role" Data="@_roleOptions"
+                                        TextProperty="Text" ValueProperty="Value" Style="width: 10rem" />
+                        @if (edit.Role == MembershipRoles.Guest)
+                        {
+                            <RadzenDatePicker id="@($"member-expiry-{i}")" TValue="DateTime?" @bind-Value="@edit.GuestUntil" DateFormat="d" Min="@DateTime.Today" />
+                        }
+                        <RadzenButton id="@($"save-role-{i}")" Size="ButtonSize.Small" Text="@T["Community_Save"]" Click="@(() => SaveRoleAsync(member))"
+                                      Disabled="@(edit.Role == MembershipRoles.Guest && edit.GuestUntil is null)" />
+                    }
+                    else
+                    {
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@T["Community_Role_" + member.Role]" class="member-role" />
+                    }
+                    @if (member.ExpiresAt is { } expires)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">@T.Format("Member_GuestUntilDate", MemberRoles.LocalDate(expires, _me?.TimeZoneId).ToString("d", T.Culture))</RadzenText>
+                    }
+                    @if (!isMe && MemberRoles.CanRemove(_community.MyRole, member.Role))
+                    {
+                        @if (_confirmRemove == member.UserId)
+                        {
+                            <RadzenButton id="@($"remove-confirm-{i}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Text="@T["Member_RemoveConfirm"]"
+                                          Click="@(() => RemoveAsync(member))" />
+                            <RadzenButton Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => _confirmRemove = null)" />
+                        }
+                        else
+                        {
+                            <RadzenButton id="@($"remove-member-{i}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="person_remove"
+                                          Text="@T["Member_Remove"]" Click="@(() => _confirmRemove = member.UserId)" />
+                        }
+                    }
+                </RadzenStack>
+            </RadzenCard>
+        }
+    </RadzenStack>
+
+    @if (_total > PageSize)
+    {
+        <RadzenPager id="member-pager" class="rz-mt-4" Count="@_total" PageSize="@PageSize" PageNumbersCount="5" PageChanged="PageChangedAsync" />
+    }
+}
+
+@code {
+    private const int PageSize = 20;
+
+    private CommunityResponse? _community;
+    private MeResponse? _me;
+    private List<MemberResponse> _members = [];
+    private Dictionary<Guid, RoleEdit> _edits = [];
+    private List<InvitationResponse> _invitations = [];
+    private List<JoinRequestResponse> _requests = [];
+    private List<RoleOption> _roleOptions = [];
+    private int _total;
+    private int _page = 1;
+    private string _search = string.Empty;
+    private Guid? _confirmRemove;
+    private bool _loading = true;
+    private bool _failed;
+    private string? _message;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    private bool CanManage => MemberRoles.CanManageMembers(_community?.MyRole);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
+        _community = result?.Value;
+        if (_community is { MyRole: not null })
+        {
+            _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+            _roleOptions = [.. MemberRoles.All.Select(r => new RoleOption(r, T["Community_Role_" + r]))];
+            await LoadMembersAsync();
+            if (CanManage)
+            {
+                await LoadPendingAsync();
+            }
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadMembersAsync()
+    {
+        var page = await SessionGuard.RunAsync(Navigation, () => Api.ListMembersAsync(CommunityId, _search, _page, PageSize, CancellationToken.None));
+        if (page?.Value is { } value)
+        {
+            _members = [.. value.Items];
+            _total = value.Total;
+            _edits = _members.ToDictionary(m => m.UserId, m => new RoleEdit { Role = m.Role, GuestUntil = m.ExpiresAt is { } e ? MemberRoles.LocalDate(e, _me?.TimeZoneId) : null });
+        }
+    }
+
+    private async Task LoadPendingAsync()
+    {
+        _invitations = [.. await SessionGuard.RunAsync(Navigation, () => Api.ListInvitationsAsync(CommunityId, CancellationToken.None)) ?? []];
+        _requests = [.. await SessionGuard.RunAsync(Navigation, () => Api.ListJoinRequestsAsync(CommunityId, CancellationToken.None)) ?? []];
+    }
+
+    private async Task SearchMembersAsync()
+    {
+        _page = 1;
+        await LoadMembersAsync();
+    }
+
+    private async Task PageChangedAsync(PagerEventArgs args)
+    {
+        _page = args.PageIndex + 1;
+        await LoadMembersAsync();
+    }
+
+    private async Task SaveRoleAsync(MemberResponse member)
+    {
+        var edit = _edits[member.UserId];
+        DateTimeOffset? expiry = edit.Role == MembershipRoles.Guest && edit.GuestUntil is { } day ? MemberRoles.GuestExpiry(day, _me?.TimeZoneId) : null;
+        var status = await SessionGuard.RunAsync(Navigation, () =>
+            Api.ChangeRoleAsync(CommunityId, member.UserId, new ChangeRoleRequest(edit.Role, expiry), CancellationToken.None));
+        if (Report(status, "Community_Saved"))
+        {
+            await LoadMembersAsync();
+        }
+    }
+
+    private async Task RemoveAsync(MemberResponse member)
+    {
+        _confirmRemove = null;
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.RemoveMemberAsync(CommunityId, member.UserId, CancellationToken.None));
+        if (Report(status, "Member_Removed"))
+        {
+            await LoadMembersAsync();
+        }
+    }
+
+    private async Task DecideAsync(JoinRequestResponse request, bool approve)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.DecideJoinRequestAsync(CommunityId, request.Id, approve, CancellationToken.None));
+        if (Report(status, approve ? "Member_Approved" : "Member_Rejected"))
+        {
+            await LoadPendingAsync();
+            await LoadMembersAsync();
+        }
+    }
+
+    private async Task CancelInvitationAsync(InvitationResponse invitation)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.CancelInvitationAsync(CommunityId, invitation.Id, CancellationToken.None));
+        if (Report(status, "Member_InvitationCancelled"))
+        {
+            await LoadPendingAsync();
+        }
+    }
+
+    private bool Report(HttpStatusCode? status, string successKey)
+    {
+        if (status is not { } code)
+        {
+            return false;
+        }
+
+        var ok = (int)code is >= 200 and < 300;
+        _failed = !ok;
+        _message = ok ? successKey : code == HttpStatusCode.Conflict ? "Member_LastOwnerOrChanged" : "Community_Error";
+        return ok;
+    }
+
+    private sealed class RoleEdit
+    {
+        public string Role { get; set; } = MembershipRoles.Member;
+
+        public DateTime? GuestUntil { get; set; }
+    }
+
+    private sealed record RoleOption(string Value, string Text);
+}

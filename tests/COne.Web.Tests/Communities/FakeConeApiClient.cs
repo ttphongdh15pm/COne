@@ -22,7 +22,123 @@ internal sealed class FakeConeApiClient : IConeApiClient
 
     public bool Joined { get; private set; }
 
-    public Task<MeResponse?> GetMeAsync(CancellationToken cancellationToken) => Task.FromResult<MeResponse?>(null);
+    public MeResponse? Me { get; set; }
+
+    public Task<MeResponse?> GetMeAsync(CancellationToken cancellationToken) => Task.FromResult(Me);
+
+    public List<MyInvitationResponse> MyInvitations { get; } = [];
+
+    public List<MemberResponse> Members { get; } = [];
+
+    public List<InvitationResponse> PendingInvitations { get; } = [];
+
+    public List<JoinRequestResponse> JoinRequests { get; } = [];
+
+    public List<UserSummaryResponse> People { get; } = [];
+
+    public HttpStatusCode StatusToReturn { get; set; } = HttpStatusCode.NoContent;
+
+    public List<string> Calls { get; } = [];
+
+    public InviteMembersRequest? Invitation { get; private set; }
+
+    public ChangeRoleRequest? RoleChange { get; private set; }
+
+    public string? MemberSearch { get; private set; }
+
+    public Task<IReadOnlyList<MyInvitationResponse>> ListMyInvitationsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MyInvitationResponse>>([.. MyInvitations]);
+
+    public Task<HttpStatusCode> RespondToInvitationAsync(Guid invitationId, bool accept, CancellationToken cancellationToken)
+    {
+        Calls.Add($"{(accept ? "accept" : "decline")}:{invitationId}");
+        MyInvitations.RemoveAll(i => i.Id == invitationId);
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<HttpStatusCode> RequestToJoinAsync(Guid communityId, string? message, CancellationToken cancellationToken)
+    {
+        Calls.Add($"request:{communityId}");
+        for (var i = 0; i < Directory.Count; i++)
+        {
+            if (Directory[i].Id == communityId)
+            {
+                Directory[i] = Directory[i] with { JoinRequestPending = true };
+            }
+        }
+
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<ApiResult<PagedResponse<MemberResponse>>> ListMembersAsync(
+        Guid communityId, string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        MemberSearch = search;
+        var matching = Members.Where(m => string.IsNullOrWhiteSpace(search) || m.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+        var items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new ApiResult<PagedResponse<MemberResponse>>(
+            HttpStatusCode.OK, new PagedResponse<MemberResponse>(items, matching.Count, page, pageSize)));
+    }
+
+    public Task<HttpStatusCode> ChangeRoleAsync(Guid communityId, Guid userId, ChangeRoleRequest request, CancellationToken cancellationToken)
+    {
+        RoleChange = request;
+        Calls.Add($"role:{userId}:{request.Role}");
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<HttpStatusCode> RemoveMemberAsync(Guid communityId, Guid userId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"remove:{userId}");
+        if (StatusToReturn == HttpStatusCode.NoContent)
+        {
+            Members.RemoveAll(m => m.UserId == userId);
+        }
+
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<HttpStatusCode> LeaveCommunityAsync(Guid communityId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"leave:{communityId}");
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<ApiResult<InviteMembersResponse>> InviteMembersAsync(Guid communityId, InviteMembersRequest request, CancellationToken cancellationToken)
+    {
+        Invitation = request;
+        var emails = request.Emails.SelectMany(e => e.Split(['\n', ',', ' '], StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var known = People.Select(p => p.Email).ToHashSet();
+        return Task.FromResult(new ApiResult<InviteMembersResponse>(HttpStatusCode.OK, new InviteMembersResponse(
+            [.. emails.Where(known.Contains)], [.. emails.Where(e => !known.Contains(e))], [], [])));
+    }
+
+    public Task<IReadOnlyList<InvitationResponse>> ListInvitationsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<InvitationResponse>>([.. PendingInvitations]);
+
+    public Task<HttpStatusCode> CancelInvitationAsync(Guid communityId, Guid invitationId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"cancel:{invitationId}");
+        PendingInvitations.RemoveAll(i => i.Id == invitationId);
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<IReadOnlyList<JoinRequestResponse>> ListJoinRequestsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<JoinRequestResponse>>([.. JoinRequests]);
+
+    public Task<HttpStatusCode> DecideJoinRequestAsync(Guid communityId, Guid requestId, bool approve, CancellationToken cancellationToken)
+    {
+        Calls.Add($"{(approve ? "approve" : "reject")}:{requestId}");
+        JoinRequests.RemoveAll(r => r.Id == requestId);
+        return Task.FromResult(StatusToReturn);
+    }
+
+    public Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<UserSummaryResponse>>(
+            [.. People.Where(p => p.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Email.Contains(search, StringComparison.OrdinalIgnoreCase))]);
+
+    public static MemberResponse SampleMember(string name, string role) =>
+        new(Guid.CreateVersion7(), name, name.ToLowerInvariant().Replace(' ', '.') + "@tma.com.vn", role, null, DateTimeOffset.UnixEpoch);
 
     public Task<IReadOnlyList<CommunityResponse>> ListCommunitiesAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<CommunityResponse>>(Directory);

@@ -1,0 +1,133 @@
+@* Invite people who already have an account (CT-022): search by name or email, or paste a list of emails. *@
+@using COne.Contracts.Users
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<RadzenCard Variant="Variant.Outlined">
+    <RadzenStack Gap="0.75rem">
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">@T["Member_Invite"]</RadzenText>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            <RadzenTextBox id="user-search" @bind-Value="@_search" Placeholder="@T["Member_SearchPeople"]" Style="min-width: 16rem" />
+            <RadzenButton id="user-search-submit" Icon="search" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Search"]" Click="SearchAsync" />
+        </RadzenStack>
+        @if (_results.Count > 0)
+        {
+            <RadzenStack Gap="0.25rem">
+                @for (var index = 0; index < _results.Count; index++)
+                {
+                    var person = _results[index];
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                        <RadzenButton id="@($"user-result-{index}")" Icon="person_add" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                      Click="@(() => AddEmail(person.Email))" />
+                        <RadzenText class="rz-m-0">@person.DisplayName &lt;@person.Email&gt;</RadzenText>
+                    </RadzenStack>
+                }
+            </RadzenStack>
+        }
+        else if (_searched)
+        {
+            <RadzenText id="user-search-empty" TextStyle="TextStyle.Body2">@T["Member_NoPeopleFound"]</RadzenText>
+        }
+        <RadzenFormField Text="@T["Member_InviteEmails"]" Variant="Variant.Outlined">
+            <RadzenTextArea id="invite-emails" @bind-Value="@_emails" Rows="3" />
+        </RadzenFormField>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.End" Wrap="FlexWrap.Wrap">
+            <RadzenFormField Text="@T["Member_Role"]" Variant="Variant.Outlined">
+                <RadzenDropDown id="invite-role" TValue="string" @bind-Value="@_role" Data="@_roleOptions" TextProperty="Text" ValueProperty="Value" />
+            </RadzenFormField>
+            @if (_role == MembershipRoles.Guest)
+            {
+                <RadzenFormField Text="@T["Member_GuestUntil"]" Variant="Variant.Outlined">
+                    <RadzenDatePicker id="invite-expiry" TValue="DateTime?" @bind-Value="@_guestUntil" DateFormat="d" Min="@DateTime.Today" />
+                </RadzenFormField>
+            }
+            <RadzenButton id="invite-submit" Icon="send" Text="@T["Member_SendInvites"]" IsBusy="@_busy" Click="InviteAsync"
+                          Disabled="@(string.IsNullOrWhiteSpace(_emails) || (_role == MembershipRoles.Guest && _guestUntil is null))" />
+        </RadzenStack>
+        @if (_error is not null)
+        {
+            <RadzenAlert id="invite-error" AlertStyle="AlertStyle.Danger" AllowClose="false" Variant="Variant.Flat">@T[_error]</RadzenAlert>
+        }
+        @if (_result is not null)
+        {
+            <div id="invite-result">
+                <InviteResultLine Key="Member_Invited" Emails="@_result.Invited" />
+                <InviteResultLine Key="Member_NotFound" Emails="@_result.NotFound" />
+                <InviteResultLine Key="Member_AlreadyMembers" Emails="@_result.AlreadyMembers" />
+                <InviteResultLine Key="Member_AlreadyInvited" Emails="@_result.AlreadyInvited" />
+            </div>
+        }
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    private string _search = string.Empty;
+    private bool _searched;
+    private List<UserSummaryResponse> _results = [];
+    private string _emails = string.Empty;
+    private string _role = MembershipRoles.Member;
+    private DateTime? _guestUntil;
+    private bool _busy;
+    private string? _error;
+    private InviteMembersResponse? _result;
+    private List<RoleOption> _roleOptions = [];
+
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? MyRole { get; set; }
+
+    [Parameter]
+    public string? TimeZoneId { get; set; }
+
+    [Parameter]
+    public EventCallback OnInvited { get; set; }
+
+    protected override void OnParametersSet() =>
+        _roleOptions = [.. MemberRoles.Invitable(MyRole).Select(r => new RoleOption(r, T["Community_Role_" + r]))];
+
+    private async Task SearchAsync()
+    {
+        var found = await SessionGuard.RunAsync(Navigation, () => Api.SearchUsersAsync(_search.Trim(), CancellationToken.None));
+        _results = [.. found ?? []];
+        _searched = true;
+    }
+
+    private void AddEmail(string email)
+    {
+        var current = _emails.Split([',', ';', ' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+        if (!current.Contains(email, StringComparer.OrdinalIgnoreCase))
+        {
+            _emails = string.Join("\n", [.. current, email]);
+        }
+    }
+
+    private async Task InviteAsync()
+    {
+        _busy = true;
+        _error = null;
+        DateTimeOffset? expiry = _role == MembershipRoles.Guest && _guestUntil is { } day ? MemberRoles.GuestExpiry(day, TimeZoneId) : null;
+        var request = new InviteMembersRequest([_emails], _role, expiry);
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.InviteMembersAsync(CommunityId, request, CancellationToken.None));
+        _busy = false;
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result is { IsSuccess: true, Value: { } value })
+        {
+            _result = value;
+            _emails = string.Join("\n", value.NotFound);
+            await OnInvited.InvokeAsync();
+        }
+        else
+        {
+            _result = null;
+            _error = "Community_Error";
+        }
+    }
+
+    private sealed record RoleOption(string Value, string Text);
+}

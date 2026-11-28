@@ -21,6 +21,11 @@ else
             {
                 <RadzenButton id="join-community" Icon="group_add" Text="@T["Community_Join"]" IsBusy="@_busy" Click="JoinAsync" />
             }
+            @if (_community.MyRole is not null)
+            {
+                <RadzenButton id="community-members" ButtonStyle="ButtonStyle.Light" Icon="group" Text="@T["Member_Title"]"
+                              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/members"))" />
+            }
             @if (_community.MyRole is "Owner" or "Moderator")
             {
                 <RadzenButton id="manage-channels" ButtonStyle="ButtonStyle.Light" Icon="tag" Text="@T["Channel_Manage"]"
@@ -43,6 +48,25 @@ else
         <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Channel_Title"]</RadzenText>
         <ChannelList Channels="@_channels" />
     }
+    @if (_community.MyRole is not null)
+    {
+        <div class="rz-mt-8">
+            @if (_confirmLeave)
+            {
+                <RadzenButton id="leave-confirm" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Text="@T["Member_LeaveConfirm"]" Click="LeaveAsync" />
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Text="@T["Community_Cancel"]" Click="@(() => _confirmLeave = false)" />
+            }
+            else
+            {
+                <RadzenButton id="leave-community" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Icon="logout" Text="@T["Member_Leave"]"
+                              Click="@(() => _confirmLeave = true)" />
+            }
+        </div>
+    }
+    @if (_leaveError)
+    {
+        <RadzenAlert id="leave-error" AlertStyle="AlertStyle.Danger" AllowClose="false" Variant="Variant.Flat">@T["Member_LastOwner"]</RadzenAlert>
+    }
     @if (_community.MyRole is null)
     {
         <RadzenText id="not-member" class="rz-mt-4 rz-color-base-600">@T["Community_NotMember"]</RadzenText>
@@ -59,6 +83,8 @@ else
     private bool _loading = true;
     private bool _busy;
     private bool _error;
+    private bool _confirmLeave;
+    private bool _leaveError;
 
     [Parameter]
     public Guid CommunityId { get; set; }
@@ -79,6 +105,22 @@ else
         _channels = _community is { MyRole: not null }
             ? await SessionGuard.RunAsync(Navigation, () => Api.ListChannelsAsync(CommunityId, CancellationToken.None)) ?? []
             : [];
+
+    private async Task LeaveAsync()
+    {
+        _confirmLeave = false;
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.LeaveCommunityAsync(CommunityId, CancellationToken.None));
+        if (status is null)
+        {
+            return;
+        }
+
+        _leaveError = (int)status.Value >= 300;
+        if (!_leaveError)
+        {
+            Navigation.NavigateTo("communities");
+        }
+    }
 
     private async Task JoinAsync()
     {

@@ -9,6 +9,33 @@
     <RadzenButton id="create-community" Icon="add" Text="@T["Communities_Create"]" Click="@(() => Navigation.NavigateTo("communities/new"))" />
 </RadzenStack>
 
+@if (_invitations.Count > 0)
+{
+    <section id="my-invitations" class="rz-mt-4">
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">@T["Member_YourInvitations"]</RadzenText>
+        <RadzenStack Gap="0.5rem">
+            @for (var index = 0; index < _invitations.Count; index++)
+            {
+                var invitation = _invitations[index];
+                <RadzenCard Variant="Variant.Outlined" id="@($"invitation-{index}")">
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                        <RadzenText class="rz-m-0">@T.Format("Member_InvitationText", invitation.InvitedByName, invitation.CommunityName, T["Community_Role_" + invitation.Role])</RadzenText>
+                        <RadzenButton id="@($"accept-invitation-{index}")" Size="ButtonSize.Small" Text="@T["Member_Accept"]"
+                                      Click="@(() => RespondAsync(invitation, true))" />
+                        <RadzenButton id="@($"decline-invitation-{index}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Decline"]"
+                                      Click="@(() => RespondAsync(invitation, false))" />
+                    </RadzenStack>
+                </RadzenCard>
+            }
+        </RadzenStack>
+    </section>
+}
+
+@if (_message is not null)
+{
+    <RadzenAlert id="communities-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat" class="rz-mt-4">@T[_message]</RadzenAlert>
+}
+
 @if (_communities is null)
 {
     <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
@@ -20,12 +47,47 @@ else if (_communities.Count == 0)
 else
 {
     <CommunitySection Id="my-communities" Title="@T["Communities_Mine"]" Items="@_communities.Where(c => c.MyRole is not null).ToList()" />
-    <CommunitySection Id="discover-communities" Title="@T["Communities_Discover"]" Items="@_communities.Where(c => c.MyRole is null).ToList()" />
+    <CommunitySection Id="discover-communities" Title="@T["Communities_Discover"]" Items="@_communities.Where(c => c.MyRole is null).ToList()"
+                       OnRequestJoin="RequestJoinAsync" />
 }
 
 @code {
     private IReadOnlyList<CommunityResponse>? _communities;
+    private IReadOnlyList<MyInvitationResponse> _invitations = [];
+    private string? _message;
+    private bool _failed;
 
-    protected override async Task OnInitializedAsync() =>
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _invitations = await SessionGuard.RunAsync(Navigation, () => Api.ListMyInvitationsAsync(CancellationToken.None)) ?? [];
         _communities = await SessionGuard.RunAsync(Navigation, () => Api.ListCommunitiesAsync(CancellationToken.None));
+    }
+
+    private async Task RespondAsync(MyInvitationResponse invitation, bool accept)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.RespondToInvitationAsync(invitation.Id, accept, CancellationToken.None));
+        if (status is null)
+        {
+            return;
+        }
+
+        _failed = (int)status.Value >= 300;
+        _message = _failed ? "Member_InvitationGone" : accept ? "Member_InvitationAccepted" : "Member_InvitationDeclined";
+        await LoadAsync();
+    }
+
+    private async Task RequestJoinAsync(CommunityResponse community)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.RequestToJoinAsync(community.Id, null, CancellationToken.None));
+        if (status is null)
+        {
+            return;
+        }
+
+        _failed = (int)status.Value >= 300;
+        _message = _failed ? "Community_Error" : "Member_RequestSent";
+        await LoadAsync();
+    }
 }

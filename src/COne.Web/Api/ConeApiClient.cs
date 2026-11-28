@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using COne.Contracts.Communities;
@@ -37,6 +38,33 @@ public interface IConeApiClient
     Task<ApiResult<ChannelResponse>> SetChannelArchivedAsync(Guid communityId, Guid channelId, bool archived, CancellationToken cancellationToken);
 
     Task<ApiResult<List<ChannelResponse>>> ReorderChannelsAsync(Guid communityId, ReorderChannelsRequest request, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MyInvitationResponse>> ListMyInvitationsAsync(CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> RespondToInvitationAsync(Guid invitationId, bool accept, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> RequestToJoinAsync(Guid communityId, string? message, CancellationToken cancellationToken);
+
+    Task<ApiResult<PagedResponse<MemberResponse>>> ListMembersAsync(
+        Guid communityId, string? search, int page, int pageSize, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> ChangeRoleAsync(Guid communityId, Guid userId, ChangeRoleRequest request, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> RemoveMemberAsync(Guid communityId, Guid userId, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> LeaveCommunityAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<ApiResult<InviteMembersResponse>> InviteMembersAsync(Guid communityId, InviteMembersRequest request, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<InvitationResponse>> ListInvitationsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> CancelInvitationAsync(Guid communityId, Guid invitationId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<JoinRequestResponse>> ListJoinRequestsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> DecideJoinRequestAsync(Guid communityId, Guid requestId, bool approve, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken);
 }
 
 /// <summary>Thrown when the user's tokens are gone (expired session, web app restarted): the page should sign in again.</summary>
@@ -114,6 +142,82 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
         Guid communityId, ReorderChannelsRequest request, CancellationToken cancellationToken) =>
         SendAsync<List<ChannelResponse>>(HttpMethod.Put, $"api/communities/{communityId}/channels/order", request, cancellationToken);
 
+    public async Task<IReadOnlyList<MyInvitationResponse>> ListMyInvitationsAsync(CancellationToken cancellationToken) =>
+        (await SendAsync<List<MyInvitationResponse>>(HttpMethod.Get, "api/me/invitations", null, cancellationToken).ConfigureAwait(false)).Value ?? [];
+
+    public Task<HttpStatusCode> RespondToInvitationAsync(Guid invitationId, bool accept, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/me/invitations/{invitationId}/{(accept ? "accept" : "decline")}", null, cancellationToken);
+
+    public Task<HttpStatusCode> RequestToJoinAsync(Guid communityId, string? message, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/join-requests", new CreateJoinRequestRequest(message), cancellationToken);
+
+    public Task<ApiResult<PagedResponse<MemberResponse>>> ListMembersAsync(
+        Guid communityId, string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var query = $"page={page}&pageSize={pageSize}";
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query += "&search=" + Uri.EscapeDataString(search.Trim());
+        }
+
+        return SendAsync<PagedResponse<MemberResponse>>(HttpMethod.Get, $"api/communities/{communityId}/members?{query}", null, cancellationToken);
+    }
+
+    public Task<HttpStatusCode> ChangeRoleAsync(Guid communityId, Guid userId, ChangeRoleRequest request, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Put, $"api/communities/{communityId}/members/{userId}/role", request, cancellationToken);
+
+    public Task<HttpStatusCode> RemoveMemberAsync(Guid communityId, Guid userId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Delete, $"api/communities/{communityId}/members/{userId}", null, cancellationToken);
+
+    public Task<HttpStatusCode> LeaveCommunityAsync(Guid communityId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/leave", null, cancellationToken);
+
+    public Task<ApiResult<InviteMembersResponse>> InviteMembersAsync(
+        Guid communityId, InviteMembersRequest request, CancellationToken cancellationToken) =>
+        SendAsync<InviteMembersResponse>(HttpMethod.Post, $"api/communities/{communityId}/invitations", request, cancellationToken);
+
+    public async Task<IReadOnlyList<InvitationResponse>> ListInvitationsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        (await SendAsync<List<InvitationResponse>>(HttpMethod.Get, $"api/communities/{communityId}/invitations", null, cancellationToken)
+            .ConfigureAwait(false)).Value ?? [];
+
+    public Task<HttpStatusCode> CancelInvitationAsync(Guid communityId, Guid invitationId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Delete, $"api/communities/{communityId}/invitations/{invitationId}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<JoinRequestResponse>> ListJoinRequestsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        (await SendAsync<List<JoinRequestResponse>>(HttpMethod.Get, $"api/communities/{communityId}/join-requests", null, cancellationToken)
+            .ConfigureAwait(false)).Value ?? [];
+
+    public Task<HttpStatusCode> DecideJoinRequestAsync(Guid communityId, Guid requestId, bool approve, CancellationToken cancellationToken) =>
+        SendForStatusAsync(
+            HttpMethod.Post, $"api/communities/{communityId}/join-requests/{requestId}/{(approve ? "approve" : "reject")}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken) =>
+        (await SendAsync<List<UserSummaryResponse>>(HttpMethod.Get, $"api/users?search={Uri.EscapeDataString(search)}", null, cancellationToken)
+            .ConfigureAwait(false)).Value ?? [];
+
+    /// <summary>For calls answered with 204 No Content: the status tells the outcome; 401 and 5xx throw.</summary>
+    private async Task<HttpStatusCode> SendForStatusAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        using var request = await CreateRequestAsync(method, path, cancellationToken).ConfigureAwait(false);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body, body.GetType());
+        }
+
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            throw new SessionExpiredException();
+        }
+
+        if ((int)response.StatusCode >= 500)
+        {
+            response.EnsureSuccessStatusCode();
+        }
+
+        return response.StatusCode;
+    }
+
     /// <summary>Business failures (4xx except 401) come back as a result; 401 and 5xx throw.</summary>
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
         where T : class
@@ -125,7 +229,7 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
         }
 
         using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             throw new SessionExpiredException();
         }
