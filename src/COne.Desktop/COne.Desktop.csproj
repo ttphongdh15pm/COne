@@ -4,12 +4,11 @@
     <OutputType>WinExe</OutputType>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Strings.resx is English; other languages are Strings.<code>.resx (TS-22). -->
-    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\COne.Contracts\COne.Contracts.csproj" />
+    <ProjectReference Include="..\COne.Localization\COne.Localization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

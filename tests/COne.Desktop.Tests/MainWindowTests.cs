@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using COne.Desktop.Localization;
 using COne.Desktop.ViewModels;
 using COne.Desktop.Views;
+using COne.Localization;
 
 namespace COne.Desktop.Tests;
 
@@ -37,7 +38,7 @@ public sealed class MainWindowTests
         viewModel.SelectedLanguage = viewModel.Languages.Single(l => l.Code == "vi");
 
         viewModel.Sections.Single(s => s.Key == "Nav_Calendar").Title
-            .ShouldBe(ResxFiles.ReadLanguage("vi")["Nav_Calendar"]);
+            .ShouldBe(Translations.Get("Nav_Calendar", Languages.Resolve("vi")));
     }
 
     [AvaloniaFact]
@@ -71,6 +72,6 @@ public sealed class MainWindowTests
         Localizer.Instance.SetCulture("vi");
         Dispatcher.UIThread.RunJobs();
 
-        label.Text.ShouldBe(ResxFiles.ReadLanguage("vi")["Settings_Language"]);
+        label.Text.ShouldBe(Translations.Get("Settings_Language", Languages.Resolve("vi")));
     }
 }

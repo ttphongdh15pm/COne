@@ -1,0 +1,4 @@
+/* App-wide styles. Prefer Radzen utility classes (rz-p-4, rz-m-0...) and theme variables over custom CSS. */
+h1:focus {
+    outline: none;
+}

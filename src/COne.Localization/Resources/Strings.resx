@@ -42,4 +42,10 @@
   <data name="Language_en" xml:space="preserve">
     <value>English</value>
   </data>
+  <data name="Page_ComingSoon" xml:space="preserve">
+    <value>This section is coming soon.</value>
+  </data>
+  <data name="Web_NotFound" xml:space="preserve">
+    <value>Page not found.</value>
+  </data>
 </root>

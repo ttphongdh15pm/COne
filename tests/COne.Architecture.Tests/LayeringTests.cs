@@ -13,6 +13,8 @@ public sealed class LayeringTests
     private static readonly Assembly Application = typeof(COne.Application.ApplicationServiceCollectionExtensions).Assembly;
     private static readonly Assembly Contracts = typeof(COne.Contracts.Meta.VersionResponse).Assembly;
     private static readonly Assembly Desktop = typeof(COne.Desktop.App).Assembly;
+    private static readonly Assembly Web = typeof(COne.Web.Localization.Translator).Assembly;
+    private static readonly Assembly Localization = typeof(COne.Localization.Translations).Assembly;
 
     [Fact]
     public void Domain_depends_on_nothing_else()
@@ -70,6 +72,41 @@ public sealed class LayeringTests
                 "COne.Api",
                 "Microsoft.EntityFrameworkCore",
                 "Npgsql")
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+    }
+
+    [Fact]
+    public void Web_only_talks_to_the_server_through_contracts()
+    {
+        var result = Types.InAssembly(Web)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                "COne.Domain",
+                "COne.Application",
+                "COne.Infrastructure",
+                "COne.Api",
+                "Microsoft.EntityFrameworkCore",
+                "Npgsql")
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+    }
+
+    [Fact]
+    public void Localization_has_no_project_dependencies()
+    {
+        var result = Types.InAssembly(Localization)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                "COne.Domain",
+                "COne.Application",
+                "COne.Infrastructure",
+                "COne.Api",
+                "COne.Contracts",
+                "COne.Web",
+                "COne.Desktop")
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(Describe(result));

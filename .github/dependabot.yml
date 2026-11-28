@@ -13,8 +13,10 @@ updates:
         patterns: ["Microsoft.*", "Npgsql*"]
       avalonia:
         patterns: ["Avalonia*"]
+      radzen:
+        patterns: ["Radzen*"]
       testing:
-        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Shouldly", "Testcontainers*", "coverlet*", "NetArchTest*"]
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Shouldly", "Testcontainers*", "coverlet*", "NetArchTest*", "bunit"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -23,7 +25,7 @@ updates:
 
   # The project stays on .NET 10 (LTS, ADR-0002); do not propose dotnet/* 11.0 images.
   - package-ecosystem: docker
-    directories: ["/src/COne.Api", "/src/COne.Worker"]
+    directories: ["/src/COne.Api", "/src/COne.Worker", "/src/COne.Web"]
     schedule:
       interval: weekly
     ignore:

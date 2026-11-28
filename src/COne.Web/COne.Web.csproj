@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    Web client (ADR-0005): Blazor Web App, Interactive Server render mode, Radzen components.
+    Talks to COne.Api over HTTP like the desktop app; never references Domain/Application/Infrastructure.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\COne.Contracts\COne.Contracts.csproj" />
+    <ProjectReference Include="..\COne.Localization\COne.Localization.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Radzen.Blazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="COne.Web.Tests" />
+  </ItemGroup>
+</Project>

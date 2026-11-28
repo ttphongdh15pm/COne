@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    UI translations shared by every client (web, desktop). No project dependencies.
+    Strings.resx is English (neutral); Strings.<code>.resx holds each other language (TS-22).
+  -->
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+</Project>

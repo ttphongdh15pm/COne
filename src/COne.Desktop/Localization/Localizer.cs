@@ -1,25 +1,15 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Resources;
+using COne.Localization;
 
 namespace COne.Desktop.Localization;
 
 /// <summary>
-/// Looks up UI strings in Resources/Strings*.resx and switches language at runtime (NFR-07, TS-22).
+/// Desktop wrapper around the shared translations (COne.Localization) that switches language at runtime (NFR-07, TS-22).
 /// Bind with {l:Tr Key} in XAML; view models read <c>Localizer[key]</c> and listen to <see cref="CultureChanged"/>.
-/// To add a language: add Resources/Strings.&lt;code&gt;.resx with every key, then add the code to <see cref="SupportedCultures"/>.
 /// </summary>
 public sealed class Localizer : INotifyPropertyChanged
 {
-    /// <summary>First entry is the fallback when the requested language is not supported.</summary>
-    public static readonly IReadOnlyList<CultureInfo> SupportedCultures =
-    [
-        CultureInfo.GetCultureInfo("vi"),
-        CultureInfo.GetCultureInfo("en"),
-    ];
-
-    private static readonly ResourceManager Strings = new("COne.Desktop.Resources.Strings", typeof(Localizer).Assembly);
-
     private readonly Dictionary<string, LocalizedText> _texts = new(StringComparer.Ordinal);
 
     private Localizer()
@@ -34,12 +24,14 @@ public sealed class Localizer : INotifyPropertyChanged
 
     public static Localizer Instance { get; } = new();
 
-    public static CultureInfo DefaultCulture => SupportedCultures[0];
+    public static IReadOnlyList<CultureInfo> SupportedCultures => Languages.Supported;
+
+    public static CultureInfo DefaultCulture => Languages.Default;
 
     public CultureInfo Culture { get; private set; }
 
     /// <summary>The translated text, or "[key]" when the key is missing so gaps are visible.</summary>
-    public string this[string key] => Strings.GetString(key, Culture) ?? $"[{key}]";
+    public string this[string key] => Translations.Get(key, Culture);
 
     /// <summary>
     /// A live text for <paramref name="key"/>: its <see cref="LocalizedText.Value"/> changes with the language.
@@ -57,9 +49,7 @@ public sealed class Localizer : INotifyPropertyChanged
         return text;
     }
 
-    public static CultureInfo Resolve(string? languageCode) =>
-        SupportedCultures.FirstOrDefault(c => string.Equals(c.Name, languageCode, StringComparison.OrdinalIgnoreCase))
-        ?? DefaultCulture;
+    public static CultureInfo Resolve(string? languageCode) => Languages.Resolve(languageCode);
 
     public void SetCulture(string? languageCode)
     {

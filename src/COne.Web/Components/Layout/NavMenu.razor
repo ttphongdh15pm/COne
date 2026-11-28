@@ -1,0 +1,6 @@
+<RadzenPanelMenu>
+    @foreach (var item in NavigationItems.All)
+    {
+        <RadzenPanelMenuItem Text="@T[item.Key]" Icon="@item.Icon" Path="@item.Path" />
+    }
+</RadzenPanelMenu>

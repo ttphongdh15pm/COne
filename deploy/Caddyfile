@@ -28,7 +28,8 @@
 		file_server
 	}
 
+	# Everything else is the web app (Blazor pages, static assets, /_blazor SignalR).
 	handle {
-		respond "Not found" 404
+		reverse_proxy web:8080
 	}
 }

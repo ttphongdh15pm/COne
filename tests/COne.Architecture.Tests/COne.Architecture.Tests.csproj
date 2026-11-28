@@ -10,6 +10,8 @@
     <ProjectReference Include="..\..\src\COne.Contracts\COne.Contracts.csproj" />
     <ProjectReference Include="..\..\src\COne.Api\COne.Api.csproj" />
     <ProjectReference Include="..\..\src\COne.Desktop\COne.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\COne.Localization\COne.Localization.csproj" />
+    <ProjectReference Include="..\..\src\COne.Web\COne.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

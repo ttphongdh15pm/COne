@@ -1,11 +1,11 @@
 using System.Xml.Linq;
 
-namespace COne.Desktop.Tests;
+namespace COne.Localization.Tests;
 
-/// <summary>Reads the desktop translation files straight from the repository.</summary>
-internal static class ResxFiles
+/// <summary>Reads the translation files straight from the repository.</summary>
+public static class ResxFiles
 {
-    public static string Directory { get; } = Path.Combine(FindRepositoryRoot(), "src", "COne.Desktop", "Resources");
+    public static string Directory { get; } = Path.Combine(FindRepositoryRoot(), "src", "COne.Localization", "Resources");
 
     public static string NeutralFile => Path.Combine(Directory, "Strings.resx");
 

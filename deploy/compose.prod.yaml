@@ -11,6 +11,11 @@ x-prod: &prod
 
 services:
   proxy: *prod
+  web:
+    <<: *prod
+    deploy:
+      resources:
+        limits: { cpus: "2", memory: 1g }
   api:
     <<: *prod
     deploy:

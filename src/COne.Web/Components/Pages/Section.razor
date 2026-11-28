@@ -1,0 +1,19 @@
+@page "/communities"
+@page "/calendar"
+@page "/documents"
+@page "/saved"
+@page "/settings"
+@inject NavigationManager Navigation
+
+@* Placeholder for sections that are not built yet (CT-016). Each section gets its own page in its ticket. *@
+<PageTitle>@T[_item.Key] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T[_item.Key]</RadzenText>
+<RadzenText>@T["Page_ComingSoon"]</RadzenText>
+
+@code {
+    private NavigationItem _item = NavigationItems.All[0];
+
+    protected override void OnParametersSet() =>
+        _item = NavigationItems.ForPath("/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0]);
+}

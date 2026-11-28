@@ -2,6 +2,10 @@
 # A container on an internal-only network cannot publish ports, so exposed services also join `edge`.
 
 services:
+  web:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development

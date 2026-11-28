@@ -25,10 +25,23 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
+      web:
+        condition: service_started
       api:
         condition: service_started
       auth:
         condition: service_started
+    networks: [edge]
+
+  web:
+    # Blazor Web App (ADR-0005). Interactive Server keeps a SignalR circuit per tab:
+    # when running more than one replica, the proxy must use sticky sessions.
+    build:
+      context: ..
+      dockerfile: src/COne.Web/Dockerfile
+    image: ${IMAGE_REGISTRY:-localhost}/cone/web:${IMAGE_TAG:-dev}
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
     networks: [edge]
 
   api:

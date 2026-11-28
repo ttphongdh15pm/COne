@@ -1,0 +1,31 @@
+@using COne.Localization
+@inject NavigationManager Navigation
+
+<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+    <RadzenLabel Text="@T["Settings_Language"]" Component="language-picker" />
+    <RadzenDropDown TValue="string"
+                    Name="language-picker"
+                    Data="@_options"
+                    TextProperty="@nameof(LanguageOption.NativeName)"
+                    ValueProperty="@nameof(LanguageOption.Code)"
+                    Value="@T.Culture.Name"
+                    Change="@OnChange"
+                    Style="width: 10rem" />
+</RadzenStack>
+
+@code {
+    private readonly IReadOnlyList<LanguageOption> _options = Languages.Supported
+        .Select(c => new LanguageOption(c.Name, Translations.Get($"Language_{c.Name}", c)))
+        .ToList();
+
+    private void OnChange(object value)
+    {
+        var redirect = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var target = $"{CultureSelection.SetPath}?culture={Uri.EscapeDataString(value?.ToString() ?? string.Empty)}&redirectUri={Uri.EscapeDataString("/" + redirect)}";
+
+        // A full reload so the whole page, including server-rendered parts, switches language.
+        Navigation.NavigateTo(target, forceLoad: true);
+    }
+
+    private sealed record LanguageOption(string Code, string NativeName);
+}
