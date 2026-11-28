@@ -101,9 +101,13 @@ public static class WebAuthentication
             .AllowAnonymous()
             .ExcludeFromDescription();
 
-        app.MapPost(LogoutPath, () => Results.SignOut(
-                new AuthenticationProperties { RedirectUri = "/" },
-                [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))
+        // The antiforgery middleware only records the result for endpoints without form binding: reject here.
+        app.MapPost(LogoutPath, (HttpContext context) =>
+                context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false }
+                    ? Results.BadRequest()
+                    : Results.SignOut(
+                        new AuthenticationProperties { RedirectUri = "/" },
+                        [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))
             .WithMetadata(new RequireAntiforgeryTokenAttribute())
             .ExcludeFromDescription();
 
