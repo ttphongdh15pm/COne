@@ -9,9 +9,7 @@ namespace COne.Api.IntegrationTests;
 [Trait("Category", "Integration")]
 public sealed class DatabaseReadinessTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder()
-        .WithImage("docker.io/library/postgres:17")
-        .Build();
+    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("docker.io/library/postgres:17").Build();
 
     public Task InitializeAsync() => _database.StartAsync();
 
