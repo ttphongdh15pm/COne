@@ -18,8 +18,8 @@ sprint: null
 
 - [x] Monorepo .NET: backend, worker, app desktop, test theo cấu trúc trong `CLAUDE.md`
 - [ ] Lint, format, pre-commit hook
-- [ ] CI chạy build + test + quét bảo mật dependency mỗi pull request, trên GitHub Actions
-- [ ] CI build image container và quét lỗ hổng image (Trivy)
+- [x] CI chạy build + test + quét bảo mật dependency mỗi pull request, trên GitHub Actions
+- [x] CI build image container và quét lỗ hổng image (Trivy)
 - [x] Branch strategy và quy tắc PR được ghi trong `CONTRIBUTING.md`
 
 ## Ghi chú thực hiện
@@ -27,7 +27,7 @@ sprint: null
 Khung repo đã dựng sẵn (2026-11-28): solution `.slnx`, `Directory.Build.props`, `.editorconfig`, CI `.github/workflows/ci.yml`, `CONTRIBUTING` thay bằng `CLAUDE.md`. Còn lại: xác minh chạy thật trong CT-000, thêm quét SAST nếu cần.
 
 - 2026-11-28: Dựng xong cấu trúc repo, `.editorconfig`, `Directory.Build.props` (warning là lỗi), CI `.github/workflows/ci.yml`, Dependabot (chặn nâng bản major). Quy tắc nhánh `Features/` · `Bugfixes/` · `Improvements/` và PR ghi trong `CLAUDE.md` thay cho `CONTRIBUTING.md`.
-- Còn lại: pre-commit hook; CI chưa xanh (xem CT-000) nên chưa tick các mục CI.
+- 2026-11-28: CI xanh trên `main` (NuGet audit đóng vai trò quét dependency, Trivy quét image). Còn lại duy nhất: pre-commit hook.
 
 ## Câu hỏi mở
 

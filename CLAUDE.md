@@ -148,5 +148,6 @@ Dùng `/implement CT-xxx`. Các bước:
 
 Cập nhật 2026-11-28:
 
-- Khung repo đã lên GitHub nhưng **chưa từng build xanh**: CI lần đầu thất bại. Việc đầu tiên là **CT-000**: đọc log CI hoặc chạy `dotnet build` / `dotnet test` local, cập nhật phiên bản package, sửa cho xanh.
-- Đang làm dở: CT-000, CT-001, CT-002, CT-009 (xem mục "Ghi chú thực hiện" trong từng ticket).
+- **CI xanh** trên `main` (build, test, format, Trivy). Phiên bản package: .NET 10.0.15, Avalonia 11.3.23.
+- Đang làm dở: CT-000 (chỉ còn kiểm tra trên máy thật), CT-001, CT-002 (còn pre-commit hook), CT-009. Xem "Ghi chú thực hiện" trong từng ticket.
+- Đọc kết quả CI: lỗi được `scripts/ci-run.sh` in ra annotation trên trang run.

@@ -24,7 +24,7 @@ sprint: 1
 - [ ] Một lệnh `up -d` dựng toàn bộ stack từ máy trống trên Docker Desktop (Windows, macOS) và Podman Desktop / Podman rootless (Linux)
 - [ ] Mọi service có healthcheck; service phụ thuộc chờ service khác healthy
 - [x] Chỉ reverse proxy mở cổng ra ngoài; mạng backend là `internal`
-- [ ] Image ghi phiên bản cố định, không dùng `latest`; image tự build chạy user không phải root
+- [x] Image ghi phiên bản cố định, không dùng `latest`; image tự build chạy user không phải root
 - [ ] Xử lý các điểm khác biệt Docker/Podman: cổng < 1024, nhãn SELinux `:Z`, tên image đầy đủ, tự khởi động khi bật máy (Quadlet / systemd)
 - [ ] TLS bằng chứng chỉ CA nội bộ hoặc `tls internal` của Caddy
 - [ ] README hướng dẫn cài đặt cho cả Docker và Podman
@@ -35,6 +35,7 @@ Khung đã có trong `deploy/` (2026-11-28), đã qua `docker compose config -q`
 
 - 2026-11-28: `docker compose config -q` qua cho cả dev và prod; script tạo secret `scripts/init-secrets.sh` / `.ps1`.
 - Còn lại: chưa `up` thử thật; healthcheck cho `api`, `worker`, `auth`; chạy thử Podman rootless; realm Keycloak; README cài đặt.
+- 2026-11-28: CI build được image `api` và `worker` (user không phải root) và qua Trivy.
 
 ## Câu hỏi mở
 
