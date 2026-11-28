@@ -9,7 +9,10 @@
                 <RadzenSidebarToggle Click="@(() => _sidebarExpanded = !_sidebarExpanded)" />
                 <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@T["App_Title"]</RadzenText>
             </RadzenStack>
-            <LanguagePicker />
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem">
+                <LanguagePicker />
+                <UserMenu />
+            </RadzenStack>
         </RadzenStack>
     </RadzenHeader>
     <RadzenSidebar @bind-Expanded="_sidebarExpanded">

@@ -34,25 +34,30 @@ public static class CultureSelection
     {
         app.MapGet(SetPath, (string? culture, string? redirectUri, HttpContext context) =>
             {
-                var selected = Languages.Resolve(culture);
-                context.Response.Cookies.Append(
-                    CookieRequestCultureProvider.DefaultCookieName,
-                    CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(selected)),
-                    new CookieOptions
-                    {
-                        MaxAge = TimeSpan.FromDays(365),
-                        IsEssential = true,
-                        HttpOnly = true,
-                        SameSite = SameSiteMode.Lax,
-                        Secure = context.Request.IsHttps,
-                    });
-
+                AppendCookie(context.Response, context.Request.IsHttps, culture);
                 return Results.LocalRedirect(SafeLocalPath(redirectUri));
             })
             .AllowAnonymous()
             .ExcludeFromDescription();
 
         return app;
+    }
+
+    /// <summary>Stores the language (resolved to a supported one) in the standard ASP.NET Core culture cookie.</summary>
+    internal static void AppendCookie(HttpResponse response, bool secure, string? languageCode)
+    {
+        var selected = Languages.Resolve(languageCode);
+        response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(selected)),
+            new CookieOptions
+            {
+                MaxAge = TimeSpan.FromDays(365),
+                IsEssential = true,
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = secure,
+            });
     }
 
     /// <summary>Only same-site relative paths are allowed, to prevent open redirects.</summary>

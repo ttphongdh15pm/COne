@@ -1,0 +1,15 @@
+@using COne.Web.Authentication
+
+<AuthorizeView>
+    <Authorized>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenIcon Icon="account_circle" />
+            <RadzenText class="rz-m-0" id="user-name">@context.User.FindFirst("name")?.Value</RadzenText>
+            @* A plain form post so the server can clear the cookie and end the Keycloak session. *@
+            <form method="post" action="@WebAuthentication.LogoutPath.TrimStart('/')" data-enhance="false">
+                <AntiforgeryToken />
+                <RadzenButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Icon="logout" Text="@T["Account_SignOut"]" />
+            </form>
+        </RadzenStack>
+    </Authorized>
+</AuthorizeView>

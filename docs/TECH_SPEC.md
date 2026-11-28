@@ -190,6 +190,15 @@ File thật nằm ở `deploy/compose.yaml` trong repo; khi tài liệu và file
 - Quên mật khẩu: gửi email qua SMTP nội bộ (cấu hình trong realm, mục Email).
 - Sau này muốn dùng AD vẫn được: bật User federation trong Keycloak, không cần sửa code.
 
+**Đăng nhập web (CT-017, mô hình BFF)**
+- `COne.Web` dùng OpenID Connect (code + PKCE, client `cone-web` có secret). Trình duyệt chỉ giữ cookie `cone.auth` (`HttpOnly`, `SameSite=Lax`, hết hạn sau 8 giờ không dùng).
+- Access token, refresh token và id token nằm trong `TokenStore` (bộ nhớ của server), theo khóa phiên ngẫu nhiên lưu trong cookie. Web khởi động lại thì người dùng đăng nhập lại; chạy nhiều bản `web` thì dùng sticky session.
+- Ngay sau khi Keycloak xác thực, web gọi `GET /api/me`: Api tạo user nếu là lần đầu và kiểm tra domain email. Domain không được phép thì chuyển tới `/account/denied`. Nếu trình duyệt chưa có cookie ngôn ngữ, lấy theo `users.locale`.
+- `IConeApiClient` gắn access token vào mọi lời gọi Api và tự làm mới token trước khi hết hạn 60 giây. Refresh token chỉ dùng được một lần, nên việc làm mới được tuần tự hóa.
+- Đăng xuất: `POST /account/logout` (có antiforgery) xóa cookie, xóa token và kết thúc phiên Keycloak (gửi `id_token_hint`).
+- Mọi trang mặc định bắt đăng nhập; ẩn danh chỉ có `/account/login`, `/account/denied`, `/culture/set`, `/health/live` và file tĩnh.
+- Sau Caddy: bật `ASPNETCORE_FORWARDEDHEADERS_ENABLED` để redirect URI dùng `https`.
+
 ### TS-6.2 Phân quyền
 
 - Vai trò hệ thống (Admin) nằm trong Keycloak; vai trò theo community nằm trong CSDL ứng dụng

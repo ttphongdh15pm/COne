@@ -1,13 +1,12 @@
 using System.Net;
 using COne.Web.Localization;
-using Microsoft.AspNetCore.Mvc.Testing;
+using COne.Web.Tests.Support;
 
 namespace COne.Web.Tests;
 
-public sealed class CultureEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class CultureEndpointTests(WebFactory factory) : IClassFixture<WebFactory>
 {
-    private HttpClient CreateClient() =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    private HttpClient CreateClient() => factory.CreateSignedInClient();
 
     [Fact]
     public async Task Setting_a_language_stores_a_cookie_and_returns_to_the_page()

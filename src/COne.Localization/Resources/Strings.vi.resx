@@ -48,4 +48,22 @@
   <data name="Web_NotFound" xml:space="preserve">
     <value>Không tìm thấy trang.</value>
   </data>
+  <data name="Account_SignOut" xml:space="preserve">
+    <value>Đăng xuất</value>
+  </data>
+  <data name="Account_Denied_Title" xml:space="preserve">
+    <value>Không thể đăng nhập</value>
+  </data>
+  <data name="Account_Denied_Domain" xml:space="preserve">
+    <value>Địa chỉ email của bạn không được phép dùng COne. Vui lòng liên hệ quản trị viên.</value>
+  </data>
+  <data name="Account_Denied_Unavailable" xml:space="preserve">
+    <value>Máy chủ hiện không phản hồi. Vui lòng thử lại sau.</value>
+  </data>
+  <data name="Account_SignIn_Again" xml:space="preserve">
+    <value>Đăng nhập lại</value>
+  </data>
+  <data name="Home_Welcome" xml:space="preserve">
+    <value>Xin chào, {0}.</value>
+  </data>
 </root>
