@@ -53,8 +53,10 @@ public sealed class SmtpEmailSenderTests : IAsyncLifetime
         stored.GetProperty("Subject").GetString().ShouldBe("Bài khẩn trong IT: Bảo trì máy chủ");
         stored.GetProperty("To")[0].GetProperty("Address").GetString().ShouldBe("an@tma.com.vn");
         var id = stored.GetProperty("ID").GetString();
+        var headers = await api.GetFromJsonAsync<Dictionary<string, string[]>>($"/api/v1/message/{id}/headers", CancellationToken.None);
+        var unsubscribe = string.Concat(headers.ShouldNotBeNull()["List-Unsubscribe"].ShouldHaveSingleItem().Where(c => !char.IsWhiteSpace(c)));
+        unsubscribe.ShouldBe("<https://cone.tma.com.vn/notifications/email?type=post.important>");
         var raw = await api.GetStringAsync($"/api/v1/message/{id}/raw", CancellationToken.None);
-        raw.ShouldContain("List-Unsubscribe: <https://cone.tma.com.vn/notifications/email?type=post.important>");
         raw.ShouldContain("text/html");
         raw.ShouldContain("text/plain");
     }
