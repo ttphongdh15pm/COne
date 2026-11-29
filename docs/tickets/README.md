@@ -34,7 +34,7 @@ Each ticket is a file `CT-<number>-<slug>.md`. **The status lives in each file's
 
 | Epic | Name | Tickets | Total points |
 | --- | --- | --- | --- |
-| EP-00 | Platform & infrastructure | 10 | 47 |
+| EP-00 | Platform & infrastructure | 11 | 60 |
 | EP-01 | Authentication, permissions, web & desktop app | 8 | 47 |
 | EP-02 | Communities & channels | 3 | 13 |
 | EP-03 | Announcements | 6 | 32 |
@@ -47,7 +47,7 @@ Each ticket is a file `CT-<number>-<slug>.md`. **The status lives in each file's
 | EP-10 | Administration & compliance | 4 | 18 |
 | EP-11 | Non-functional (NFR) | 6 | 29 |
 | EP-12 | Non-technical | 9 | 31 |
-| **Total** | | **67** | **334** |
+| **Total** | | **68** | **347** |
 
 ## Ticket list
 
@@ -111,6 +111,7 @@ Each ticket is a file `CT-<number>-<slug>.md`. **The status lives in each file's
 | [CT-107](CT-107-load-testing.md) | Load testing | EP-11 | NFR | P0 | 5 | 8 |
 | [CT-108](CT-108-internationalization.md) | Internationalization (i18n) | EP-11 | NFR | P0 | 3 | 1 |
 | [CT-109](CT-109-accessibility-wcag-2-1.md) | Accessibility (WCAG 2.1 AA) | EP-11 | NFR | P1 | 6 | 8 |
+| [CT-110](CT-110-microservices-architecture-evaluation.md) | Evaluate splitting the backend into microservices run with docker compose | EP-00 | Tech | P2 | 13 | None |
 | [CT-120](CT-120-finalize-urs-and-permission-matrix.md) | Finalize the URS and the permission matrix | EP-12 | Non-tech | P0 | 3 | None |
 | [CT-121](CT-121-ux-ui-and-design-system.md) | UX/UI design and design system | EP-12 | Non-tech | P0 | 8 | None |
 | [CT-122](CT-122-privacy-and-data-protection-policy.md) | Privacy and data protection policy | EP-12 | Non-tech | P0 | 3 | None |
