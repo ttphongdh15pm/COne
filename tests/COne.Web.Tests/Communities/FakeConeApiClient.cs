@@ -2,6 +2,7 @@ using System.Net;
 using COne.Contracts.Communities;
 using COne.Contracts.Content;
 using COne.Contracts.Files;
+using COne.Contracts.Notifications;
 using COne.Contracts.Posts;
 using COne.Contracts.Users;
 using COne.Web.Api;
@@ -263,6 +264,26 @@ internal sealed class FakeConeApiClient : IConeApiClient
         var items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return Task.FromResult(new ApiResult<PagedResponse<SavedItemResponse>>(
             HttpStatusCode.OK, new PagedResponse<SavedItemResponse>(items, matching.Count, page, pageSize)));
+    }
+
+    public List<EmailSubscriptionResponse> EmailSubscriptions { get; } = [];
+
+    public List<(string Type, bool Subscribed)> EmailSubscriptionChanges { get; } = [];
+
+    public Task<ApiResult<List<EmailSubscriptionResponse>>> ListEmailSubscriptionsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new ApiResult<List<EmailSubscriptionResponse>>(HttpStatusCode.OK, [.. EmailSubscriptions]));
+
+    public Task<HttpStatusCode> SetEmailSubscriptionAsync(string type, bool subscribed, CancellationToken cancellationToken)
+    {
+        var index = EmailSubscriptions.FindIndex(s => s.Type == type);
+        if (index < 0)
+        {
+            return Task.FromResult(HttpStatusCode.NotFound);
+        }
+
+        EmailSubscriptions[index] = EmailSubscriptions[index] with { Subscribed = subscribed };
+        EmailSubscriptionChanges.Add((type, subscribed));
+        return Task.FromResult(HttpStatusCode.NoContent);
     }
 
     public static SavedItemResponse SampleSaved(string title, string importance = "Normal") =>

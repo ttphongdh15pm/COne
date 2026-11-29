@@ -58,6 +58,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The Api has no Hangfire schema in tests: published posts are recorded here and tests run the job themselves.</summary>
     public RecordingPostNotificationScheduler Announcements { get; } = new();
 
+    /// <summary>Email is on in tests, but nothing leaves the process: sent messages are recorded here.</summary>
+    public RecordingEmailSender Emails { get; } = new();
+
+    /// <summary>Urgent email that would be queued in Hangfire; tests run the job themselves.</summary>
+    public RecordingEmailScheduler UrgentEmails { get; } = new();
+
     public string DatabaseConnectionString => _database.GetConnectionString();
 
     public async Task<StoredObject?> FindStoredAsync(string key)
@@ -103,6 +109,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<ILinkPreviewer>(LinkPreviews);
             services.AddSingleton<IPostNotificationScheduler>(Announcements);
+            services.AddSingleton<IEmailSender>(Emails);
+            services.AddSingleton<INotificationEmailScheduler>(UrgentEmails);
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
@@ -142,4 +150,30 @@ public sealed class RecordingPostNotificationScheduler : IPostNotificationSchedu
     public System.Collections.Concurrent.ConcurrentQueue<Guid> Published { get; } = new();
 
     public void PostPublished(Guid postId) => Published.Enqueue(postId);
+}
+
+public sealed class RecordingEmailSender : IEmailSender
+{
+    public System.Collections.Concurrent.ConcurrentQueue<EmailMessage> Sent { get; } = new();
+
+    public bool IsEnabled => true;
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    {
+        Sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class RecordingEmailScheduler : INotificationEmailScheduler
+{
+    public System.Collections.Concurrent.ConcurrentQueue<Guid> Queued { get; } = new();
+
+    public void SendNow(IReadOnlyList<Guid> notificationIds)
+    {
+        foreach (var id in notificationIds)
+        {
+            Queued.Enqueue(id);
+        }
+    }
 }

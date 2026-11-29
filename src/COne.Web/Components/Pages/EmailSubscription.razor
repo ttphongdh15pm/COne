@@ -1,0 +1,72 @@
+@page "/notifications/email"
+@using COne.Contracts.Notifications
+@using COne.Localization
+@using COne.Web.Api
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@* The unsubscribe link of a notification email (CT-080). It asks before stopping, so mail scanners that open links
+   cannot unsubscribe anyone. The notifications still appear in the app; urgent posts cannot be stopped (TS-11.4). *@
+<PageTitle>@T["EmailSubscription_Title"] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["EmailSubscription_Title"]</RadzenText>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_subscription is null)
+{
+    <RadzenAlert id="email-not-allowed" AlertStyle="AlertStyle.Info" Variant="Variant.Flat" AllowClose="false">@T["EmailSubscription_NotAllowed"]</RadzenAlert>
+}
+else if (_subscription.Subscribed)
+{
+    <RadzenText id="email-question">@T.Format(_changed ? "EmailSubscription_Active" : "EmailSubscription_Question", Name)</RadzenText>
+    <RadzenButton id="email-stop" ButtonStyle="ButtonStyle.Primary" Icon="unsubscribe" Text="@T["EmailSubscription_Stop"]"
+                  Disabled="@_busy" Click="@(() => SetAsync(false))" />
+}
+else
+{
+    <RadzenText id="email-stopped">@T.Format("EmailSubscription_Stopped", Name)</RadzenText>
+    <RadzenButton id="email-resume" ButtonStyle="ButtonStyle.Light" Icon="mark_email_unread" Text="@T["EmailSubscription_Resume"]"
+                  Disabled="@_busy" Click="@(() => SetAsync(true))" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "type")]
+    public string? Type { get; set; }
+
+    private EmailSubscriptionResponse? _subscription;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _changed;
+
+    private string Name => NotificationTexts.TypeName(_subscription?.Type ?? string.Empty, T.Culture) ?? _subscription?.Type ?? string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListEmailSubscriptionsAsync(CancellationToken.None));
+        _subscription = result?.Value?.FirstOrDefault(s => string.Equals(s.Type, Type, StringComparison.Ordinal));
+        _loading = false;
+    }
+
+    private async Task SetAsync(bool subscribed)
+    {
+        if (_subscription is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.SetEmailSubscriptionAsync(_subscription.Type, subscribed, CancellationToken.None));
+        if (status is { } code && (int)code < 300)
+        {
+            _subscription = _subscription with { Subscribed = subscribed };
+            _changed = true;
+        }
+
+        _busy = false;
+    }
+}

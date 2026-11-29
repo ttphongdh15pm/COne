@@ -51,3 +51,17 @@ public sealed class NotificationDeliveryConfiguration : IEntityTypeConfiguration
         builder.HasIndex(d => new { d.Channel, d.CreatedAt }).HasFilter("status = 'Pending'").HasDatabaseName("ix_notification_deliveries_pending");
     }
 }
+
+public sealed class NotificationOptOutConfiguration : IEntityTypeConfiguration<NotificationOptOut>
+{
+    public void Configure(EntityTypeBuilder<NotificationOptOut> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.ToTable("notification_opt_outs");
+        builder.HasKey(o => new { o.UserId, o.Type, o.Channel });
+        builder.Property(o => o.Type).HasMaxLength(Notification.MaxTypeLength);
+        builder.Property(o => o.Channel).HasConversion<string>().HasMaxLength(16);
+        builder.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -9,10 +9,17 @@ services:
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Email__Host: mail
+      Email__Port: "1025"
+      Email__Security: None
 
   worker:
     environment:
       DOTNET_ENVIRONMENT: Development
+      # Notification email goes to Mailpit: http://localhost:8025
+      Email__Host: mail
+      Email__Port: "1025"
+      Email__Security: None
 
   db:
     ports: ["5432:5432"]

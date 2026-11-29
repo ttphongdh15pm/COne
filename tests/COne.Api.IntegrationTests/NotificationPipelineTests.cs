@@ -99,6 +99,9 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
         using var scope = factory.Services.CreateScope();
         var interceptor = new NotificationPushInterceptor(
             new PostgresNotificationPush(scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>()),
+            scope.ServiceProvider.GetRequiredService<IEmailSender>(),
+            scope.ServiceProvider.GetRequiredService<INotificationEmailScheduler>(),
+            TimeProvider.System,
             NullLogger<NotificationPushInterceptor>.Instance);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(factory.DatabaseConnectionString)
@@ -138,7 +141,7 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
         pushed.Priority.ShouldBe(NotificationPriorities.Normal);
         var stored = (await NotificationsAsync(invitee.Me.Id)).ShouldHaveSingleItem();
         stored.Id.ShouldBe(pushed.Id);
-        stored.Deliveries.ShouldHaveSingleItem().Status.ShouldBe(DeliveryStatus.Sent);
+        stored.Deliveries.Single(d => d.Channel == NotificationChannel.InApp).Status.ShouldBe(DeliveryStatus.Sent);
 
         // Notifications go to their own user only.
         lock (othersReceived)
@@ -183,7 +186,7 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
         DeliveryStatus status;
         do
         {
-            status = (await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id).Deliveries.Single().Status;
+            status = (await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id).Deliveries.Single(d => d.Channel == NotificationChannel.InApp).Status;
             if (status == DeliveryStatus.Sent)
             {
                 break;
@@ -211,5 +214,121 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
 
         (await RunFanOutLikeTheWorkerAsync(post.Id)).ShouldBe(0);
         (await NotificationsAsync(member.Me.Id)).ShouldBeEmpty();
+    }
+
+    private async Task RunEmailJobAsync(Func<NotificationEmailJob, Task> run)
+    {
+        using var scope = factory.Services.CreateScope();
+        await run(scope.ServiceProvider.GetRequiredService<NotificationEmailJob>());
+    }
+
+    private static DeliveryStatus? EmailStatus(Notification notification) =>
+        notification.Deliveries.SingleOrDefault(d => d.Channel == NotificationChannel.Email)?.Status;
+
+    private List<EmailMessage> EmailsTo(Person person) => [.. factory.Emails.Sent.Where(m => m.To == person.Me.Email)];
+
+    [Fact]
+    public async Task An_urgent_post_is_emailed_at_once_in_the_readers_language_without_an_unsubscribe_link()
+    {
+        using var owner = await SignInAsync();
+        using var member = await SignInAsync();
+        var community = await CreateCommunityAsync(owner, "Urgent mail");
+        (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/join"), null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var post = await PublishAsync(owner, community, "Mất điện tòa nhà A", PostImportances.Urgent);
+
+        await RunFanOutLikeTheWorkerAsync(post.Id);
+
+        var notification = (await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id);
+        EmailStatus(notification).ShouldBe(DeliveryStatus.Pending);
+        factory.UrgentEmails.Queued.ShouldContain(notification.Id);
+
+        await RunEmailJobAsync(job => job.SendNowAsync(notification.Id, CancellationToken.None));
+
+        var email = EmailsTo(member).ShouldHaveSingleItem();
+        email.Subject.ShouldBe("Bài khẩn trong Urgent mail: Mất điện tòa nhà A");
+        email.HtmlBody.ShouldContain($"communities/{community.Id}/posts/{post.Id}");
+        email.HtmlBody.ShouldContain("Bài khẩn luôn được gửi qua email.");
+        email.UnsubscribeUrl.ShouldBeNull();
+        EmailStatus((await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id)).ShouldBe(DeliveryStatus.Sent);
+    }
+
+    [Fact]
+    public async Task A_normal_post_is_not_emailed()
+    {
+        using var owner = await SignInAsync();
+        using var member = await SignInAsync();
+        var community = await CreateCommunityAsync(owner, "Quiet mail");
+        (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/join"), null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var post = await PublishAsync(owner, community, "Lunch menu", PostImportances.Normal);
+
+        await RunFanOutLikeTheWorkerAsync(post.Id);
+
+        EmailStatus((await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_invitation_waits_for_the_digest_which_links_to_its_unsubscribe_page()
+    {
+        using var owner = await SignInAsync();
+        using var invitee = await SignInAsync();
+        var community = await CreateCommunityAsync(owner, "Digest mail");
+        using var invite = await owner.Client.PostAsJsonAsync(
+            Url($"/api/communities/{community.Id}/invitations"), new InviteMembersRequest([invitee.Me.Email], MembershipRoles.Member, null));
+        invite.EnsureSuccessStatusCode();
+        EmailsTo(invitee).ShouldBeEmpty();
+
+        await RunEmailJobAsync(job => job.SendDigestAsync(invitee.Me.Id, CancellationToken.None));
+
+        var email = EmailsTo(invitee).ShouldHaveSingleItem();
+        email.Subject.ShouldBe("Bạn được mời tham gia Digest mail");
+        email.UnsubscribeUrl.ShouldNotBeNull().Query.ShouldBe("?type=community.invitation");
+        email.HtmlBody.ShouldContain("Ngừng nhận email về: Lời mời tham gia cộng đồng");
+        EmailStatus((await NotificationsAsync(invitee.Me.Id)).ShouldHaveSingleItem()).ShouldBe(DeliveryStatus.Sent);
+    }
+
+    [Fact]
+    public async Task Unsubscribing_stops_that_type_but_urgent_posts_cannot_be_stopped()
+    {
+        using var owner = await SignInAsync();
+        using var invitee = await SignInAsync();
+
+        using (var stop = await invitee.Client.DeleteAsync(Url("/api/me/email-subscriptions/community.invitation")))
+        {
+            stop.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        using (var urgent = await invitee.Client.DeleteAsync(Url("/api/me/email-subscriptions/post.urgent")))
+        {
+            urgent.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+
+        var subscriptions = (await invitee.Client.GetFromJsonAsync<List<EmailSubscriptionResponse>>(Url("/api/me/email-subscriptions"))).ShouldNotBeNull();
+        subscriptions.ShouldContain(new EmailSubscriptionResponse("community.invitation", false));
+        subscriptions.ShouldContain(new EmailSubscriptionResponse("post.important", true));
+        subscriptions.ShouldNotContain(s => s.Type == "post.urgent");
+
+        var community = await CreateCommunityAsync(owner, "Stopped mail");
+        using var invite = await owner.Client.PostAsJsonAsync(
+            Url($"/api/communities/{community.Id}/invitations"), new InviteMembersRequest([invitee.Me.Email], MembershipRoles.Member, null));
+        invite.EnsureSuccessStatusCode();
+
+        await RunEmailJobAsync(job => job.SendDigestAsync(invitee.Me.Id, CancellationToken.None));
+
+        EmailsTo(invitee).ShouldBeEmpty();
+        EmailStatus((await NotificationsAsync(invitee.Me.Id)).ShouldHaveSingleItem()).ShouldBe(DeliveryStatus.Skipped);
+
+        // Subscribing again is allowed.
+        using var resume = await invitee.Client.PutAsync(Url("/api/me/email-subscriptions/community.invitation"), null);
+        resume.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Email_subscriptions_need_a_signed_in_user()
+    {
+        using var anonymous = factory.CreateClient();
+
+        using var response = await anonymous.GetAsync(Url("/api/me/email-subscriptions"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }

@@ -111,4 +111,37 @@ public sealed class NotificationTests
 
         notification.Deliveries[0].Status.ShouldBe(DeliveryStatus.Opened);
     }
+
+    [Fact]
+    public void MarkSkipped_ends_a_waiting_delivery_but_not_an_opened_one()
+    {
+        var notification = Create();
+        var email = notification.AddDelivery(NotificationChannel.Email, Now);
+
+        email.MarkSkipped(Now);
+        notification.MarkRead(Now);
+        notification.Deliveries[0].MarkSkipped(Now);
+
+        email.Status.ShouldBe(DeliveryStatus.Skipped);
+        notification.Deliveries[0].Status.ShouldBe(DeliveryStatus.Opened);
+    }
+
+    [Fact]
+    public void IsExhausted_after_the_maximum_failed_attempts()
+    {
+        var delivery = Create().AddDelivery(NotificationChannel.Email, Now);
+        delivery.MarkFailed("smtp down", Now);
+        delivery.IsExhausted(2).ShouldBeFalse();
+
+        delivery.MarkFailed("smtp down", Now);
+
+        delivery.IsExhausted(2).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void OptOut_Create_rejects_an_unknown_channel_and_a_blank_type()
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => NotificationOptOut.Create(Guid.CreateVersion7(), "post.important", (NotificationChannel)9, Now));
+        Should.Throw<ArgumentException>(() => NotificationOptOut.Create(Guid.CreateVersion7(), " ", NotificationChannel.Email, Now));
+    }
 }

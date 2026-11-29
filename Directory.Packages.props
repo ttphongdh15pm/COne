@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup Label="Microsoft / .NET 10">
+    <!-- SMTP client for notification email (CT-080); MIT, maintained, the standard .NET mail library. -->
+    <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />

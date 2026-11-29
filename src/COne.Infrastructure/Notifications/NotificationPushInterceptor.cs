@@ -8,13 +8,20 @@ namespace COne.Infrastructure.Notifications;
 
 /// <summary>
 /// The one entry point of the notification pipeline (CT-080): whichever use case saves a <see cref="Notification"/>,
-/// its id goes to <see cref="INotificationPush"/> once the row is committed. One instance per DbContext (scoped).
-/// Pushing is best effort: a failure is logged and never fails the save that already succeeded.
+/// it gets its email delivery here when <see cref="NotificationEmailPolicy"/> says so, and once the row is committed its
+/// id goes to <see cref="INotificationPush"/> (and urgent email to <see cref="INotificationEmailScheduler"/>).
+/// One instance per DbContext (scoped). Best effort after the save: a failure is logged and never fails the save.
 /// </summary>
-public sealed partial class NotificationPushInterceptor(INotificationPush push, ILogger<NotificationPushInterceptor> logger)
+public sealed partial class NotificationPushInterceptor(
+    INotificationPush push,
+    IEmailSender email,
+    INotificationEmailScheduler emailScheduler,
+    TimeProvider timeProvider,
+    ILogger<NotificationPushInterceptor> logger)
     : SaveChangesInterceptor
 {
     private List<Guid> _added = [];
+    private List<Guid> _immediateEmail = [];
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
@@ -32,7 +39,20 @@ public sealed partial class NotificationPushInterceptor(INotificationPush push, 
     public override async ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
+        var urgent = _immediateEmail;
         var ids = Take();
+        if (urgent.Count > 0)
+        {
+            try
+            {
+                emailScheduler.SendNow(urgent);
+            }
+            catch (Exception exception)
+            {
+                LogEmailQueueFailed(logger, urgent.Count, exception.Message);
+            }
+        }
+
         if (ids.Count > 0)
         {
             try
@@ -74,18 +94,42 @@ public sealed partial class NotificationPushInterceptor(INotificationPush push, 
             return;
         }
 
-        _added.AddRange(context.ChangeTracker.Entries<Notification>()
+        var added = context.ChangeTracker.Entries<Notification>()
             .Where(e => e.State == EntityState.Added)
-            .Select(e => e.Entity.Id));
+            .Select(e => e.Entity)
+            .ToList();
+        foreach (var notification in added)
+        {
+            _added.Add(notification.Id);
+            if (!email.IsEnabled || !NotificationEmailPolicy.SendsEmail(notification.Type))
+            {
+                continue;
+            }
+
+            var delivery = notification.AddDelivery(NotificationChannel.Email, timeProvider.GetUtcNow());
+            if (context.Entry(delivery).State == EntityState.Detached)
+            {
+                context.Add(delivery);
+            }
+
+            if (NotificationEmailPolicy.IsImmediate(notification))
+            {
+                _immediateEmail.Add(notification.Id);
+            }
+        }
     }
 
     private List<Guid> Take()
     {
         var ids = _added;
         _added = [];
+        _immediateEmail = [];
         return ids;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not push {Count} new notifications: {Reason}")]
     private static partial void LogPushFailed(ILogger logger, int count, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not queue {Count} urgent emails; the digest run retries them: {Reason}")]
+    private static partial void LogEmailQueueFailed(ILogger logger, int count, string reason);
 }

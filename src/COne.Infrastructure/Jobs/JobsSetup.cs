@@ -40,6 +40,7 @@ public static class JobsSetup
         services.AddHangfire((provider, config) => Configure(config, connectionString, provider.GetRequiredService<ILoggerFactory>(), prepareSchema));
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobs>();
         services.AddScoped<IPostNotificationScheduler, HangfirePostNotificationScheduler>();
+        services.AddScoped<INotificationEmailScheduler, HangfireNotificationEmailScheduler>();
         return services;
     }
 

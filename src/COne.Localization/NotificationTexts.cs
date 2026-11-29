@@ -26,6 +26,22 @@ public static class NotificationTexts
         ["community.member.removed"] = "Notification_CommunityMemberRemoved",
     };
 
+    private static readonly Dictionary<string, string> NameKeys = new(StringComparer.Ordinal)
+    {
+        ["post.urgent"] = "NotificationType_PostUrgent",
+        ["post.important"] = "NotificationType_PostImportant",
+        ["comment.mention"] = "NotificationType_CommentMention",
+        ["community.invitation"] = "NotificationType_CommunityInvitation",
+        ["post.read.reminder"] = "NotificationType_PostReadReminder",
+    };
+
+    /// <summary>Types with a display name: the ones sent by email, which people can stop (CT-080).</summary>
+    public static IReadOnlyCollection<string> NamedTypes => NameKeys.Keys;
+
+    /// <summary>The display name of a type, for example on the unsubscribe page; null when the type has none.</summary>
+    public static string? TypeName(string type, CultureInfo culture) =>
+        type is not null && NameKeys.TryGetValue(type, out var key) ? Translations.Get(key, culture) : null;
+
     /// <summary>Types with their own template; a test keeps this list in step with the types the server writes.</summary>
     public static IReadOnlyCollection<string> KnownTypes => Keys.Keys;
 

@@ -858,4 +858,61 @@
   <data name="Notification_CommunityMemberRemoved" xml:space="preserve">
     <value>Bạn đã bị xóa khỏi {0}</value>
   </data>
+  <data name="NotificationType_PostUrgent" xml:space="preserve">
+    <value>Bài khẩn</value>
+  </data>
+  <data name="NotificationType_PostImportant" xml:space="preserve">
+    <value>Bài quan trọng</value>
+  </data>
+  <data name="NotificationType_CommentMention" xml:space="preserve">
+    <value>Nhắc đến bạn trong bình luận</value>
+  </data>
+  <data name="NotificationType_CommunityInvitation" xml:space="preserve">
+    <value>Lời mời tham gia cộng đồng</value>
+  </data>
+  <data name="NotificationType_PostReadReminder" xml:space="preserve">
+    <value>Nhắc xác nhận đã đọc</value>
+  </data>
+  <data name="Email_Greeting" xml:space="preserve">
+    <value>Xin chào {0},</value>
+  </data>
+  <data name="Email_DigestSubject" xml:space="preserve">
+    <value>{0} thông báo mới trong COne</value>
+  </data>
+  <data name="Email_DigestIntro" xml:space="preserve">
+    <value>Đây là những gì mới dành cho bạn trong COne:</value>
+  </data>
+  <data name="Email_Open" xml:space="preserve">
+    <value>Mở trong COne</value>
+  </data>
+  <data name="Email_Unsubscribe" xml:space="preserve">
+    <value>Ngừng nhận email về: {0}</value>
+  </data>
+  <data name="Email_UrgentAlwaysSent" xml:space="preserve">
+    <value>Bài khẩn luôn được gửi qua email.</value>
+  </data>
+  <data name="Email_Footer" xml:space="preserve">
+    <value>Bạn nhận email này vì bạn là thành viên của một cộng đồng trong COne.</value>
+  </data>
+  <data name="EmailSubscription_Title" xml:space="preserve">
+    <value>Thông báo qua email</value>
+  </data>
+  <data name="EmailSubscription_Question" xml:space="preserve">
+    <value>Ngừng nhận email về "{0}"? Bạn vẫn thấy các thông báo này trong COne.</value>
+  </data>
+  <data name="EmailSubscription_Stop" xml:space="preserve">
+    <value>Ngừng nhận email này</value>
+  </data>
+  <data name="EmailSubscription_Stopped" xml:space="preserve">
+    <value>Bạn sẽ không nhận email về "{0}" nữa.</value>
+  </data>
+  <data name="EmailSubscription_Resume" xml:space="preserve">
+    <value>Nhận lại email này</value>
+  </data>
+  <data name="EmailSubscription_Active" xml:space="preserve">
+    <value>Bạn đang nhận email về "{0}".</value>
+  </data>
+  <data name="EmailSubscription_NotAllowed" xml:space="preserve">
+    <value>Không thể ngừng nhận loại email này.</value>
+  </data>
 </root>

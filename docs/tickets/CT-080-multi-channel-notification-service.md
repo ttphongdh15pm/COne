@@ -23,10 +23,10 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - [x] Notification templates per event type, multilingual
 - [ ] Realtime notifications over SignalR; several `api` replicas use the Redis backplane
 - [ ] ~~The desktop app shows operating system toasts and runs in the system tray~~ moved to CT-014 (the user's decision, 2026-11-29)
-- [ ] Email through the internal SMTP (Mailpit in Dev), with unsubscribe links per type
-- [ ] Many small notifications are batched to avoid noise
-- [x] Delivery status stored per person: pending / sent / failed / opened (in-app now; email in part 2)
-- [ ] Retries and dead-lettering per CT-006
+- [x] Email through the internal SMTP (Mailpit in Dev), with unsubscribe links per type
+- [x] Many small notifications are batched to avoid noise (15-minute email digest)
+- [x] Delivery status stored per person: pending / sent / failed / opened (in-app and email; `skipped` when unsubscribed)
+- [x] Retries and dead-lettering per CT-006
 - [ ] Urgent posts (CT-033): high-priority toasts, sent even when the user muted notifications or is in quiet hours (TS-11.4)
 
 ## Implementation notes
@@ -55,6 +55,16 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - Tests: `NotificationTests` (domain), `PostNotificationJobTests` (application; also checks every type has a template), `NotificationTextsTests`, `NotificationPipelineTests` (integration: push to the right user only, status sent, fan-out through the Worker bridge, urgent = high priority, retry writes nothing, deleted posts are not announced).
 - Urgent (TS-11.4): urgent posts are `High` priority and `BypassesMute`; mute and quiet hours arrive with CT-082, which must let them through. The high-priority toast is CT-014.
 - Known limit until part 3: with several `api` replicas, a notification is pushed only to connections on the replica that handles it; the Redis backplane fixes this.
+
+### Part 2 done (2026-11-29)
+
+- Email goes through MailKit (`SmtpEmailSender`, new package MailKit 4.18.2: MIT, maintained, the standard .NET SMTP client) to `Email:Host`; off when unset. Compose: `SMTP_*` in `.env`, Mailpit in `compose.dev.yaml`; runbook section 4.
+- The interceptor adds the email delivery for the types the user chose (`NotificationEmailPolicy`) and queues urgent ones at once (`HangfireNotificationEmailScheduler`). `NotificationEmailJob`: `SendNowAsync` (urgent, one email), `QueueDigestsAsync` (recurring every 15 minutes, also requeues stuck urgent email), `SendDigestAsync` (one email per person, at most 50 items).
+- Retries and dead letter: a refused send marks the deliveries failed and throws; Hangfire retries after 1, 5, 15 minutes; after 4 attempts the delivery stays failed and the failed job alerts (EventId 6001).
+- Texts: `NotificationEmailComposer` in the recipient's language, HTML (encoded) and plain text, links to the web app, unsubscribe link per type plus the `List-Unsubscribe` header when the email has one type. Urgent email has no unsubscribe link and says so (TS-11.4).
+- Unsubscribe: `notification_opt_outs` (migration `AddNotificationOptOuts`), `EmailSubscriptionService`, `GET /api/me/email-subscriptions`, `PUT`/`DELETE /api/me/email-subscriptions/{type}`, web page `/notifications/email?type=…` that asks before stopping.
+- Tests: domain (skipped, exhausted, opt-out), `NotificationEmailJobTests` (digest, urgent apart, unsubscribed skipped, urgent sent anyway, deactivated skipped, failure throws, attempt limit, no double send, queueing, policy), `NotificationTextsTests` (type names), `SmtpEmailSenderTests` (real Mailpit container: delivery, both bodies, List-Unsubscribe header, unreachable server), `NotificationPipelineTests` (urgent emailed at once in Vietnamese with the post link, normal post not emailed, invitation in the digest with its unsubscribe link, unsubscribe endpoints, urgent cannot be stopped, sign-in required), `EmailSubscriptionPageTests` (bUnit).
+- By hand with `compose up`: an urgent post arrives in Mailpit within a minute; a mention arrives in the next digest; the unsubscribe link opens the page and stops that type.
 
 ## Open questions
 

@@ -30,11 +30,14 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ReactionService>();
         services.AddScoped<BookmarkService>();
         services.AddScoped<PostNotificationJob>();
+        services.AddScoped<NotificationEmailJob>();
+        services.AddScoped<EmailSubscriptionService>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();
         services.AddSingleton<INotificationPush, NullNotificationPush>();
         services.AddSingleton<IPostNotificationScheduler, NullPostNotificationScheduler>();
+        services.AddSingleton<INotificationEmailScheduler, NullNotificationEmailScheduler>();
         services.AddScoped<CleanupJobKeysJob>();
 
         return services;

@@ -858,4 +858,61 @@
   <data name="Notification_CommunityMemberRemoved" xml:space="preserve">
     <value>You were removed from {0}</value>
   </data>
+  <data name="NotificationType_PostUrgent" xml:space="preserve">
+    <value>Urgent posts</value>
+  </data>
+  <data name="NotificationType_PostImportant" xml:space="preserve">
+    <value>Important posts</value>
+  </data>
+  <data name="NotificationType_CommentMention" xml:space="preserve">
+    <value>Mentions in comments</value>
+  </data>
+  <data name="NotificationType_CommunityInvitation" xml:space="preserve">
+    <value>Community invitations</value>
+  </data>
+  <data name="NotificationType_PostReadReminder" xml:space="preserve">
+    <value>Read reminders</value>
+  </data>
+  <data name="Email_Greeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="Email_DigestSubject" xml:space="preserve">
+    <value>{0} new notifications in COne</value>
+  </data>
+  <data name="Email_DigestIntro" xml:space="preserve">
+    <value>Here is what is new for you in COne:</value>
+  </data>
+  <data name="Email_Open" xml:space="preserve">
+    <value>Open in COne</value>
+  </data>
+  <data name="Email_Unsubscribe" xml:space="preserve">
+    <value>Stop emails about: {0}</value>
+  </data>
+  <data name="Email_UrgentAlwaysSent" xml:space="preserve">
+    <value>Urgent posts are always sent by email.</value>
+  </data>
+  <data name="Email_Footer" xml:space="preserve">
+    <value>You receive this email because you are a member of a community in COne.</value>
+  </data>
+  <data name="EmailSubscription_Title" xml:space="preserve">
+    <value>Email notifications</value>
+  </data>
+  <data name="EmailSubscription_Question" xml:space="preserve">
+    <value>Stop emails about "{0}"? You still see these notifications in COne.</value>
+  </data>
+  <data name="EmailSubscription_Stop" xml:space="preserve">
+    <value>Stop these emails</value>
+  </data>
+  <data name="EmailSubscription_Stopped" xml:space="preserve">
+    <value>You will no longer get emails about "{0}".</value>
+  </data>
+  <data name="EmailSubscription_Resume" xml:space="preserve">
+    <value>Get these emails again</value>
+  </data>
+  <data name="EmailSubscription_Active" xml:space="preserve">
+    <value>You get emails about "{0}".</value>
+  </data>
+  <data name="EmailSubscription_NotAllowed" xml:space="preserve">
+    <value>These emails cannot be stopped.</value>
+  </data>
 </root>

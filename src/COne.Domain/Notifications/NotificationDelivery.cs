@@ -16,6 +16,9 @@ public enum DeliveryStatus
     Sent = 1,
     Failed = 2,
     Opened = 3,
+
+    /// <summary>Not sent on purpose: the person unsubscribed from this type on this channel.</summary>
+    Skipped = 4,
 }
 
 /// <summary>One notification on one channel for its recipient (CT-080). Created and owned by <see cref="Notification"/>.</summary>
@@ -72,6 +75,18 @@ public sealed class NotificationDelivery : Entity
         if (Status != DeliveryStatus.Opened)
         {
             Status = DeliveryStatus.Failed;
+        }
+    }
+
+    /// <summary>The send attempts so far reached the limit: the delivery is left failed (dead letter).</summary>
+    public bool IsExhausted(int maxAttempts) => Status == DeliveryStatus.Failed && Attempts >= maxAttempts;
+
+    public void MarkSkipped(DateTimeOffset now)
+    {
+        if (Status is DeliveryStatus.Pending or DeliveryStatus.Failed)
+        {
+            UpdatedAt = Guard.Utc(now, nameof(now));
+            Status = DeliveryStatus.Skipped;
         }
     }
 

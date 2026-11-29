@@ -8,6 +8,7 @@ using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
 using COne.Infrastructure.Content;
+using COne.Infrastructure.Email;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Notifications;
 using COne.Infrastructure.Persistence;
@@ -34,6 +35,14 @@ public static class InfrastructureServiceCollectionExtensions
             .UseNpgsql(connectionString)
             .AddInterceptors(provider.GetRequiredService<NotificationPushInterceptor>()));
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationEmailRepository, NotificationEmailRepository>();
+        services.AddScoped<INotificationOptOutRepository, NotificationOptOutRepository>();
+
+        // Notification email through the internal SMTP server (CT-080); off when Email:Host is not set.
+        var email = EmailOptions.From(configuration);
+        services.AddSingleton(email);
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<INotificationEmailComposer, NotificationEmailComposer>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();

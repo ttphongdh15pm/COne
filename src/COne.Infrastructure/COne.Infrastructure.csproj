@@ -2,9 +2,11 @@
   <!-- Adapters: database, file storage, search, email. Implements ports from Application. -->
   <ItemGroup>
     <ProjectReference Include="..\COne.Application\COne.Application.csproj" />
+    <ProjectReference Include="..\COne.Localization\COne.Localization.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

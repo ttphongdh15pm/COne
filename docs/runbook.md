@@ -43,3 +43,12 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 - **Internal addresses** (10.x, 172.16–31.x, 192.168.x, 100.64.x, IPv6 `fc00::/7`): only fetched when the host name is listed in `LINK_PREVIEW_INTERNAL_HOSTS` in `deploy/.env`, for example `*.tma.com.vn,wiki`. `*.tma.com.vn` matches `wiki.tma.com.vn` but not `tma.com.vn`.
 - **Never** contacted: localhost/loopback, `169.254.x` (metadata), multicast, `0.0.0.0`, even when the host name is listed.
 - At most 30 requests per user per minute (`429` above that). To turn it off completely: set `LinkPreview__Enabled=false` for the `api` service.
+
+## 4. Notification email (CT-080)
+
+- Set `SMTP_HOST` (and `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_FROM`) in `deploy/.env` to the company SMTP relay. Empty `SMTP_HOST` = no email; notifications still appear in the app. In development, `compose.dev.yaml` sends everything to Mailpit: `http://localhost:8025`.
+- If the relay needs a password, store it as a Docker/Podman secret and set `Email__PasswordFile` on the `api` and `worker` services. Never put it in `.env`.
+- Emailed by default: urgent and important posts, @mentions, invitations, read reminders. Normal posts stay in the app.
+- Urgent email goes out at once. Everything else is sent as one digest per person every 15 minutes (recurring job `notification-email-digest`).
+- A refused send is retried after 1, 5 and 15 minutes. After that the job is Failed in the dashboard (`/ops/jobs`), logged with EventId 6001, and the delivery stays `Failed` in `notification_deliveries` (column `last_error` holds the error type, never the content).
+- Each email links to `https://<site>/notifications/email?type=<type>` to stop that type; the page asks before stopping. Urgent posts cannot be stopped (TS-11.4).

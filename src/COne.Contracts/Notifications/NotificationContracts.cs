@@ -22,3 +22,6 @@ public sealed record NotificationEvent(
     string? TargetType,
     Guid? TargetId,
     DateTimeOffset CreatedAt);
+
+/// <summary>An email type the person can stop with its unsubscribe link (CT-080). Urgent posts are not listed (TS-11.4).</summary>
+public sealed record EmailSubscriptionResponse(string Type, bool Subscribed);

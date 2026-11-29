@@ -439,6 +439,9 @@ The MVP only has the desktop app, so this decision is **not needed yet**. When b
 - New posts: publishing (now or scheduled) queues `PostNotificationJob` in Hangfire, which fans out in batches of 500 to the active members except the author. Each batch leaves out who already has the notification, so a retry never notifies anyone twice. Types: `post.published`, `post.important`, `post.urgent` (high priority, TS-11.4).
 - Texts: one template per type in `Strings*.resx`, filled by `COne.Localization.NotificationTexts` (`{0}` title, `{1}` context). Clients render in their own language; email renders in the recipient's `Locale`.
 - Email defaults (the user, 2026-11-29): urgent and important posts, @mentions, invitations and read reminders; normal posts stay in-app. Non-urgent email goes out as a digest every 15 minutes; urgent email is sent at once.
+- Email (part 2): when `Email:Host` is set, the interceptor adds a pending **email** delivery to the notifications of those types, and queues `NotificationEmailJob.SendNowAsync` for high-priority ones. The recurring job `notification-email-digest` (every 15 minutes) queues one `SendDigestAsync` per person (at most 50 notifications per email) and requeues urgent email still pending after 2 minutes. MailKit sends over SMTP to the internal relay (ADR-0001); the text is in the recipient's `Locale`, links go to `Email:SiteUrl`.
+- Failures: the job marks the deliveries `Failed` and throws, so Hangfire retries after 1, 5 and 15 minutes (TS-10); after 4 attempts the delivery stays failed and the Hangfire failed job is the dead letter.
+- Unsubscribe: each type except `post.urgent` (TS-11.4) has a link to the web page `/notifications/email?type=…`, which asks before stopping (mail scanners open links). Stopped types are rows in `notification_opt_outs`; their email deliveries become `Skipped`. Api: `GET /api/me/email-subscriptions`, `PUT`/`DELETE /api/me/email-subscriptions/{type}`.
 
 ---
 

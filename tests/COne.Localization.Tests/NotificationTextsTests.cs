@@ -49,4 +49,12 @@ public sealed class NotificationTextsTests
         NotificationTexts.Format("comment.mention", "Use {0} wisely", null, CultureInfo.GetCultureInfo("en"))
             .ShouldBe("You were mentioned in a comment on \"Use {0} wisely\"");
     }
+
+    [Fact]
+    public void TypeName_names_the_email_types_in_both_languages()
+    {
+        NotificationTexts.TypeName("post.important", CultureInfo.GetCultureInfo("en")).ShouldBe("Important posts");
+        NotificationTexts.TypeName("post.important", CultureInfo.GetCultureInfo("vi")).ShouldBe("Bài quan trọng");
+        NotificationTexts.TypeName("community.member.removed", CultureInfo.GetCultureInfo("en")).ShouldBeNull();
+    }
 }

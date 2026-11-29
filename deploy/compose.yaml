@@ -14,6 +14,14 @@ x-dotnet-env: &dotnet-env
   Authentication__MetadataAddress: http://auth:8080/auth/realms/cone/.well-known/openid-configuration
   Authentication__RequireHttpsMetadata: "false"
   Authentication__AllowedEmailDomains__0: ${ALLOWED_EMAIL_DOMAIN:-tma.com.vn}
+  # Notification email through the internal SMTP server (CT-080). Empty host = email off, notifications stay in the app.
+  # The api decides which notifications get email; the worker sends it.
+  Email__Host: ${SMTP_HOST:-}
+  Email__Port: ${SMTP_PORT:-25}
+  Email__Security: ${SMTP_SECURITY:-Auto}
+  Email__Username: ${SMTP_USERNAME:-}
+  Email__FromAddress: ${SMTP_FROM:-cone@tma.com.vn}
+  Email__SiteUrl: ${CONE_SITE_URL:-https://localhost:8443}
 
 services:
   proxy:

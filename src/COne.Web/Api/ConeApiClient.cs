@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using COne.Contracts.Communities;
 using COne.Contracts.Content;
 using COne.Contracts.Files;
+using COne.Contracts.Notifications;
 using COne.Contracts.Posts;
 using COne.Contracts.Users;
 using COne.Web.Authentication;
@@ -99,6 +100,12 @@ public interface IConeApiClient
 
     /// <summary>The current user's saved items, newest first. <paramref name="type"/> null = every type.</summary>
     Task<ApiResult<PagedResponse<SavedItemResponse>>> ListBookmarksAsync(string? type, string? search, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>The email types the current user can stop, and whether they still get them (CT-080).</summary>
+    Task<ApiResult<List<EmailSubscriptionResponse>>> ListEmailSubscriptionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Starts or stops one email type; 404 for types that cannot be stopped (urgent posts).</summary>
+    Task<HttpStatusCode> SetEmailSubscriptionAsync(string type, bool subscribed, CancellationToken cancellationToken);
 
     /// <summary>Adds the emoji, or removes it when the user already reacted with it (CT-071). 409 at 20 different emoji.</summary>
     Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken);
@@ -360,6 +367,13 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
         return SendAsync<PagedResponse<SavedItemResponse>>(HttpMethod.Get, $"api/me/bookmarks?{query}", null, cancellationToken);
     }
+
+    public Task<ApiResult<List<EmailSubscriptionResponse>>> ListEmailSubscriptionsAsync(CancellationToken cancellationToken) =>
+        SendAsync<List<EmailSubscriptionResponse>>(HttpMethod.Get, "api/me/email-subscriptions", null, cancellationToken);
+
+    public Task<HttpStatusCode> SetEmailSubscriptionAsync(string type, bool subscribed, CancellationToken cancellationToken) =>
+        SendForStatusAsync(
+            subscribed ? HttpMethod.Put : HttpMethod.Delete, $"api/me/email-subscriptions/{Uri.EscapeDataString(type)}", null, cancellationToken);
 
     public Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(
         Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken) =>
