@@ -737,11 +737,11 @@ namespace COne.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("author_id");
 
-                    b.Property<string>("BodyMarkdown")
+                    b.Property<string>("BodyHtml")
                         .IsRequired()
                         .HasMaxLength(10000)
                         .HasColumnType("character varying(10000)")
-                        .HasColumnName("body_markdown");
+                        .HasColumnName("body_html");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -750,6 +750,10 @@ namespace COne.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
 
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uuid")
@@ -800,6 +804,10 @@ namespace COne.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ChannelId")
                         .HasColumnType("uuid")
                         .HasColumnName("channel_id");
+
+                    b.Property<bool>("CommentsDisabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("comments_disabled");
 
                     b.Property<Guid>("CommunityId")
                         .HasColumnType("uuid")
