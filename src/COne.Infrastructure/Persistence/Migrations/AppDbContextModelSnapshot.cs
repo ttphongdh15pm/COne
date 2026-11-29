@@ -840,6 +840,10 @@ namespace COne.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("publish_at");
 
+                    b.Property<DateTimeOffset?>("ReadReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_reminder_sent_at");
+
                     b.Property<bool>("RequiresReadConfirmation")
                         .HasColumnType("boolean")
                         .HasColumnName("requires_read_confirmation");
