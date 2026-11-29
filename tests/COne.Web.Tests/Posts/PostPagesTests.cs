@@ -614,7 +614,8 @@ public sealed class PostPagesTests : IDisposable
         _api.Channels.Add(_general with { MembersCanPost = true });
 
         var page = RenderComposer();
-        var choices = page.FindComponent<Radzen.Blazor.RadzenDropDown<string>>().Instance.Data.Cast<object>().Select(c => c.ToString()).ToList();
+        var data = page.FindComponent<Radzen.Blazor.RadzenDropDown<string>>().Instance.Data.ShouldNotBeNull();
+        var choices = data.Cast<object>().Select(c => c.ToString()).ToList();
 
         choices.Count.ShouldBe(2);
         choices.ShouldAllBe(c => c != null && !c.Contains(PostImportances.Urgent, StringComparison.Ordinal));
