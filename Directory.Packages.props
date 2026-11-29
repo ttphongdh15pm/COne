@@ -21,6 +21,8 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- S3 protocol client for SeaweedFS (or another internal S3 store); no AWS service is called (ADR-0001, CT-005). -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.2" />
   </ItemGroup>
 
   <ItemGroup Label="Web">

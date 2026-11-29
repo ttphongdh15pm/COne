@@ -7,6 +7,7 @@ public sealed class Community : Entity
     public const int MaxNameLength = 120;
     public const int MaxSlugLength = 120;
     public const int MaxDescriptionLength = 2000;
+    public const int MaxCoverImageKeyLength = 512;
 
     private Community()
     {
@@ -25,6 +26,9 @@ public sealed class Community : Entity
 
     public Guid CreatedBy { get; private set; }
 
+    /// <summary>Storage key of the cover image (CT-020, CT-005), or null.</summary>
+    public string? CoverImageKey { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -36,6 +40,15 @@ public sealed class Community : Entity
         Description = Guard.OptionalText(description, MaxDescriptionLength, nameof(description));
         Visibility = visibility;
         UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    /// <summary>Sets or clears the cover image; returns the previous key so the caller can delete that file.</summary>
+    public string? SetCoverImage(string? key, DateTimeOffset now)
+    {
+        var previous = CoverImageKey;
+        CoverImageKey = Guard.OptionalText(key, MaxCoverImageKeyLength, nameof(key));
+        UpdatedAt = Guard.Utc(now, nameof(now));
+        return previous;
     }
 
     /// <summary>Archived communities disappear from the directory and stay readable for their members.</summary>

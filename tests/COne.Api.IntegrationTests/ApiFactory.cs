@@ -1,3 +1,4 @@
+using COne.Application.Files;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -14,18 +15,41 @@ namespace COne.Api.IntegrationTests;
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("docker.io/library/postgres:17").Build();
+    private readonly SeaweedFsContainer _storage = new();
 
     public async Task InitializeAsync()
     {
-        await _database.StartAsync();
+        await Task.WhenAll(_database.StartAsync(), _storage.StartAsync());
         using var scope = Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+
+        // The S3 gateway may need a moment after its port answers.
+        var files = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await files.EnsureBucketsAsync(CancellationToken.None);
+                break;
+            }
+            catch (Exception) when (attempt < 30)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+            }
+        }
     }
 
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
         await _database.DisposeAsync();
+        await _storage.DisposeAsync();
+    }
+
+    public async Task<StoredObject?> FindStoredAsync(string key)
+    {
+        using var scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IFileStorage>().FindAsync(StorageBucket.Uploads, key, CancellationToken.None);
     }
 
     public HttpClient CreateClientFor(string subject, string email, string name = "Test User", params string[] realmRoles)
@@ -55,6 +79,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         builder.UseSetting("Database:PasswordFile", string.Empty);
+        builder.UseSetting("Storage:ServiceUrl", _storage.Url.ToString());
+        builder.UseSetting("Storage:PublicUrl", _storage.Url.ToString());
+        builder.UseSetting("Storage:AccessKey", SeaweedFsContainer.AccessKey);
+        builder.UseSetting("Storage:SecretKey", SeaweedFsContainer.SecretKey);
+        builder.UseSetting("Storage:EnsureBucketsOnStartup", "false");
 
         builder.ConfigureTestServices(services =>
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>

@@ -18,6 +18,17 @@
 		reverse_proxy api:8080
 	}
 
+	# Pre-signed S3 URLs (CT-005, TS-9). Paths start with the bucket name and the Host header is passed on
+	# unchanged, so the signature made for the public address still matches inside SeaweedFS.
+	# The quarantine bucket is never routed. Same origin as the web app, so browsers need no CORS.
+	@storage path /cone-uploads/* /cone-previews/*
+	handle @storage {
+		request_body {
+			max_size 64MB
+		}
+		reverse_proxy objectstore:8333
+	}
+
 	handle /auth/* {
 		reverse_proxy auth:8080
 	}

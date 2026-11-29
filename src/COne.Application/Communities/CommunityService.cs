@@ -53,6 +53,20 @@ public sealed class CommunityService(ICommunityRepository communities, Community
         return community;
     }
 
+    /// <summary>Sets (or clears, with null) the cover image. Returns the community and the key of the image it replaced.</summary>
+    public async Task<(Community? Community, string? PreviousKey)> SetCoverImageAsync(Guid communityId, string? key, CancellationToken cancellationToken)
+    {
+        var community = await communities.FindAsync(communityId, cancellationToken).ConfigureAwait(false);
+        if (community is null)
+        {
+            return (null, null);
+        }
+
+        var previous = community.SetCoverImage(key, timeProvider.GetUtcNow());
+        await communities.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return (community, previous);
+    }
+
     public async Task<Community?> SetArchivedAsync(Guid communityId, bool archived, CancellationToken cancellationToken)
     {
         var community = await communities.FindAsync(communityId, cancellationToken).ConfigureAwait(false);

@@ -352,10 +352,16 @@ sequenceDiagram
 ```
 
 - Lưu trữ qua **API S3** (thư viện `AWSSDK.S3` chỉ dùng làm client giao thức S3, không gọi dịch vụ AWS); mặc định SeaweedFS, có thể đổi sang Garage hoặc kho S3 nội bộ khác mà không sửa code
-- Bucket: `uploads` (file gốc), `previews`, `quarantine`
-- Mã hóa at-rest: mã hóa ổ đĩa của máy chủ (LUKS / BitLocker); cân nhắc mã hóa phía ứng dụng cho file nhạy cảm
-- Tải file qua pre-signed URL hết hạn sau 5 phút, cấp sau khi kiểm quyền
-- Dung lượng file tối đa và danh sách đuôi bị chặn cấu hình trong `system_settings` (mặc định chờ chốt ở CT-101)
+- Bucket: `cone-uploads` (file gốc), `cone-previews`, `cone-quarantine` (tên cấu hình được, `Storage:*Bucket`). Api tự tạo bucket khi khởi động (thử lại khi kho chưa sẵn sàng)
+- **Đường đi của pre-signed URL (CT-005):** Api ký URL theo địa chỉ công khai `Storage:PublicUrl` (= `CONE_SITE_URL`), kiểu path-style `https://<site>/cone-uploads/<key>?X-Amz-...`.
+  Caddy chuyển `/cone-uploads/*` và `/cone-previews/*` sang `objectstore:8333`, giữ nguyên Host, nên chữ ký vẫn khớp. Cùng origin với web nên trình duyệt không cần CORS và đọc được header `ETag` của từng phần. Bucket `cone-quarantine` không bao giờ được mở ra ngoài
+- Api nói chuyện với kho qua `Storage:ServiceUrl` (`http://objectstore:8333`); khóa truy cập đọc từ secret `seaweedfs_s3_config` (`Storage:CredentialsFile`), không nằm trong biến môi trường
+- Key: `{mục đích}/{communityId}/{userId}/{id ngẫu nhiên}{.đuôi}`. Api kiểm key khi "báo upload xong" mà không cần lưu trạng thái phiên upload; tên file gốc lưu ở bảng của tính năng (tài liệu, file đính kèm)
+- Upload một lần khi file ≤ `Storage:Limits:MultipartThresholdBytes` (50 MB); lớn hơn thì multipart, mỗi phần `PartSizeBytes` (16 MB). URL upload hết hạn sau 15 phút
+- Pre-signed PUT không chặn được kích thước, nên bước "báo upload xong" đọc lại kích thước và loại file trong kho; vượt giới hạn thì xóa file và trả `413`/`415`
+- Mã hóa at-rest: mã hóa ổ đĩa của máy chủ (LUKS / BitLocker), xem `docs/runbook.md`; cân nhắc mã hóa phía ứng dụng cho file nhạy cảm
+- Tải file qua pre-signed URL hết hạn sau 5 phút, cấp sau khi kiểm quyền. Ảnh bìa community có URL trong mọi response community (ai thấy community thì thấy ảnh bìa)
+- Dung lượng file tối đa và danh sách đuôi bị chặn: hiện cấu hình bằng `Storage:Limits:MaxFileSizeBytes` (tạm 100 MB) và `Storage:Limits:BlockedExtensions`; sẽ chuyển vào `system_settings` và chốt giá trị ở CT-101. Ảnh bìa: tối đa 5 MB, PNG/JPEG/WebP/GIF
 
 ---
 

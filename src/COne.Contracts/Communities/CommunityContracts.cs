@@ -18,7 +18,8 @@ public sealed record CommunityResponse(
     bool IsArchived,
     string? MyRole,
     Guid? DefaultChannelId,
-    bool JoinRequestPending = false);
+    bool JoinRequestPending = false,
+    string? CoverImageUrl = null);
 
 public sealed record CreateCommunityRequest(string Name, string? Description, string Visibility);
 

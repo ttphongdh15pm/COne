@@ -72,10 +72,17 @@ services:
       <<: *dotnet-env
       ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
-    secrets: [db_password]
+      # File storage (CT-005): the Api talks to SeaweedFS inside the network; browsers get pre-signed URLs
+      # on the public address, which Caddy forwards to the same store (TS-9).
+      Storage__ServiceUrl: http://objectstore:8333
+      Storage__PublicUrl: ${CONE_SITE_URL:-https://localhost:8443}
+      Storage__CredentialsFile: /run/secrets/seaweedfs_s3_config
+    secrets: [db_password, seaweedfs_s3_config]
     depends_on:
       db:
         condition: service_healthy
+      objectstore:
+        condition: service_started
     # TODO(CT-009): add a healthcheck (the aspnet image has no curl/wget).
     networks: [edge, backend]
 
@@ -123,7 +130,8 @@ services:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:9333/cluster/status || exit 1"]
       interval: 15s
       retries: 10
-    networks: [backend]
+    # `edge` lets Caddy forward pre-signed upload and download requests (/cone-uploads/*, /cone-previews/*).
+    networks: [backend, edge]
 
   search:
     image: docker.io/getmeili/meilisearch:v1.15

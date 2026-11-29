@@ -17,6 +17,7 @@ public sealed class CommunityConfiguration : IEntityTypeConfiguration<Community>
         builder.Property(c => c.Slug).HasMaxLength(Community.MaxSlugLength);
         builder.Property(c => c.Description).HasMaxLength(Community.MaxDescriptionLength);
         builder.Property(c => c.Visibility).HasConversion<string>().HasMaxLength(32);
+        builder.Property(c => c.CoverImageKey).HasMaxLength(Community.MaxCoverImageKeyLength);
 
         builder.HasOne<User>().WithMany().HasForeignKey(c => c.CreatedBy).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => c.Slug).IsUnique();

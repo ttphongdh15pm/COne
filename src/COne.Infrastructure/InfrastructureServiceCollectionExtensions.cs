@@ -1,8 +1,10 @@
 using COne.Application.Authorization;
 using COne.Application.Communities;
+using COne.Application.Files;
 using COne.Application.Users;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Persistence.Repositories;
+using COne.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,17 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICommunityRepository, CommunityRepository>();
         services.AddScoped<IChannelRepository, ChannelRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
+
+        // S3-compatible file storage (CT-005); unset in some tests and tools.
+        if (StorageOptions.From(configuration) is { } storage)
+        {
+            services.AddSingleton(storage);
+            services.AddSingleton<IFileStorage, S3FileStorage>();
+        }
+        else
+        {
+            services.AddSingleton<IFileStorage, UnavailableFileStorage>();
+        }
 
         // Always inject TimeProvider instead of calling DateTime.Now / DateTimeOffset.UtcNow.
         services.AddSingleton(TimeProvider.System);

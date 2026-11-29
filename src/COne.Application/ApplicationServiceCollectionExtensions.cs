@@ -1,5 +1,6 @@
 using COne.Application.Authorization;
 using COne.Application.Communities;
+using COne.Application.Files;
 using COne.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<CommunityService>();
         services.AddScoped<ChannelService>();
         services.AddScoped<MemberService>();
+        services.AddScoped<UploadService>();
 
         return services;
     }
