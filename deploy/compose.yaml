@@ -77,6 +77,8 @@ services:
       Storage__ServiceUrl: http://objectstore:8333
       Storage__PublicUrl: ${CONE_SITE_URL:-https://localhost:8443}
       Storage__CredentialsFile: /run/secrets/seaweedfs_s3_config
+      # Hangfire dashboard at /ops/jobs signs admins in with the cone-web client (CT-006).
+      Operations__ClientSecret: ${CONE_WEB_CLIENT_SECRET:?set CONE_WEB_CLIENT_SECRET in deploy/.env}
     secrets: [db_password, seaweedfs_s3_config]
     depends_on:
       db:

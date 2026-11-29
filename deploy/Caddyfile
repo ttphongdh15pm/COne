@@ -13,7 +13,8 @@
 		max_size 100MB
 	}
 
-	@api path /api/* /hubs/* /health/*
+	# /ops/* is the Hangfire dashboard (admins only, CT-006).
+	@api path /api/* /hubs/* /health/* /ops/*
 	handle @api {
 		reverse_proxy api:8080
 	}

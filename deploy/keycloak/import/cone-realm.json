@@ -47,7 +47,7 @@
       "rootUrl": "${CONE_SITE_URL}",
       "baseUrl": "/",
       "redirectUris": [
-        "${CONE_SITE_URL}/signin-oidc"
+        "${CONE_SITE_URL}/signin-oidc", "${CONE_SITE_URL}/ops/signin-oidc"
       ],
       "webOrigins": [
         "${CONE_SITE_URL}"

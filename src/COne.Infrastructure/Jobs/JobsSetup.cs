@@ -1,0 +1,86 @@
+using COne.Application.Jobs;
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace COne.Infrastructure.Jobs;
+
+/// <summary>
+/// Hangfire on PostgreSQL (ADR-0004, CT-006, TS-10). The Api and the Worker share the storage; only the Worker runs
+/// a server. Fetching uses row locks (SELECT ... FOR UPDATE SKIP LOCKED), so several workers never take the same job.
+/// </summary>
+public static class JobsSetup
+{
+    public const string SchemaName = "hangfire";
+
+    /// <summary>Scheduled jobs are checked this often, well inside the one-minute target.</summary>
+    public static readonly TimeSpan SchedulePollingInterval = TimeSpan.FromSeconds(15);
+
+    /// <summary>TS-10: three retries after 1, 5 and 15 minutes, then Failed.</summary>
+    public static readonly int[] RetryDelaysInSeconds = [60, 300, 900];
+
+    public static IServiceCollection AddConeJobs(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var connectionString = InfrastructureServiceCollectionExtensions.BuildConnectionString(configuration);
+
+        services.AddHangfire((provider, config) => Configure(config, connectionString, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddScoped<IBackgroundJobs, HangfireBackgroundJobs>();
+        return services;
+    }
+
+    /// <summary>Storage, serializer and the global filters. Public for tests that run their own servers.</summary>
+    public static IGlobalConfiguration Configure(IGlobalConfiguration config, string connectionString, ILoggerFactory loggerFactory)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(
+                options => options.UseNpgsqlConnection(connectionString),
+                new PostgreSqlStorageOptions
+                {
+                    SchemaName = SchemaName,
+                    PrepareSchemaIfNecessary = true,
+
+                    // New jobs start within a couple of seconds instead of the default 15.
+                    QueuePollInterval = TimeSpan.FromSeconds(2),
+                });
+
+        UseRetryPolicy();
+        foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is JobFailureAlertFilter).ToList())
+        {
+            GlobalJobFilters.Filters.Remove(filter.Instance);
+        }
+
+        config.UseFilter(new JobFailureAlertFilter(loggerFactory.CreateLogger<JobFailureAlertFilter>()));
+        return config;
+    }
+
+    /// <summary>Replaces Hangfire's default (10 attempts) with TS-10's policy for every job.</summary>
+    public static void UseRetryPolicy()
+    {
+        foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is AutomaticRetryAttribute).ToList())
+        {
+            GlobalJobFilters.Filters.Remove(filter.Instance);
+        }
+
+        GlobalJobFilters.Filters.Add(new AutomaticRetryAttribute
+        {
+            Attempts = RetryDelaysInSeconds.Length,
+            DelaysInSeconds = RetryDelaysInSeconds,
+            OnAttemptsExceeded = AttemptsExceededAction.Fail,
+        });
+    }
+
+    /// <summary>Server options for the Worker; several instances may run side by side.</summary>
+    public static BackgroundJobServerOptions ServerOptions(string serverName) => new()
+    {
+        ServerName = serverName,
+        SchedulePollingInterval = SchedulePollingInterval,
+        Queues = ["default"],
+    };
+}

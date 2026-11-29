@@ -43,7 +43,9 @@ public sealed class LayeringTests
                 "COne.Api",
                 "Microsoft.EntityFrameworkCore",
                 "Microsoft.AspNetCore",
-                "Npgsql")
+                "Npgsql",
+                "Hangfire",
+                "Amazon")
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(Describe(result));

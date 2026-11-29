@@ -1,11 +1,13 @@
 using COne.Application.Files;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Testcontainers.PostgreSql;
 
@@ -14,6 +16,8 @@ namespace COne.Api.IntegrationTests;
 /// <summary>Api on a real PostgreSQL (Testcontainers) with test-signed tokens instead of Keycloak.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string OpsAuthorizationEndpoint = "https://keycloak.test/auth/realms/cone/protocol/openid-connect/auth";
+
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("docker.io/library/postgres:17").Build();
     private readonly SeaweedFsContainer _storage = new();
 
@@ -86,6 +90,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Storage:EnsureBucketsOnStartup", "false");
 
         builder.ConfigureTestServices(services =>
+        {
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 // A static configuration means no call to Keycloak's metadata endpoint.
@@ -93,6 +98,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 options.TokenValidationParameters.ValidIssuer = TestTokens.Issuer;
                 options.TokenValidationParameters.ValidAudience = TestTokens.Audience;
                 options.TokenValidationParameters.IssuerSigningKey = TestTokens.SigningKey;
-            }));
+            });
+
+            // The jobs dashboard signs in through Keycloak; a static configuration avoids the network.
+            var ops = new OpenIdConnectConfiguration
+            {
+                Issuer = TestTokens.Issuer,
+                AuthorizationEndpoint = OpsAuthorizationEndpoint,
+                TokenEndpoint = "https://keycloak.test/auth/realms/cone/protocol/openid-connect/token",
+            };
+            services.PostConfigure<OpenIdConnectOptions>(COne.Api.Jobs.JobsDashboard.OidcScheme, options =>
+            {
+                options.Configuration = ops;
+                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(ops);
+            });
+        });
     }
 }
