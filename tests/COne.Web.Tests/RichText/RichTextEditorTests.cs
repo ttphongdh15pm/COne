@@ -25,7 +25,7 @@ public sealed class RichTextEditorTests : IDisposable
         _context.Services.AddScoped<Translator>();
         _context.Services.AddSingleton<IConeApiClient>(_api);
         _module = _context.JSInterop.SetupModule("./js/cone-editor.js");
-        _module.SetupVoid("attach", _ => true);
+        _module.SetupVoid("attach", _ => true).SetVoidResult();
         _module.SetupVoid("wrapSelection", _ => true);
         _emoji = _context.JSInterop.SetupModule("./js/cone-emoji.js");
         _emoji.SetupVoid("attach", _ => true);
