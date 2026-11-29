@@ -25,7 +25,7 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - [ ] ~~The desktop app shows operating system toasts and runs in the system tray~~ moved to CT-014 (the user's decision, 2026-11-29)
 - [x] Email through the internal SMTP (Mailpit in Dev), with unsubscribe links per type
 - [x] Many small notifications are batched to avoid noise (15-minute email digest)
-- [x] Delivery status stored per person: pending / sent / failed / opened (in-app and email; `skipped` when unsubscribed or outdated). Email is never marked `opened`: that would need a tracking pixel, which we do not want
+- [x] Delivery status stored per person: pending / sent / failed / opened (in-app and email; `skipped` when unsubscribed or outdated). Email is never marked `opened`: that would need a tracking pixel, which we do not want. In-app `opened` is set by `Notification.MarkRead`; the mark-read endpoint comes with the bell (CT-081, criterion added)
 - [x] Retries and dead-lettering per CT-006
 - [x] Urgent posts (CT-033): high priority, emailed at once, and their email cannot be stopped (TS-11.4). ~~High-priority toasts~~ moved to CT-014; ~~sent even when muted or in quiet hours~~ belongs to CT-082 (mute and quiet hours are built there; its last criterion already requires it)
 
@@ -74,6 +74,7 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - Web hub client: WebSockets with `SkipNegotiation`, so no sticky sessions are needed for the api. The desktop client must do the same (noted in CT-014).
 - Tests: `BackplaneTests` (two Api replicas, one database, a real Valkey container: a notification saved on one replica reaches a user on the other, a feed event too, a Worker notification arrives exactly once), `RealtimeBackplaneTests`.
 - By hand: `docker compose up -d --scale api=2`, then two browsers.
+- By hand: the 15-minute schedule of `notification-email-digest` shows in the jobs dashboard (`/ops/jobs` → Recurring jobs); there is no Worker test project for `RecurringJobsRegistration`.
 
 ### Review fixes (2026-11-30, code-reviewer)
 
