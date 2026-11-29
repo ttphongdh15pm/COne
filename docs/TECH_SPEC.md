@@ -77,7 +77,7 @@ flowchart LR
 
 **Realtime feed (CT-030):** hub `/hubs/feed` trên Api (`FeedHub`). Client gọi `JoinCommunity(communityId)` (kiểm `ReadPosts` như REST) rồi nhận `PostEvent` (`Published`/`Updated`/`Deleted`, chỉ có id, không có nội dung; client tải lại bài qua Api). Bài nháp không phát sự kiện.
 Web chạy Blazor Server nên **server web** mở kết nối SignalR tới Api bằng access token của người dùng (mỗi phiên một kết nối, tự nối lại và vào lại nhóm), rồi cập nhật giao diện qua circuit sẵn có; trình duyệt không gọi Api trực tiếp. Desktop sẽ nối thẳng tới hub.
-Job nền (Worker) chưa phát sự kiện realtime: khi có đăng bài hẹn giờ (CT-031) cần cho Worker báo qua Api hoặc dùng backplane.
+Job nền (Worker) báo thay đổi qua PostgreSQL `NOTIFY cone_feed` (CT-031); Api `LISTEN` kênh này và chuyển sự kiện vào hub, nên không cần thêm dịch vụ. Thông báo kiểu này là "cố gắng hết sức": mất một sự kiện chỉ khiến người đọc phải tải lại.
 | `search` | `getmeili/meilisearch` | 7700 | `search_data` | Đổi sang OpenSearch nếu quy mô lớn |
 | `auth` | `quay.io/keycloak/keycloak` | 8080 | dùng `db` (schema riêng) | |
 | `antivirus` | `clamav/clamav` | 3310 | `clamav_db` | Tự cập nhật chữ ký virus |
