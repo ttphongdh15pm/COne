@@ -4,6 +4,7 @@ using COne.Web.Api;
 using COne.Web.Components.Pages;
 using COne.Web.Localization;
 using COne.Web.Tests.Communities;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 
@@ -32,7 +33,8 @@ public sealed class EmailSubscriptionPageTests : IDisposable
 
     private IRenderedComponent<EmailSubscription> RenderPage(string type)
     {
-        var page = _context.Render<EmailSubscription>(p => p.Add(x => x.Type, type));
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo($"notifications/email?type={Uri.EscapeDataString(type)}");
+        var page = _context.Render<EmailSubscription>();
         page.WaitForAssertion(() => page.FindAll("#email-question, #email-stopped, #email-not-allowed").Count.ShouldBe(1));
         return page;
     }
