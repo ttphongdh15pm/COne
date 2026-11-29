@@ -35,6 +35,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPostReadRepository, PostReadRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<IRichText, HtmlRichText>();
+        services.AddSingleton(LinkPreviewOptions.From(configuration));
+        services.AddSingleton<ILinkPreviewer, LinkPreviewer>();
 
         // S3-compatible file storage (CT-005); unset in some tests and tools.
         if (StorageOptions.From(configuration) is { } storage)

@@ -1,0 +1,49 @@
+@* Titles of the pages a comment links to (CT-042, FR-53). Links whose page could not be read show nothing extra. *@
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@if (_previews.Count > 0)
+{
+    <RadzenStack Gap="0.25rem" class="link-previews rz-mt-1">
+        @foreach (var preview in _previews)
+        {
+            <a class="link-preview" href="@preview.Url" target="_blank" rel="noopener noreferrer nofollow">
+                <RadzenIcon Icon="link" aria-hidden="true" />
+                <span class="link-preview-title">@preview.Title</span>
+                <span class="link-preview-host">@preview.Host</span>
+            </a>
+        }
+    </RadzenStack>
+}
+
+@code {
+    /// <summary>Previews shown per comment.</summary>
+    public const int MaxPreviews = 3;
+
+    private IReadOnlyList<LinkPreviewResponse> _previews = [];
+    private string? _loadedFor;
+
+    /// <summary>HTML cleaned by the Api.</summary>
+    [Parameter]
+    public string? Html { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Html)
+        {
+            return;
+        }
+
+        _loadedFor = Html;
+        var urls = LinkFinder.Find(Html, MaxPreviews);
+        if (urls.Count == 0)
+        {
+            _previews = [];
+            return;
+        }
+
+        var found = await SessionGuard.RunAsync(Navigation, () => Api.GetLinkPreviewsAsync(urls, CancellationToken.None)) ?? [];
+        _previews = [.. found.Where(p => !string.IsNullOrWhiteSpace(p.Title))];
+    }
+}

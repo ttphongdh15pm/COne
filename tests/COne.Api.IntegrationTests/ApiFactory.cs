@@ -1,3 +1,4 @@
+using COne.Application.Content;
 using COne.Application.Files;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -50,6 +51,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _storage.DisposeAsync();
     }
 
+    /// <summary>Link previews never reach the internet in tests; titles are set per URL.</summary>
+    public FakeLinkPreviewer LinkPreviews { get; } = new();
+
     public async Task<StoredObject?> FindStoredAsync(string key)
     {
         using var scope = Services.CreateScope();
@@ -91,6 +95,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<ILinkPreviewer>(LinkPreviews);
+
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 // A static configuration means no call to Keycloak's metadata endpoint.
@@ -114,4 +120,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             });
         });
     }
+}
+
+public sealed class FakeLinkPreviewer : ILinkPreviewer
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<string, string> Titles { get; } = new();
+
+    public Task<string?> GetTitleAsync(Uri url, CancellationToken cancellationToken) =>
+        Task.FromResult(Titles.TryGetValue(url.AbsoluteUri, out var title) ? title : null);
 }

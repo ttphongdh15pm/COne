@@ -176,6 +176,17 @@ internal sealed class FakeConeApiClient : IConeApiClient
 
     public List<(string Html, string Profile)> CleanRequests { get; } = [];
 
+    public Dictionary<string, string?> LinkTitles { get; } = [];
+
+    public List<IReadOnlyList<string>> PreviewRequests { get; } = [];
+
+    public Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken)
+    {
+        PreviewRequests.Add(urls);
+        return Task.FromResult<IReadOnlyList<LinkPreviewResponse>>(
+            [.. urls.Select(u => new LinkPreviewResponse(u, new Uri(u).Host, LinkTitles.GetValueOrDefault(u)))]);
+    }
+
     public Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken)
     {
         CleanRequests.Add((html, profile));

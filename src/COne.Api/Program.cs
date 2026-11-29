@@ -11,6 +11,7 @@ using COne.Infrastructure;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Realtime;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +32,15 @@ builder.Services.AddSingleton<IPostFeedSignalHandler, HubFeedSignalHandler>();
 builder.Services.AddHostedService<PostgresFeedListener>();
 builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));
 builder.Services.AddProblemDetails();
+
+// Per user, not per address: every browser request reaches the Api through the web server (BFF).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(ContentEndpoints.LinkPreviewRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst("sub")?.Value ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 builder.Services.AddOpenApi();
 builder.Services
     .AddHealthChecks()
@@ -41,6 +51,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {

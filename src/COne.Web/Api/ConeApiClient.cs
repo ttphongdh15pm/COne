@@ -81,6 +81,9 @@ public interface IConeApiClient
     /// <summary>Cleans pasted HTML with the server's whitelist; null when the Api refuses it.</summary>
     Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken);
 
+    /// <summary>Titles of linked pages (CT-042). Empty when previews are unavailable (for example, rate limited).</summary>
+    Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken);
+
     /// <summary>Published posts, pinned first, newest first; <paramref name="channelId"/> null = whole community.</summary>
     /// <param name="communityId">The community.</param>
     /// <param name="channelId">One channel, or null for the whole community.</param>
@@ -297,6 +300,10 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken) =>
         SendAsync<CommunityResponse>(HttpMethod.Delete, $"api/communities/{communityId}/cover", null, cancellationToken);
+
+    public async Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken) =>
+        (await SendAsync<List<LinkPreviewResponse>>(HttpMethod.Post, "api/content/link-previews", new LinkPreviewRequest(urls), cancellationToken)
+            .ConfigureAwait(false)).Value ?? [];
 
     public async Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken) =>
         (await SendAsync<CleanHtmlResponse>(HttpMethod.Post, "api/content/clean", new CleanHtmlRequest(html, profile), cancellationToken)

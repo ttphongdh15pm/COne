@@ -144,4 +144,30 @@ public sealed class HtmlRichTextTests
         Full($"<p>Hi {emoji}</p>").ShouldBe($"<p>Hi {emoji}</p>");
         _richText.Sanitize($"<p>{emoji}</p>", RichTextProfile.Comment).ShouldBe($"<p>{emoji}</p>");
     }
+
+    private string Comment(string html) => _richText.Sanitize(html, RichTextProfile.Comment);
+
+    [Theory]
+    [InlineData("<p>See https://intranet.test/a?b=1 now</p>", "<p>See <a href=\"https://intranet.test/a?b=1\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">https://intranet.test/a?b=1</a> now</p>")]
+    [InlineData("<p>Go to www.example.com.</p>", "<p>Go to <a href=\"https://www.example.com\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">www.example.com</a>.</p>")]
+    [InlineData("<p>(https://x.test/wiki/A_(b))</p>", "<p>(<a href=\"https://x.test/wiki/A_(b)\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">https://x.test/wiki/A_(b)</a>)</p>")]
+    public void Comment_turns_typed_addresses_into_links(string html, string expected)
+    {
+        Comment(html).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Comment_leaves_code_existing_links_and_other_schemes_alone()
+    {
+        Comment("<p><code>https://a.test</code></p>").ShouldBe("<p><code>https://a.test</code></p>");
+        Comment("<p><a href=\"https://a.test\">https://a.test</a></p>").Split("<a ").Length.ShouldBe(2);
+        Comment("<p>javascript:alert(1) ftp://files.test</p>").ShouldNotContain("<a");
+        Comment("<p>a https://one.test b https://two.test</p>").Split("<a ").Length.ShouldBe(3);
+    }
+
+    [Fact]
+    public void Announcements_keep_addresses_as_typed()
+    {
+        Full("<p>https://a.test</p>").ShouldBe("<p>https://a.test</p>");
+    }
 }
