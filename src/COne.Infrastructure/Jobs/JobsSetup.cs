@@ -15,6 +15,9 @@ public static class JobsSetup
 {
     public const string SchemaName = "hangfire";
 
+    // Hangfire's filters are process-wide; several hosts (e.g. parallel test servers) may configure them at once.
+    private static readonly Lock FiltersLock = new();
+
     /// <summary>Scheduled jobs are checked this often, well inside the one-minute target.</summary>
     public static readonly TimeSpan SchedulePollingInterval = TimeSpan.FromSeconds(15);
 
@@ -57,18 +60,30 @@ public static class JobsSetup
                     QueuePollInterval = TimeSpan.FromSeconds(2),
                 });
 
-        UseRetryPolicy();
-        foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is JobFailureAlertFilter).ToList())
+        lock (FiltersLock)
         {
-            GlobalJobFilters.Filters.Remove(filter.Instance);
+            ReplaceRetryFilter();
+            foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is JobFailureAlertFilter).ToList())
+            {
+                GlobalJobFilters.Filters.Remove(filter.Instance);
+            }
+
+            config.UseFilter(new JobFailureAlertFilter(loggerFactory.CreateLogger<JobFailureAlertFilter>()));
         }
 
-        config.UseFilter(new JobFailureAlertFilter(loggerFactory.CreateLogger<JobFailureAlertFilter>()));
         return config;
     }
 
     /// <summary>Replaces Hangfire's default (10 attempts) with TS-10's policy for every job.</summary>
     public static void UseRetryPolicy()
+    {
+        lock (FiltersLock)
+        {
+            ReplaceRetryFilter();
+        }
+    }
+
+    private static void ReplaceRetryFilter()
     {
         foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is AutomaticRetryAttribute).ToList())
         {
