@@ -79,6 +79,7 @@ Ticket `Non-tech` do con người thực hiện; Claude chỉ hỗ trợ soạn 
 | [CT-032](CT-032-xac-nhan-da-doc-va-thong-ke.md) | Xác nhận đã đọc và thống kê người xem | EP-03 | Story | P0 | 5 | 4 |
 | [CT-033](CT-033-danh-dau-thong-bao-quan-trong-khan.md) | Đánh dấu thông báo Quan trọng / Khẩn | EP-03 | Story | P0 | 8 | 4 |
 | [CT-034](CT-034-loc-thong-bao-quan-trong.md) | Lọc thông báo quan trọng | EP-03 | Story | P1 | 3 | 7 |
+| [CT-035](CT-035-feed-tong.md) | Feed tổng trên trang chủ | EP-03 | Story | P1 | 3 | 7 |
 | [CT-040](CT-040-component-rich-text-editor-dung-chung.md) | Component rich text editor dùng chung | EP-04 | Tech | P0 | 8 | 3 |
 | [CT-041](CT-041-emoji-picker-va-go-nhanh.md) | Emoji picker và gõ nhanh | EP-04 | Story | P0 | 5 | 3 |
 | [CT-042](CT-042-dinh-dang-co-ban-trong-binh-luan.md) | Định dạng cơ bản trong bình luận | EP-04 | Story | P1 | 3 | 7 |
