@@ -66,6 +66,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string DatabaseConnectionString => _database.GetConnectionString();
 
+    /// <summary>Set by <see cref="BackplaneFixture"/>: the Valkey server the SignalR backplane uses (CT-080).</summary>
+    public Func<string>? Backplane { get; init; }
+
+    /// <summary>A second Api on the same database, storage and backplane, like a second replica in production.</summary>
+    public WebApplicationFactory<Program> CreateReplica() => new ReplicaFactory(this);
+
+    private sealed class ReplicaFactory(ApiFactory primary) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => primary.ConfigureShared(builder);
+    }
+
     public async Task<StoredObject?> FindStoredAsync(string key)
     {
         using var scope = Services.CreateScope();
@@ -95,8 +106,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             .CountAsync(n => n.UserId == userId && n.Type == type);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => ConfigureShared(builder);
+
+    private void ConfigureShared(IWebHostBuilder builder)
     {
+        if (Backplane is not null)
+        {
+            builder.UseSetting("Realtime:Redis", Backplane());
+        }
+
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         builder.UseSetting("Database:PasswordFile", string.Empty);
         builder.UseSetting("Storage:ServiceUrl", _storage.Url.ToString());

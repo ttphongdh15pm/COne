@@ -72,7 +72,7 @@ flowchart LR
 | `worker` | built from `src/COne.Worker/Dockerfile` | – | – | Hangfire server: scheduled jobs, sending notifications |
 | `db` | `postgres:17` | 5432 | `pg_data` | Application data + Hangfire job store |
 | `objectstore` | `chrislusf/seaweedfs` | 8333 (S3) | `seaweed_data` | S3-compatible API. Not MinIO: the community edition stopped publishing images in 10/2025 and its repository was archived in 2/2026 |
-| `redis` (when running > 1 `api` instance) | `redis:7` | 6379 | – | SignalR backplane; not needed on a single machine |
+| `cache` | `valkey/valkey:8.1-alpine` | 6379 | – | SignalR backplane so several `api` replicas reach every client (ADR-0007); no persistence |
 | `search` | `getmeili/meilisearch` | 7700 | `search_data` | Switch to OpenSearch at large scale |
 | `auth` | `quay.io/keycloak/keycloak` | 8080 | uses `db` (separate schema) | |
 | `antivirus` | `clamav/clamav` | 3310 | `clamav_db` | Updates virus signatures itself |
@@ -407,7 +407,7 @@ sequenceDiagram
 ### TS-11.1 In the app
 
 - **SignalR** hub in `api`; the desktop app keeps the connection and reconnects by itself
-- Several `api` replicas: use the Redis backplane
+- Several `api` replicas: the Valkey (Redis-compatible) backplane, and one elected replica forwards Worker signals (ADR-0007)
 - On a new notification the app shows an **operating system toast** (Windows App Notifications; macOS/Linux through the matching library) and increases the badge; the app can keep running in the system tray
 - The unread badge is computed from `notifications`
 
@@ -442,6 +442,7 @@ The MVP only has the desktop app, so this decision is **not needed yet**. When b
 - Email (part 2): when `Email:Host` is set, the interceptor adds a pending **email** delivery to the notifications of those types, and queues `NotificationEmailJob.SendNowAsync` for high-priority ones. The recurring job `notification-email-digest` (every 15 minutes) queues one `SendDigestAsync` per person (at most 50 notifications per email) and requeues urgent email still pending after 2 minutes. MailKit sends over SMTP to the internal relay (ADR-0001); the text is in the recipient's `Locale`, links go to `Email:SiteUrl`.
 - Failures: the job marks the deliveries `Failed` and throws, so Hangfire retries after 1, 5 and 15 minutes (TS-10); after 4 attempts the delivery stays failed and the Hangfire failed job is the dead letter.
 - Unsubscribe: each type except `post.urgent` (TS-11.4) has a link to the web page `/notifications/email?type=…`, which asks before stopping (mail scanners open links). Stopped types are rows in `notification_opt_outs`; their email deliveries become `Skipped`. Api: `GET /api/me/email-subscriptions`, `PUT`/`DELETE /api/me/email-subscriptions/{type}`.
+- Scaling (part 3): with `Realtime:Redis` set, hub messages go through the `cache` service (Valkey); only the replica holding the PostgreSQL advisory lock forwards Worker signals, so nobody gets an event twice. Hub clients use WebSockets without negotiation. See ADR-0007.
 
 ---
 

@@ -89,12 +89,17 @@ services:
       Operations__ClientSecret: ${CONE_WEB_CLIENT_SECRET:?set CONE_WEB_CLIENT_SECRET in deploy/.env}
       # Internal host names whose pages may be previewed under comments, e.g. "*.tma.com.vn,wiki" (CT-042).
       LinkPreview__InternalHostList: ${LINK_PREVIEW_INTERNAL_HOSTS:-}
-    secrets: [db_password, seaweedfs_s3_config]
+      # SignalR backplane (CT-080): lets `docker compose up -d --scale api=2` reach every client from every replica.
+      Realtime__Redis: cache:6379
+      Realtime__RedisPasswordFile: /run/secrets/cache_password
+    secrets: [db_password, seaweedfs_s3_config, cache_password]
     depends_on:
       db:
         condition: service_healthy
       objectstore:
         condition: service_started
+      cache:
+        condition: service_healthy
     # TODO(CT-009): add a healthcheck (the aspnet image has no curl/wget).
     networks: [edge, backend]
 
@@ -146,6 +151,18 @@ services:
       retries: 10
     # `edge` lets Caddy forward pre-signed upload and download requests (/cone-uploads/*, /cone-previews/*).
     networks: [backend, edge]
+
+  cache:
+    # Valkey: the open-source (BSD) Redis-compatible server, only used as the SignalR backplane (CT-080).
+    # Messages are not kept, so there is no volume and no persistence.
+    image: docker.io/valkey/valkey:8.1-alpine
+    command: ["sh", "-c", "exec valkey-server --save '' --appendonly no --requirepass \"$$(cat /run/secrets/cache_password)\""]
+    secrets: [cache_password]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$(cat /run/secrets/cache_password)\" ping | grep -q PONG"]
+      interval: 10s
+      retries: 10
+    networks: [backend]
 
   search:
     image: docker.io/getmeili/meilisearch:v1.15
@@ -228,3 +245,5 @@ secrets:
     file: ./secrets/db_password
   seaweedfs_s3_config:
     file: ./secrets/seaweedfs_s3.json
+  cache_password:
+    file: ./secrets/cache_password

@@ -20,6 +20,12 @@ if (-not (Test-Path $dbPassword)) {
     Write-Host 'created deploy/secrets/db_password'
 }
 
+$cachePassword = Join-Path $secrets 'cache_password'
+if (-not (Test-Path $cachePassword)) {
+    Write-Utf8NoBom $cachePassword (New-RandomString 32)
+    Write-Host 'created deploy/secrets/cache_password'
+}
+
 $s3 = Join-Path $secrets 'seaweedfs_s3.json'
 if (-not (Test-Path $s3)) {
     $json = @{

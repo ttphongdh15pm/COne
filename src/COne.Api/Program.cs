@@ -14,6 +14,7 @@ using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Realtime;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +28,12 @@ builder.Services.AddConeJobs(builder.Configuration, prepareSchema: false);
 builder.Services.AddJobsDashboard(builder.Configuration);
 builder.Services.AddSingleton<CoverImages>();
 builder.Services.AddSingleton<PostFiles>();
-builder.Services.AddSignalR();
+// CT-080: with several api replicas, hub messages go through the Valkey backplane (Realtime:Redis).
+var signalR = builder.Services.AddSignalR();
+if (RealtimeBackplane.ConnectionString(builder.Configuration) is { } backplane)
+{
+    signalR.AddStackExchangeRedis(backplane, options => options.Configuration.ChannelPrefix = RedisChannel.Literal("cone"));
+}
 builder.Services.AddSingleton<IPostNotifier, HubPostNotifier>();
 builder.Services.AddSingleton<IPostFeedSignalHandler, HubFeedSignalHandler>();
 builder.Services.AddSingleton<INotificationPush, HubNotificationPush>();

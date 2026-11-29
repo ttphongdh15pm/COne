@@ -32,6 +32,7 @@ As a user, I want to open the app, sign in once and move between the main screen
 
 - 2026-11-28: Moved to priority 2 (sprint 9): web first, desktop later (ADR-0005, NFR-05).
 - 2026-11-29: The toast and tray criterion moved here from CT-080 (the user's decision); CT-080 delivers the hub event.
+- 2026-11-30: The hub client must connect with WebSockets and `SkipNegotiation = true`, like the web (ADR-0007), so it works with several api replicas.
 
 ## Open questions
 

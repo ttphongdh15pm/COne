@@ -21,7 +21,7 @@ A central service that receives events (new posts, reminders, mentions...) and d
 ## Acceptance criteria
 
 - [x] Notification templates per event type, multilingual
-- [ ] Realtime notifications over SignalR; several `api` replicas use the Redis backplane
+- [x] Realtime notifications over SignalR; several `api` replicas use the Redis backplane (Valkey, ADR-0007)
 - [ ] ~~The desktop app shows operating system toasts and runs in the system tray~~ moved to CT-014 (the user's decision, 2026-11-29)
 - [x] Email through the internal SMTP (Mailpit in Dev), with unsubscribe links per type
 - [x] Many small notifications are batched to avoid noise (15-minute email digest)
@@ -65,6 +65,15 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - Unsubscribe: `notification_opt_outs` (migration `AddNotificationOptOuts`), `EmailSubscriptionService`, `GET /api/me/email-subscriptions`, `PUT`/`DELETE /api/me/email-subscriptions/{type}`, web page `/notifications/email?type=…` that asks before stopping.
 - Tests: domain (skipped, exhausted, opt-out), `NotificationEmailJobTests` (digest, urgent apart, unsubscribed skipped, urgent sent anyway, deactivated skipped, failure throws, attempt limit, no double send, queueing, policy), `NotificationTextsTests` (type names), `SmtpEmailSenderTests` (real Mailpit container: delivery, both bodies, List-Unsubscribe header, unreachable server), `NotificationPipelineTests` (urgent emailed at once in Vietnamese with the post link, normal post not emailed, invitation in the digest with its unsubscribe link, unsubscribe endpoints, urgent cannot be stopped, sign-in required), `EmailSubscriptionPageTests` (bUnit).
 - By hand with `compose up`: an urgent post arrives in Mailpit within a minute; a mention arrives in the next digest; the unsubscribe link opens the page and stops that type.
+
+### Part 3 done (2026-11-30)
+
+- `cache` service: Valkey 8.1 (BSD fork of Redis; the spec's `redis:7` is no longer BSD after 7.2), password from `deploy/secrets/cache_password` (both init-secrets scripts), no persistence. ADR-0007; TS-3 and TS-11 updated; runbook section 5.
+- Api: `Microsoft.AspNetCore.SignalR.StackExchangeRedis` 10.0.15 (the backplane Microsoft ships for SignalR) when `Realtime:Redis` is set (`RealtimeBackplane`), channel prefix `cone`, `abortConnect=false`.
+- `PostgresFeedListener`: with the backplane on, only the replica holding the advisory lock forwards Worker signals, so clients get each event once.
+- Web hub client: WebSockets with `SkipNegotiation`, so no sticky sessions are needed for the api. The desktop client must do the same (noted in CT-014).
+- Tests: `BackplaneTests` (two Api replicas, one database, a real Valkey container: a notification saved on one replica reaches a user on the other, a feed event too, a Worker notification arrives exactly once), `RealtimeBackplaneTests`.
+- By hand: `docker compose up -d --scale api=2`, then two browsers.
 
 ## Open questions
 

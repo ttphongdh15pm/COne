@@ -52,3 +52,11 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 - Urgent email goes out at once. Everything else is sent as one digest per person every 15 minutes (recurring job `notification-email-digest`).
 - A refused send is retried after 1, 5 and 15 minutes. After that the job is Failed in the dashboard (`/ops/jobs`), logged with EventId 6001, and the delivery stays `Failed` in `notification_deliveries` (column `last_error` holds the error type, never the content).
 - Each email links to `https://<site>/notifications/email?type=<type>` to stop that type; the page asks before stopping. Urgent posts cannot be stopped (TS-11.4).
+
+## 5. Several api replicas (CT-080)
+
+- `docker compose up -d --scale api=2` (or `podman compose ...`). The `cache` service (Valkey) carries realtime messages between replicas; nothing else is needed (ADR-0007).
+- **Existing installations:** run `scripts/init-secrets.sh` (or `.ps1`) once more; it creates the new `deploy/secrets/cache_password` and keeps the other secrets.
+- One replica forwards Worker events (scheduled posts, post notifications). It logs "Listening for Worker feed signals"; the others wait. If it stops, another takes over within about 5 seconds.
+- If `cache` is down, each replica still serves its own users; users on other replicas miss live updates until it is back (they see them on reload).
+- `web` replicas still need sticky sessions in the proxy (Blazor Server circuits); the `api` does not.

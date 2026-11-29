@@ -85,7 +85,17 @@ public sealed partial class PostgresFeedListener(
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
+    /// <summary>The advisory lock that makes one Api replica the forwarder of Worker signals ("COne" + 1).</summary>
+    public const long LeaderLockKey = 0x434F_6E65_0001;
+
     private sealed record Signal(PostFeedSignal? Feed, Guid[]? NotificationIds);
+
+    private static async Task<bool> TryLeadAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT pg_try_advisory_lock(@key)", connection);
+        command.Parameters.AddWithValue("key", LeaderLockKey);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -99,6 +109,17 @@ public sealed partial class PostgresFeedListener(
             {
                 await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync(stoppingToken);
+
+                // With the Redis backplane every replica reaches every client, so only one replica may forward Worker
+                // signals, or clients would get each event once per replica (CT-080). The leader holds a session
+                // advisory lock on this connection; when it stops or loses the connection, another replica takes over.
+                if (RealtimeBackplane.IsEnabled(configuration) && !await TryLeadAsync(connection, stoppingToken))
+                {
+                    await connection.CloseAsync();
+                    await Task.Delay(RetryDelay, timeProvider, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    continue;
+                }
+
                 connection.Notification += (_, args) =>
                 {
                     if (TryRead(args.Channel, args.Payload) is { } signal)

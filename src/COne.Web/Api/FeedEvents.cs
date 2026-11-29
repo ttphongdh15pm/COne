@@ -1,6 +1,7 @@
 using COne.Contracts.Posts;
 using COne.Web.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace COne.Web.Api;
@@ -72,10 +73,17 @@ public sealed partial class FeedEvents(
 
         var baseUrl = (configuration["Api:BaseUrl"] ?? "http://localhost:5080").TrimEnd('/');
         var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(baseUrl + FeedHubContract.Path), options => options.AccessTokenProvider = async () =>
+            .WithUrl(new Uri(baseUrl + FeedHubContract.Path), options =>
             {
-                var state = await authenticationState.GetAuthenticationStateAsync().ConfigureAwait(false);
-                return await tokens.GetAccessTokenAsync(state.User, CancellationToken.None).ConfigureAwait(false);
+                // One WebSocket and no negotiate request: with several api replicas behind one name (CT-080), both
+                // requests of a negotiated connection could land on different replicas.
+                options.SkipNegotiation = true;
+                options.Transports = HttpTransportType.WebSockets;
+                options.AccessTokenProvider = async () =>
+                {
+                    var state = await authenticationState.GetAuthenticationStateAsync().ConfigureAwait(false);
+                    return await tokens.GetAccessTokenAsync(state.User, CancellationToken.None).ConfigureAwait(false);
+                };
             })
             .WithAutomaticReconnect()
             .Build();

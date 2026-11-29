@@ -11,6 +11,11 @@ if [[ ! -f secrets/db_password ]]; then
   echo "created deploy/secrets/db_password"
 fi
 
+if [[ ! -f secrets/cache_password ]]; then
+  rand 32 > secrets/cache_password
+  echo "created deploy/secrets/cache_password"
+fi
+
 if [[ ! -f secrets/seaweedfs_s3.json ]]; then
   cat > secrets/seaweedfs_s3.json <<JSON
 {
