@@ -1,0 +1,35 @@
+---
+id: CT-050
+title: "Upload, preview and download documents"
+epic: EP-05
+type: Story
+priority: P0
+points: 8
+status: todo
+depends_on: [CT-005, CT-104]
+urs: [FR-30]
+spec: [TS-9]
+sprint: 4
+---
+
+# CT-050 · Upload, preview and download documents
+
+## Acceptance criteria
+
+- [ ] Drag and drop several files from Explorer/Finder, showing progress per file, cancellable midway
+- [ ] Preview PDF, images, Word/Excel/PowerPoint right in the app
+- [ ] Download the original file
+- [ ] A file whose virus scan is not finished is "Being checked" and cannot be downloaded yet
+- [ ] Dangerous extensions (`.exe`, `.bat`, `.js`...) are blocked from a configurable list
+
+## Technical notes
+
+Office files are converted to PDF for preview by the Gotenberg container (LibreOffice); see TS-9.
+
+## Implementation notes
+
+_Claude writes the plan, decisions, changed files and PR link here._
+
+## Open questions
+
+_None._

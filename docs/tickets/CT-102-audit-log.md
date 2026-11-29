@@ -14,17 +14,17 @@ sprint: 2
 
 # CT-102 · Audit log
 
-## Tiêu chí nghiệm thu
+## Acceptance criteria
 
-- [ ] Ghi: người thực hiện, thao tác, đối tượng, thời điểm, IP, giá trị trước/sau
-- [ ] Log chỉ ghi thêm, không sửa/xóa được (append-only)
-- [ ] Admin tra cứu theo người, đối tượng, khoảng thời gian; xuất CSV
-- [ ] Thời hạn lưu cấu hình được (đề xuất 1 năm, chờ duyệt)
+- [ ] Records: who, action, object, time, IP, values before/after
+- [ ] The log is append-only and cannot be edited or deleted
+- [ ] Admins search by person, object, time range; CSV export
+- [ ] Configurable retention (proposed 1 year, awaiting approval)
 
-## Ghi chú thực hiện
+## Implementation notes
 
-_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+_Claude writes the plan, decisions, changed files and PR link here._
 
-## Câu hỏi mở
+## Open questions
 
-_Không có._
+_None._

@@ -1,21 +1,21 @@
-# Backlog Giai đoạn 2
+# Phase 2 backlog
 
-| Mã | Tiêu đề | Loại | URS | Ước lượng sơ bộ |
+| Code | Title | Type | URS | Rough estimate |
 | --- | --- | --- | --- | --- |
-| CT-200 | Xác thực đa yếu tố (MFA) qua OTP của Keycloak | Story | FR-02 | 3 |
-| CT-201 | Đồng bộ thành viên từ nhóm AD/phòng ban | Tech | FR-13 | 8 |
-| CT-202 | Đăng thông báo cho nhiều community cùng lúc | Story | FR-22 | 5 |
-| CT-203 | Quy trình duyệt bài trước khi đăng | Story | FR-24 | 8 |
-| CT-204 | Lịch sử phiên bản, check-in/check-out tài liệu | Story | FR-32 | 8 |
-| ~~CT-205~~ | ~~Kết nối SharePoint/OneDrive/Google Drive~~ – ngoài phạm vi (cloud), xem TS-19 | – | FR-34 | – |
-| CT-206 | Giới hạn chỗ, danh sách chờ, điểm danh QR | Story | FR-45 | 8 |
-| CT-207 | Đồng bộ lịch qua CalDAV nội bộ (thay cho Google/Outlook cloud) | Tech | FR-47 | 8 |
-| CT-208 | Khảo sát/poll | Story | FR-51 | 5 |
-| CT-209 | Custom emoji, GIF/sticker | Story | FR-54 | 5 |
-| ~~CT-210~~ | ~~Kênh thông báo SMS, Zalo, Teams~~ – ngoài phạm vi trừ khi có SMS gateway nội bộ, xem TS-19 | – | FR-61 | – |
-| CT-211 | Full-text search trong nội dung file | Tech | FR-71 | 8 |
-| CT-212 | Chính sách lưu trữ và xóa dữ liệu tự động | Story | FR-82 | 5 |
-| CT-213 | Dashboard thống kê tương tác, tỷ lệ RSVP | Story | FR-83 | 8 |
-| CT-214 | Public REST API và webhook | Tech | NFR-06 | 8 |
+| CT-200 | Multi-factor authentication (MFA) with Keycloak OTP | Story | FR-02 | 3 |
+| CT-201 | Sync members from AD groups/departments | Tech | FR-13 | 8 |
+| CT-202 | Post an announcement to several communities at once | Story | FR-22 | 5 |
+| CT-203 | Approval workflow before publishing | Story | FR-24 | 8 |
+| CT-204 | Document version history, check-in/check-out | Story | FR-32 | 8 |
+| ~~CT-205~~ | ~~Connect SharePoint/OneDrive/Google Drive~~ – out of scope (cloud), see TS-19 | – | FR-34 | – |
+| CT-206 | Seat limits, waiting list, QR check-in | Story | FR-45 | 8 |
+| CT-207 | Calendar sync through internal CalDAV (instead of Google/Outlook cloud) | Tech | FR-47 | 8 |
+| CT-208 | Surveys/polls | Story | FR-51 | 5 |
+| CT-209 | Custom emoji, GIFs/stickers | Story | FR-54 | 5 |
+| ~~CT-210~~ | ~~SMS, Zalo, Teams notification channels~~ – out of scope unless there is an internal SMS gateway, see TS-19 | – | FR-61 | – |
+| CT-211 | Full-text search inside file contents | Tech | FR-71 | 8 |
+| CT-212 | Automatic data retention and deletion policy | Story | FR-82 | 5 |
+| CT-213 | Engagement statistics dashboard, RSVP rates | Story | FR-83 | 8 |
+| CT-214 | Public REST API and webhooks | Tech | NFR-06 | 8 |
 
-Khi chuyển một mục vào kế hoạch: tạo file `CT-xxx-<slug>.md` theo mẫu `_template.md`, xóa dòng tương ứng ở đây.
+When an item moves into the plan: create a `CT-xxx-<slug>.md` file from `_template.md` and delete its row here.
