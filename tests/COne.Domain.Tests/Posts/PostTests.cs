@@ -122,4 +122,65 @@ public sealed class PostTests
         post.CoverImageKey.ShouldBe("post-covers/b.png");
         post.EditedAt.ShouldBe(Now.AddMinutes(1));
     }
+
+    [Fact]
+    public void Scheduling_needs_a_future_time_and_can_be_cancelled()
+    {
+        var post = Draft("Later", Importance.Normal);
+
+        Should.Throw<ArgumentException>(() => post.Schedule(Now, Now));
+        post.Schedule(Now.AddHours(2), Now);
+
+        post.Status.ShouldBe(PostStatus.Scheduled);
+        post.PublishAt.ShouldBe(Now.AddHours(2));
+        post.IsDueAt(Now.AddHours(1)).ShouldBeFalse();
+        post.IsDueAt(Now.AddHours(2)).ShouldBeTrue();
+
+        post.Unschedule(Now.AddMinutes(1));
+        post.Status.ShouldBe(PostStatus.Draft);
+        post.PublishAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_due_post_is_published_at_its_planned_time()
+    {
+        var post = Draft("Later", Importance.Normal);
+        post.Schedule(Now.AddHours(2), Now);
+
+        Should.Throw<InvalidOperationException>(() => post.PublishScheduled(Now.AddHours(1)));
+        post.PublishScheduled(Now.AddHours(2).AddSeconds(20));
+
+        post.IsPublished.ShouldBeTrue();
+        post.PublishAt.ShouldBe(Now.AddHours(2));
+        post.EditedAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Expiry_must_come_after_publishing()
+    {
+        var post = Draft("Later", Importance.Normal);
+        post.Schedule(Now.AddDays(1), Now);
+
+        Should.Throw<ArgumentException>(() => post.SetExpiry(Now.AddHours(1), Now));
+        post.SetExpiry(Now.AddDays(2), Now);
+        Should.Throw<ArgumentException>(() => post.Schedule(Now.AddDays(3), Now));
+
+        post.IsExpiredAt(Now.AddDays(2)).ShouldBeTrue();
+        post.IsExpiredAt(Now.AddDays(1)).ShouldBeFalse();
+        post.SetExpiry(null, Now);
+        post.ExpiresAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Only_published_posts_are_pinned()
+    {
+        var post = Draft("Pin me", Importance.Normal);
+
+        Should.Throw<InvalidOperationException>(() => post.Pin(Now));
+        post.Publish(Now);
+        post.Pin(Now);
+        post.IsPinned.ShouldBeTrue();
+        post.Unpin(Now);
+        post.IsPinned.ShouldBeFalse();
+    }
 }

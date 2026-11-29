@@ -5,6 +5,7 @@ using COne.Contracts.Posts;
 using COne.Domain.Communities;
 using COne.Domain.Posts;
 using Microsoft.AspNetCore.Authorization;
+using COne.Infrastructure.Realtime;
 using Microsoft.AspNetCore.SignalR;
 
 namespace COne.Api.Realtime;
@@ -51,5 +52,16 @@ public sealed class HubPostNotifier(IHubContext<FeedHub> hub) : IPostNotifier
         ArgumentNullException.ThrowIfNull(post);
         return hub.Clients.Group(FeedHub.Group(post.CommunityId))
             .SendAsync(FeedHubContract.PostEvent, new FeedEvent(kind, post.CommunityId, post.ChannelId, post.Id), cancellationToken);
+    }
+}
+
+/// <summary>Forwards feed changes made by the Worker (scheduled publishing) to connected clients.</summary>
+public sealed class HubFeedSignalHandler(IHubContext<FeedHub> hub) : IPostFeedSignalHandler
+{
+    public Task HandleAsync(PostFeedSignal signal, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(signal);
+        return hub.Clients.Group(FeedHub.Group(signal.CommunityId))
+            .SendAsync(FeedHubContract.PostEvent, new FeedEvent(signal.Kind, signal.CommunityId, signal.ChannelId, signal.PostId), cancellationToken);
     }
 }

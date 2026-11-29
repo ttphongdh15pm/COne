@@ -30,6 +30,21 @@ public static class PostEndpoints
                 ListAsync(communityId, null, page, pageSize, posts, files, http, ct))
             .RequireCommunityPermission(CommunityPermission.ReadPosts)
             .WithName("ListCommunityPosts");
+        community.MapGet("/archive", (Guid communityId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
+                ListAsync(communityId, null, page, pageSize, posts, files, http, ct, archive: true))
+            .RequireCommunityPermission(CommunityPermission.ReadPosts)
+            .WithName("ListArchivedPosts");
+        community.MapPost("/{postId:guid}/schedule", ScheduleAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("SchedulePost");
+        community.MapPost("/{postId:guid}/unschedule", UnscheduleAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("UnschedulePost");
+        community.MapPut("/{postId:guid}/expiry", SetExpiryAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("SetPostExpiry");
+        community.MapPost("/{postId:guid}/pin", (Guid communityId, Guid postId, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
+                SetPinnedAsync(communityId, postId, true, posts, files, http, ct))
+            .RequireCommunityPermission(CommunityPermission.PinPost)
+            .WithName("PinPost");
+        community.MapPost("/{postId:guid}/unpin", (Guid communityId, Guid postId, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
+                SetPinnedAsync(communityId, postId, false, posts, files, http, ct))
+            .RequireCommunityPermission(CommunityPermission.PinPost)
+            .WithName("UnpinPost");
         community.MapGet("/drafts", ListDraftsAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("ListMyDrafts");
         community.MapGet("/{postId:guid}", GetAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("GetPost");
         community.MapPut("/{postId:guid}", UpdateAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("UpdatePost");
@@ -65,12 +80,13 @@ public static class PostEndpoints
     }
 
     private static async Task<IResult> ListAsync(
-        Guid communityId, Guid? channelId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
+        Guid communityId, Guid? channelId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct,
+        bool archive = false)
     {
         var user = http.GetCurrentUser();
         var current = Math.Max(page ?? 1, 1);
         var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, PostService.MaxPageSize);
-        var result = await posts.ListAsync(communityId, channelId, current, size, ct);
+        var result = await posts.ListAsync(communityId, channelId, current, size, ct, archive);
         var canEditAny = await posts.CanEditAnyAsync(user, communityId, ct);
         return Results.Ok(new PagedResponse<PostResponse>([.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny))], result.Total, current, size));
     }
@@ -96,6 +112,47 @@ public static class PostEndpoints
     {
         var outcome = await posts.PublishAsync(http.GetCurrentUser(), communityId, postId, ct);
         return outcome.Status == PostStatusCode.Ok ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct) : ToProblem(outcome.Status);
+    }
+
+    private static async Task<IResult> ScheduleAsync(
+        Guid communityId, Guid postId, SchedulePostRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await posts.ScheduleAsync(http.GetCurrentUser(), communityId, postId, request.PublishAt, ct);
+        return outcome.Status == PostStatusCode.Ok
+            ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct)
+            : outcome.Status == PostStatusCode.Invalid
+                ? Results.Problem(title: "Choose a time in the future, before the post's end date.", statusCode: StatusCodes.Status400BadRequest)
+                : ToProblem(outcome.Status);
+    }
+
+    private static async Task<IResult> UnscheduleAsync(Guid communityId, Guid postId, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await posts.UnscheduleAsync(http.GetCurrentUser(), communityId, postId, ct);
+        return outcome.Status == PostStatusCode.Ok ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct) : ToProblem(outcome.Status);
+    }
+
+    private static async Task<IResult> SetExpiryAsync(
+        Guid communityId, Guid postId, SetPostExpiryRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await posts.SetExpiryAsync(http.GetCurrentUser(), communityId, postId, request.ExpiresAt, ct);
+        return outcome.Status == PostStatusCode.Ok
+            ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct)
+            : outcome.Status == PostStatusCode.Invalid
+                ? Results.Problem(title: "The end date must be in the future and after the publishing time.", statusCode: StatusCodes.Status400BadRequest)
+                : ToProblem(outcome.Status);
+    }
+
+    private static async Task<IResult> SetPinnedAsync(
+        Guid communityId, Guid postId, bool pinned, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await posts.SetPinnedAsync(communityId, postId, pinned, ct);
+        return outcome.Status switch
+        {
+            PostStatusCode.Ok => await RespondWithPostAsync(communityId, postId, posts, files, http, ct),
+            PostStatusCode.Conflict => Results.Problem(
+                title: "A channel has at most 3 pinned posts. Unpin one first.", statusCode: StatusCodes.Status409Conflict, type: "https://cone/errors/pin-limit"),
+            _ => ToProblem(outcome.Status),
+        };
     }
 
     private static async Task<IResult> DeleteAsync(Guid communityId, Guid postId, PostService posts, HttpContext http, CancellationToken ct)

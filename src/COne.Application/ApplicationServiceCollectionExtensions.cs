@@ -22,6 +22,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MemberService>();
         services.AddScoped<UploadService>();
         services.AddScoped<PostService>();
+        services.AddScoped<PublishDuePostsJob>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();

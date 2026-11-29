@@ -200,11 +200,159 @@ public sealed class PostService(
         return row is not null && (row.Post.IsPublished || row.Post.AuthorId == user.UserId) ? row : null;
     }
 
-    public Task<PostPage> ListAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken)
+    /// <summary>The feed, or with <paramref name="archive"/> the posts that expired (FR-21: hidden from the feed, still findable).</summary>
+    public Task<PostPage> ListAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool archive = false)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-        return posts.ListPublishedAsync(communityId, channelId, (page - 1) * pageSize, pageSize, cancellationToken);
+        return posts.ListPublishedAsync(communityId, channelId, archive, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, cancellationToken);
+    }
+
+    /// <summary>
+    /// FR-21: the author plans when a draft goes out (needs SchedulePost and CreatePost in the channel), or moves the time of
+    /// a scheduled post.
+    /// </summary>
+    public async Task<PostOutcome> ScheduleAsync(
+        CurrentUser user, Guid communityId, Guid postId, DateTimeOffset publishAt, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || post.AuthorId != user.UserId)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (post.IsPublished)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        var channel = await posts.FindChannelAsync(communityId, post.ChannelId, cancellationToken).ConfigureAwait(false);
+        if (channel is null || channel.IsArchived)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        foreach (var permission in new[] { CommunityPermission.SchedulePost, CommunityPermission.CreatePost })
+        {
+            if (await authorizer.AuthorizeAsync(user, communityId, permission, post.ChannelId, cancellationToken).ConfigureAwait(false)
+                != AuthorizationOutcome.Allowed)
+            {
+                return new PostOutcome(PostStatusCode.Forbidden);
+            }
+        }
+
+        if (publishAt <= now || (post.ExpiresAt is { } expiry && expiry <= publishAt))
+        {
+            return new PostOutcome(PostStatusCode.Invalid);
+        }
+
+        post.Schedule(publishAt.ToUniversalTime(), now);
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Cancels a schedule before the time comes; the post is a draft again.</summary>
+    public async Task<PostOutcome> UnscheduleAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || post.AuthorId != user.UserId)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        if (post.Status != PostStatus.Scheduled)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        post.Unschedule(timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>FR-21: an end date after which the post leaves the feed (null = never). Whoever may edit the post sets it.</summary>
+    public async Task<PostOutcome> SetExpiryAsync(
+        CurrentUser user, Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken)
+    {
+        var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null)
+        {
+            return new PostOutcome(status);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var at = expiresAt?.ToUniversalTime();
+        if (at is { } value && (value <= now || (post.Status == PostStatus.Scheduled && post.PublishAt is { } publishAt && value <= publishAt)))
+        {
+            return new PostOutcome(PostStatusCode.Invalid);
+        }
+
+        post.SetExpiry(at, now);
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>FR-21: pin (at most three per channel) or unpin. The endpoint requires PinPost.</summary>
+    public async Task<PostOutcome> SetPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken)
+    {
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || !post.IsPublished)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (pinned && !post.IsPinned)
+        {
+            if (await posts.CountPinnedAsync(post.ChannelId, now, cancellationToken).ConfigureAwait(false) >= Post.MaxPinnedPerChannel)
+            {
+                return new PostOutcome(PostStatusCode.Conflict);
+            }
+
+            post.Pin(now);
+        }
+        else if (!pinned)
+        {
+            post.Unpin(now);
+        }
+
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Publishes scheduled posts whose time has come (run every minute by the Worker). Returns how many.</summary>
+    public async Task<int> PublishDueAsync(CancellationToken cancellationToken)
+    {
+        const int batch = 100;
+        var published = 0;
+        while (true)
+        {
+            var now = timeProvider.GetUtcNow();
+            var due = await posts.ListDueAsync(now, batch, cancellationToken).ConfigureAwait(false);
+            foreach (var post in due)
+            {
+                post.PublishScheduled(now);
+            }
+
+            // One save per batch. Should two runs overlap, the same post only gets the same status twice and one
+            // extra realtime event; readers see it once either way.
+            await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var post in due)
+            {
+                await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
+            }
+
+            published += due.Count;
+            if (due.Count < batch)
+            {
+                return published;
+            }
+        }
     }
 
     public Task<IReadOnlyList<PostRow>> ListDraftsAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken)

@@ -24,12 +24,14 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
         return row is null ? null : new PostRow(row.post, row.author, await ListAttachmentsAsync(row.post.Id, cancellationToken));
     }
 
-    public async Task<PostPage> ListPublishedAsync(Guid communityId, Guid? channelId, int skip, int take, CancellationToken cancellationToken)
+    public async Task<PostPage> ListPublishedAsync(
+        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken)
     {
         var query =
             from post in context.Posts.AsNoTracking()
             join author in context.Users.AsNoTracking() on post.AuthorId equals author.Id
             where post.CommunityId == communityId && post.Status == PostStatus.Published && (channelId == null || post.ChannelId == channelId)
+                  && (expired ? post.ExpiresAt != null && post.ExpiresAt <= now : post.ExpiresAt == null || post.ExpiresAt > now)
             select new { post, author };
 
         var total = await query.CountAsync(cancellationToken);
@@ -45,12 +47,24 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
         var rows = await (
                 from post in context.Posts.AsNoTracking()
                 join author in context.Users.AsNoTracking() on post.AuthorId equals author.Id
-                where post.CommunityId == communityId && post.AuthorId == authorId && post.Status == PostStatus.Draft
+                where post.CommunityId == communityId && post.AuthorId == authorId && post.Status != PostStatus.Published
                 orderby post.UpdatedAt descending
                 select new { post, author })
             .ToListAsync(cancellationToken);
         return await WithAttachmentsAsync([.. rows.Select(r => (r.post, r.author))], cancellationToken);
     }
+
+    public Task<int> CountPinnedAsync(Guid channelId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        context.Posts.CountAsync(
+            p => p.ChannelId == channelId && p.IsPinned && p.Status == PostStatus.Published && (p.ExpiresAt == null || p.ExpiresAt > now),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<Post>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
+        await context.Posts
+            .Where(p => p.Status == PostStatus.Scheduled && p.PublishAt <= now)
+            .OrderBy(p => p.PublishAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Attachment>> ListAttachmentsAsync(Guid postId, CancellationToken cancellationToken) =>
         await context.Attachments.Where(a => a.PostId == postId).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);

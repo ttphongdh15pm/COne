@@ -1,4 +1,5 @@
 using COne.Application.Jobs;
+using COne.Application.Posts;
 using Hangfire;
 
 namespace COne.Worker;
@@ -11,7 +12,10 @@ public sealed partial class RecurringJobsRegistration(IRecurringJobManager recur
         // 02:00 UTC = 09:00 in Vietnam: outside working hours anywhere it matters.
         recurringJobs.AddOrUpdate<CleanupJobKeysJob>(
             CleanupJobKeysJob.RecurringJobId, job => job.RunAsync(CancellationToken.None), Cron.Daily(2), new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
-        LogRegistered(logger, 1);
+        // FR-21: scheduled posts go out within a minute of their time.
+        recurringJobs.AddOrUpdate<PublishDuePostsJob>(
+            PublishDuePostsJob.RecurringJobId, job => job.RunAsync(CancellationToken.None), Cron.Minutely(), new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+        LogRegistered(logger, 2);
         return Task.CompletedTask;
     }
 

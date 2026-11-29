@@ -29,11 +29,13 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             post.IsPinned,
             post.CreatedAt,
             post.UpdatedAt,
-            post.PublishAt,
+            post.IsPublished ? post.PublishAt : null,
             post.EditedAt,
             post.CoverImageKey is { } cover ? Url(cover, "cover" + Path.GetExtension(cover), inline: true) : null,
             [.. row.Attachments.Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes, Url(a.StorageKey, a.FileName, inline: false)))],
-            post.AuthorId == currentUserId || (post.IsPublished && canEditAny));
+            post.AuthorId == currentUserId || (post.IsPublished && canEditAny),
+            post.Status == PostStatus.Scheduled ? post.PublishAt : null,
+            post.ExpiresAt);
     }
 
     /// <summary>Best effort: a file left behind only wastes space.</summary>

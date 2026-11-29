@@ -56,7 +56,7 @@ public static class InfrastructureServiceCollectionExtensions
     /// Reads ConnectionStrings:Default and, when Database:PasswordFile points to a Docker/Podman secret,
     /// takes the password from that file so it never appears in environment variables.
     /// </summary>
-    internal static string BuildConnectionString(IConfiguration configuration)
+    public static string BuildConnectionString(IConfiguration configuration)
     {
         var raw = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("Missing connection string 'ConnectionStrings:Default'.");

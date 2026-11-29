@@ -1,6 +1,8 @@
 using COne.Application;
 using COne.Infrastructure;
+using COne.Application.Posts;
 using COne.Infrastructure.Jobs;
+using COne.Infrastructure.Realtime;
 using COne.Worker;
 using Hangfire;
 
@@ -11,6 +13,9 @@ builder.Logging.AddJsonConsole();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddConeJobs(builder.Configuration, prepareSchema: true);
+
+// Scheduled posts published here reach web clients through the Api (PostgreSQL NOTIFY, CT-031).
+builder.Services.AddScoped<IPostNotifier, PostgresFeedNotifier>();
 
 // The Hangfire server (CT-006). Run as many worker containers as needed: each job is taken by one of them.
 builder.Services.AddHangfireServer(options =>

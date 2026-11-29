@@ -10,6 +10,9 @@ public sealed class Post : Entity, ISoftDeletable
     public const int MaxAttachments = 10;
     public const int MaxCoverImageKeyLength = 512;
 
+    /// <summary>FR-21: at most three pinned posts per channel.</summary>
+    public const int MaxPinnedPerChannel = 3;
+
     private Post()
     {
     }
@@ -124,6 +127,97 @@ public sealed class Post : Entity, ISoftDeletable
         Status = PostStatus.Published;
         PublishAt = Guard.Utc(now, nameof(now));
         UpdatedAt = now;
+    }
+
+    /// <summary>FR-21: a draft (or a scheduled post, to move it) goes out by itself at <paramref name="publishAt"/>.</summary>
+    public void Schedule(DateTimeOffset publishAt, DateTimeOffset now)
+    {
+        if (IsPublished)
+        {
+            throw new InvalidOperationException("The post is already published.");
+        }
+
+        if (Guard.Utc(publishAt, nameof(publishAt)) <= Guard.Utc(now, nameof(now)))
+        {
+            throw new ArgumentException("The publishing time must be in the future.", nameof(publishAt));
+        }
+
+        if (ExpiresAt is { } expiry && expiry <= publishAt)
+        {
+            throw new ArgumentException("The post would expire before it is published.", nameof(publishAt));
+        }
+
+        Status = PostStatus.Scheduled;
+        PublishAt = publishAt;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Cancels the schedule; the post becomes a draft again.</summary>
+    public void Unschedule(DateTimeOffset now)
+    {
+        if (Status != PostStatus.Scheduled)
+        {
+            throw new InvalidOperationException("The post is not scheduled.");
+        }
+
+        Status = PostStatus.Draft;
+        PublishAt = null;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    public bool IsDueAt(DateTimeOffset now) => Status == PostStatus.Scheduled && PublishAt <= now;
+
+    /// <summary>Called by the scheduler; the post keeps its planned time as publishing time.</summary>
+    public void PublishScheduled(DateTimeOffset now)
+    {
+        if (!IsDueAt(now))
+        {
+            throw new InvalidOperationException("The post is not due.");
+        }
+
+        Status = PostStatus.Published;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    /// <summary>FR-21: after this time the post leaves the feed but stays in the archive. Null keeps it forever.</summary>
+    public void SetExpiry(DateTimeOffset? expiresAt, DateTimeOffset now)
+    {
+        _ = Guard.Utc(now, nameof(now));
+        if (expiresAt is { } at)
+        {
+            if (Guard.Utc(at, nameof(expiresAt)) <= now)
+            {
+                throw new ArgumentException("The expiry must be in the future.", nameof(expiresAt));
+            }
+
+            if (Status == PostStatus.Scheduled && PublishAt is { } publishAt && at <= publishAt)
+            {
+                throw new ArgumentException("The post would expire before it is published.", nameof(expiresAt));
+            }
+        }
+
+        ExpiresAt = expiresAt;
+        UpdatedAt = now;
+    }
+
+    public bool IsExpiredAt(DateTimeOffset now) => ExpiresAt is { } at && at <= now;
+
+    /// <summary>FR-21: pinned posts stay at the top of the feed. The caller checks the per-channel limit.</summary>
+    public void Pin(DateTimeOffset now)
+    {
+        if (!IsPublished)
+        {
+            throw new InvalidOperationException("Only published posts can be pinned.");
+        }
+
+        IsPinned = true;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    public void Unpin(DateTimeOffset now)
+    {
+        IsPinned = false;
+        UpdatedAt = Guard.Utc(now, nameof(now));
     }
 
     /// <summary>Attachments or the cover changed after publishing.</summary>

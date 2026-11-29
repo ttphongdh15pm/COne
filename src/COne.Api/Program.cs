@@ -10,6 +10,7 @@ using COne.Contracts.Posts;
 using COne.Infrastructure;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
+using COne.Infrastructure.Realtime;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +27,8 @@ builder.Services.AddSingleton<CoverImages>();
 builder.Services.AddSingleton<PostFiles>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IPostNotifier, HubPostNotifier>();
+builder.Services.AddSingleton<IPostFeedSignalHandler, HubFeedSignalHandler>();
+builder.Services.AddHostedService<PostgresFeedListener>();
 builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();

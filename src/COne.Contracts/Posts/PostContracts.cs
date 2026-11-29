@@ -33,4 +33,12 @@ public sealed record PostResponse(
     DateTimeOffset? EditedAt,
     string? CoverImageUrl,
     IReadOnlyList<AttachmentResponse> Attachments,
-    bool CanEdit);
+    bool CanEdit,
+    DateTimeOffset? ScheduledFor = null,
+    DateTimeOffset? ExpiresAt = null);
+
+/// <summary>A future time (UTC or with an offset).</summary>
+public sealed record SchedulePostRequest(DateTimeOffset PublishAt);
+
+/// <summary>Null removes the end date.</summary>
+public sealed record SetPostExpiryRequest(DateTimeOffset? ExpiresAt);

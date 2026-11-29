@@ -19,10 +19,20 @@ public interface IPostRepository
 
     Task<PostRow?> FindRowAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
 
-    /// <summary>Published posts, pinned first, newest first. <paramref name="channelId"/> null = whole community.</summary>
-    Task<PostPage> ListPublishedAsync(Guid communityId, Guid? channelId, int skip, int take, CancellationToken cancellationToken);
+    /// <summary>
+    /// Published posts, pinned first, newest first. <paramref name="channelId"/> null = whole community.
+    /// <paramref name="expired"/> false = the feed (not expired at <paramref name="now"/>), true = the archive of expired posts.
+    /// </summary>
+    Task<PostPage> ListPublishedAsync(
+        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken);
 
+    /// <summary>The author's drafts and scheduled posts.</summary>
     Task<IReadOnlyList<PostRow>> ListDraftsAsync(Guid communityId, Guid authorId, CancellationToken cancellationToken);
+
+    Task<int> CountPinnedAsync(Guid channelId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Scheduled posts whose time has come, oldest first, tracked.</summary>
+    Task<IReadOnlyList<Post>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Attachment>> ListAttachmentsAsync(Guid postId, CancellationToken cancellationToken);
 
