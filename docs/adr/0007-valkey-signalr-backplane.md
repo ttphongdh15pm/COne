@@ -40,4 +40,4 @@ clients drop duplicates. (b) puts the work in every client and still sends N cop
 
 - TS-3 and TS-11 updated: `cache` (Valkey) instead of `redis:7`.
 - The desktop client (CT-014) must also use WebSockets with `SkipNegotiation`.
-- If Valkey is down, replicas still serve their own clients; messages for clients on other replicas are lost until it is back.
+- If Valkey is down, no client gets live messages (the Redis backplane delivers local messages through it too) until it is back. Saves never fail because of it: realtime sends are best effort and notifications stay in the person's list.

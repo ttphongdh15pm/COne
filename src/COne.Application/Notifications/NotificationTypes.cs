@@ -15,6 +15,9 @@ public static class PostNotificationTypes
 
     public const string PostTarget = "post";
 
+    /// <summary>A member gets one of these per post, whatever the importance was when the fan-out ran (unique index).</summary>
+    public static readonly IReadOnlyList<string> All = [Published, Important, Urgent];
+
     /// <summary>TS-11.4: urgent posts are high priority, so mute and quiet hours never hold them back.</summary>
     public static (string Type, NotificationPriority Priority) For(Importance importance) => importance switch
     {

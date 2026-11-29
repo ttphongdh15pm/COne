@@ -28,12 +28,23 @@ public static class RealtimeBackplane
             return null;
         }
 
-        // The generated password is alphanumeric, so it cannot break the comma-separated format.
         var parts = new List<string> { server.Trim(), "abortConnect=false" };
         var passwordFile = configuration["Realtime:RedisPasswordFile"];
-        if (!string.IsNullOrWhiteSpace(passwordFile) && File.Exists(passwordFile))
+        if (!string.IsNullOrWhiteSpace(passwordFile))
         {
-            parts.Add($"password={File.ReadAllText(passwordFile).Trim()}");
+            // Fail at startup rather than connect without the password and lose every realtime message.
+            if (!File.Exists(passwordFile))
+            {
+                throw new InvalidOperationException($"Realtime:RedisPasswordFile {passwordFile} does not exist.");
+            }
+
+            var password = File.ReadAllText(passwordFile).Trim();
+            if (password.Contains(',', StringComparison.Ordinal) || password.Contains('=', StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The backplane password may not contain ',' or '='.");
+            }
+
+            parts.Add($"password={password}");
         }
 
         return string.Join(',', parts);

@@ -145,8 +145,10 @@ public sealed class PostService(
 
         post.Publish(timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
+
+        // The notifications are queued first: they must not depend on the realtime event, which is best effort.
         announcements.PostPublished(post.Id);
+        await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -388,8 +390,12 @@ public sealed class PostService(
             await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             foreach (var post in due)
             {
-                await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
                 announcements.PostPublished(post.Id);
+            }
+
+            foreach (var post in due)
+            {
+                await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
             }
 
             published += due.Count;

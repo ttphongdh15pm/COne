@@ -208,7 +208,7 @@ public sealed class PostSchedulingTests(ApiFactory factory) : IClassFixture<ApiF
         using (var scope = factory.Services.CreateScope())
         {
             var services = scope.ServiceProvider;
-            var posts = ActivatorUtilities.CreateInstance<PostService>(services, new PostgresFeedNotifier(services.GetRequiredService<AppDbContext>()));
+            var posts = ActivatorUtilities.CreateInstance<PostService>(services, new PostgresFeedNotifier(services.GetRequiredService<AppDbContext>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<PostgresFeedNotifier>.Instance));
             (await new PublishDuePostsJob(posts).RunAsync(CancellationToken.None)).ShouldBeGreaterThanOrEqualTo(1);
         }
 

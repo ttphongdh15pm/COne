@@ -86,6 +86,45 @@ public sealed class NotificationEmailJobTests
     }
 
     [Fact]
+    public async Task SendNowAsync_sends_nothing_when_another_job_holds_the_delivery()
+    {
+        var urgent = Add(PostNotificationTypes.Urgent, NotificationPriority.High);
+        _repository.ClaimedElsewhere.Add(urgent.Delivery(NotificationChannel.Email).ShouldNotBeNull().Id);
+
+        await Job().SendNowAsync(urgent.Id, CancellationToken.None);
+
+        _sender.Sent.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SendDigestAsync_skips_deleted_posts_and_communities_the_person_left()
+    {
+        var deleted = Add(PostNotificationTypes.Important);
+        var current = Add(CommentServiceMention);
+        _repository.Outdated.Add(deleted.Id);
+
+        await Job().SendDigestAsync(_recipient.UserId, CancellationToken.None);
+
+        Email(deleted).ShouldBe(DeliveryStatus.Skipped);
+        Email(current).ShouldBe(DeliveryStatus.Sent);
+        _sender.Sent.ShouldHaveSingleItem().Subject.ShouldBe("1");
+    }
+
+    [Fact]
+    public async Task SendDigestAsync_puts_at_most_fifty_notifications_in_one_email()
+    {
+        for (var i = 0; i < NotificationEmailJob.DigestSize + 5; i++)
+        {
+            Add(PostNotificationTypes.Important);
+        }
+
+        await Job().SendDigestAsync(_recipient.UserId, CancellationToken.None);
+
+        _sender.Sent.ShouldHaveSingleItem().Subject.ShouldBe("50");
+        _repository.Notifications.Count(n => Email(n) == DeliveryStatus.Pending).ShouldBe(5);
+    }
+
+    [Fact]
     public async Task SendNowAsync_skips_deactivated_accounts()
     {
         _repository.Recipients[0] = _recipient with { IsActive = false };
@@ -217,6 +256,13 @@ public sealed class NotificationEmailJobTests
 
         public List<Guid> StaleImmediate { get; } = [];
 
+        /// <summary>Deliveries another job holds right now.</summary>
+        public HashSet<Guid> ClaimedElsewhere { get; } = [];
+
+        public HashSet<Guid> Outdated { get; } = [];
+
+        private readonly Dictionary<Guid, int> _claims = [];
+
         private static bool Waiting(Notification n, int maxAttempts) =>
             n.Delivery(NotificationChannel.Email) is { } d
             && (d.Status == DeliveryStatus.Pending || (d.Status == DeliveryStatus.Failed && d.Attempts < maxAttempts));
@@ -224,14 +270,15 @@ public sealed class NotificationEmailJobTests
         public Task<Notification?> FindAsync(Guid notificationId, CancellationToken cancellationToken) =>
             Task.FromResult(Notifications.Find(n => n.Id == notificationId));
 
-        public Task<IReadOnlyList<Notification>> ListToSendAsync(Guid userId, bool immediate, int maxAttempts, int take, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<Notification>> ListToSendAsync(
+            Guid userId, bool immediate, int maxAttempts, DateTimeOffset staleBefore, int take, CancellationToken cancellationToken)
         {
             var priority = immediate ? NotificationPriority.High : NotificationPriority.Normal;
             IReadOnlyList<Notification> result = [.. Notifications.Where(n => n.UserId == userId && n.Priority == priority && Waiting(n, maxAttempts)).Take(take)];
             return Task.FromResult(result);
         }
 
-        public Task<IReadOnlyList<Guid>> ListDigestUsersAsync(int take, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<Guid>> ListDigestUsersAsync(DateTimeOffset staleBefore, int take, CancellationToken cancellationToken)
         {
             IReadOnlyList<Guid> result = [.. Notifications
                 .Where(n => n.Priority == NotificationPriority.Normal && n.Delivery(NotificationChannel.Email)?.Status == DeliveryStatus.Pending)
@@ -240,8 +287,30 @@ public sealed class NotificationEmailJobTests
             return Task.FromResult(result);
         }
 
-        public Task<IReadOnlyList<Guid>> ListStaleImmediateAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<Guid>> ListStaleImmediateAsync(
+            DateTimeOffset createdBefore, DateTimeOffset staleBefore, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Guid>>(StaleImmediate);
+
+        // A claim holds until the job records an outcome (the attempt count changes), like the real status column.
+        public Task<bool> TryClaimAsync(
+            Guid deliveryId, int maxAttempts, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            var notification = Notifications.Find(n => n.Delivery(NotificationChannel.Email)?.Id == deliveryId);
+            if (notification?.Delivery(NotificationChannel.Email) is not { } delivery
+                || ClaimedElsewhere.Contains(deliveryId)
+                || !Waiting(notification, maxAttempts)
+                || (_claims.TryGetValue(deliveryId, out var attempts) && attempts == delivery.Attempts))
+            {
+                return Task.FromResult(false);
+            }
+
+            _claims[deliveryId] = delivery.Attempts;
+            return Task.FromResult(true);
+        }
+
+        public Task<IReadOnlySet<Guid>> ListOutdatedAsync(
+            Guid userId, IReadOnlyList<Notification> notifications, DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<Guid>>(Outdated);
 
         public Task<EmailRecipient?> FindRecipientAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(Recipients.Find(r => r.UserId == userId));

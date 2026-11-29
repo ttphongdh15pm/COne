@@ -34,6 +34,14 @@ public sealed class RealtimeBackplaneTests
         }
     }
 
+    [Fact]
+    public void ConnectionString_fails_when_the_password_file_is_missing()
+    {
+        var configuration = Config(("Realtime:Redis", "cache:6379"), ("Realtime:RedisPasswordFile", "/no/such/file"));
+
+        Should.Throw<InvalidOperationException>(() => RealtimeBackplane.ConnectionString(configuration));
+    }
+
     /// <summary>Only the indexer is used; the configuration package itself is not referenced by this project.</summary>
     private sealed class FlatConfiguration(Dictionary<string, string?> values) : IConfiguration
     {

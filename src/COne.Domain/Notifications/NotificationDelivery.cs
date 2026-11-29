@@ -17,8 +17,11 @@ public enum DeliveryStatus
     Failed = 2,
     Opened = 3,
 
-    /// <summary>Not sent on purpose: the person unsubscribed from this type on this channel.</summary>
+    /// <summary>Not sent on purpose: the person unsubscribed, left, or the post was deleted.</summary>
     Skipped = 4,
+
+    /// <summary>Claimed by one email job, so a second job never sends it too (CT-080).</summary>
+    Sending = 5,
 }
 
 /// <summary>One notification on one channel for its recipient (CT-080). Created and owned by <see cref="Notification"/>.</summary>
@@ -83,7 +86,7 @@ public sealed class NotificationDelivery : Entity
 
     public void MarkSkipped(DateTimeOffset now)
     {
-        if (Status is DeliveryStatus.Pending or DeliveryStatus.Failed)
+        if (Status is DeliveryStatus.Pending or DeliveryStatus.Failed or DeliveryStatus.Sending)
         {
             UpdatedAt = Guard.Utc(now, nameof(now));
             Status = DeliveryStatus.Skipped;

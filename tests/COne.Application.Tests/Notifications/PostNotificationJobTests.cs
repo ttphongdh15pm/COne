@@ -56,6 +56,18 @@ public sealed class PostNotificationJobTests
     }
 
     [Fact]
+    public async Task RunAsync_after_an_importance_change_does_not_announce_the_post_again()
+    {
+        var post = Post(Importance.Normal);
+        var (job, repository) = Create(post, 2);
+        await job.RunAsync(post.PostId, CancellationToken.None);
+
+        var again = new PostNotificationJob(new FakeNotificationRepositoryView(repository, post with { Importance = Importance.Urgent }), new FixedTimeProvider(Now));
+
+        (await again.RunAsync(post.PostId, CancellationToken.None)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task RunAsync_does_nothing_for_a_post_that_is_not_published()
     {
         var (job, repository) = Create(null, 3);
@@ -117,10 +129,16 @@ public sealed class PostNotificationJobTests
             Task.FromResult(post?.PostId == postId ? post : null);
 
         public Task<IReadOnlyList<Guid>> ListMembersToNotifyAsync(
-            Guid communityId, Guid exceptUserId, string type, Guid targetId, int take, DateTimeOffset now, CancellationToken cancellationToken)
+            Guid communityId,
+            Guid exceptUserId,
+            IReadOnlyCollection<string> types,
+            Guid targetId,
+            int take,
+            DateTimeOffset now,
+            CancellationToken cancellationToken)
         {
             IReadOnlyList<Guid> result = [.. Members
-                .Where(id => id != exceptUserId && !Saved.Any(n => n.UserId == id && n.Type == type && n.TargetId == targetId))
+                .Where(id => id != exceptUserId && !Saved.Any(n => n.UserId == id && types.Contains(n.Type) && n.TargetId == targetId))
                 .Order()
                 .Take(take)];
             return Task.FromResult(result);
@@ -135,5 +153,26 @@ public sealed class PostNotificationJobTests
             Batches++;
             return Task.CompletedTask;
         }
+    }
+
+    /// <summary>The same stored notifications, with the post as it is now.</summary>
+    private sealed class FakeNotificationRepositoryView(FakeNotificationRepository inner, PostToAnnounce post) : INotificationRepository
+    {
+        public Task<PostToAnnounce?> FindPublishedPostAsync(Guid postId, CancellationToken cancellationToken) =>
+            Task.FromResult<PostToAnnounce?>(post);
+
+        public Task<IReadOnlyList<Guid>> ListMembersToNotifyAsync(
+            Guid communityId,
+            Guid exceptUserId,
+            IReadOnlyCollection<string> types,
+            Guid targetId,
+            int take,
+            DateTimeOffset now,
+            CancellationToken cancellationToken) =>
+            inner.ListMembersToNotifyAsync(communityId, exceptUserId, types, targetId, take, now, cancellationToken);
+
+        public void Add(Notification notification) => inner.Add(notification);
+
+        public Task SaveBatchAsync(CancellationToken cancellationToken) => inner.SaveBatchAsync(cancellationToken);
     }
 }

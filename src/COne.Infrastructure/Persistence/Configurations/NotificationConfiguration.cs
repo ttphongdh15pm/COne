@@ -26,8 +26,14 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.HasIndex(n => new { n.UserId, n.CreatedAt }).IsDescending(false, true).HasDatabaseName("ix_notifications_user_inbox");
         builder.HasIndex(n => n.UserId).HasFilter("read_at IS NULL").HasDatabaseName("ix_notifications_user_unread");
 
-        // A member gets one notification per post and type, even when the fan-out job runs twice (CT-080).
+        // Finding who already has a notification for a target (fan-out, reminders).
         builder.HasIndex(n => new { n.UserId, n.Type, n.TargetId }).HasDatabaseName("ix_notifications_user_type_target");
+
+        // CT-080: one new-post notification per member and post, even when two fan-out runs overlap.
+        builder.HasIndex(n => new { n.UserId, n.TargetId })
+            .IsUnique()
+            .HasFilter("type IN ('post.published', 'post.important', 'post.urgent')")
+            .HasDatabaseName("ux_notifications_post_announcement");
     }
 }
 

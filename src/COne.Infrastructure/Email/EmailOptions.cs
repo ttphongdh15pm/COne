@@ -5,9 +5,10 @@ namespace COne.Infrastructure.Email;
 
 /// <summary>
 /// Email section (CT-080): the internal SMTP server (ADR-0001, no mail SaaS). Without a host, email is off and
-/// notifications stay in the app. The password comes from a Docker/Podman secret file, never from plain configuration.
+/// notifications stay in the app. The password comes only from a Docker/Podman secret file (Email:PasswordFile).
+/// A class, not a record: a generated ToString would print the password.
 /// </summary>
-public sealed record EmailOptions
+public sealed class EmailOptions
 {
     public const string SectionName = "Email";
 
@@ -36,9 +37,13 @@ public sealed record EmailOptions
         ArgumentNullException.ThrowIfNull(configuration);
         var section = configuration.GetSection(SectionName);
         var passwordFile = section["PasswordFile"];
-        var password = !string.IsNullOrWhiteSpace(passwordFile) && File.Exists(passwordFile)
-            ? File.ReadAllText(passwordFile).Trim()
-            : section["Password"];
+        string? password = null;
+        if (!string.IsNullOrWhiteSpace(passwordFile))
+        {
+            password = File.Exists(passwordFile)
+                ? File.ReadAllText(passwordFile).Trim()
+                : throw new InvalidOperationException($"Email:PasswordFile {passwordFile} does not exist.");
+        }
         return new EmailOptions
         {
             Host = section["Host"],

@@ -51,7 +51,11 @@ public sealed class FeedHub(CurrentUserResolver users, CommunityAuthorizer autho
 }
 
 /// <summary>Sends feed events to everyone who joined the post's community.</summary>
-public sealed class HubPostNotifier(IHubContext<FeedHub> hub) : IPostNotifier
+/// <summary>
+/// Best effort: the change is already saved, so a hub failure (for example the backplane being down) is logged and
+/// never fails the request (CT-080).
+/// </summary>
+public sealed partial class HubPostNotifier(IHubContext<FeedHub> hub, ILogger<HubPostNotifier> logger) : IPostNotifier
 {
     public Task PublishedAsync(Post post, CancellationToken cancellationToken) => SendAsync(FeedEventKinds.Published, post, cancellationToken);
 
@@ -65,12 +69,22 @@ public sealed class HubPostNotifier(IHubContext<FeedHub> hub) : IPostNotifier
 
     public Task ReactionsChangedAsync(Post post, CancellationToken cancellationToken) => SendAsync(FeedEventKinds.Reactions, post, cancellationToken);
 
-    private Task SendAsync(string kind, Post post, CancellationToken cancellationToken)
+    private async Task SendAsync(string kind, Post post, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(post);
-        return hub.Clients.Group(FeedHub.Group(post.CommunityId))
-            .SendAsync(FeedHubContract.PostEvent, new FeedEvent(kind, post.CommunityId, post.ChannelId, post.Id), cancellationToken);
+        try
+        {
+            await hub.Clients.Group(FeedHub.Group(post.CommunityId))
+                .SendAsync(FeedHubContract.PostEvent, new FeedEvent(kind, post.CommunityId, post.ChannelId, post.Id), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogSendFailed(logger, kind, post.Id, exception.Message);
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not send the {Kind} event of post {PostId}: {Reason}")]
+    private static partial void LogSendFailed(ILogger logger, string kind, Guid postId, string reason);
 }
 
 /// <summary>Forwards feed changes made by the Worker (scheduled publishing) to connected clients.</summary>

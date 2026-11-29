@@ -14,12 +14,13 @@ public sealed partial class RecurringJobsRegistration(IRecurringJobManager recur
         recurringJobs.AddOrUpdate<CleanupJobKeysJob>(
             CleanupJobKeysJob.RecurringJobId, job => job.RunAsync(CancellationToken.None), Cron.Daily(2), new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
         // FR-21: scheduled posts go out within a minute of their time.
+        recurringJobs.AddOrUpdate<PublishDuePostsJob>(
+            PublishDuePostsJob.RecurringJobId, job => job.RunAsync(CancellationToken.None), Cron.Minutely(), new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
         // CT-080: the email digest every 15 minutes; urgent email does not wait for it.
         recurringJobs.AddOrUpdate<NotificationEmailJob>(
             NotificationEmailJob.DigestRecurringJobId, job => job.QueueDigestsAsync(CancellationToken.None), "*/15 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
-        recurringJobs.AddOrUpdate<PublishDuePostsJob>(
-            PublishDuePostsJob.RecurringJobId, job => job.RunAsync(CancellationToken.None), Cron.Minutely(), new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
-        LogRegistered(logger, 2);
+        LogRegistered(logger, 3);
         return Task.CompletedTask;
     }
 

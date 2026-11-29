@@ -8,15 +8,12 @@ public sealed record EmailSubscription(string Type, bool Subscribed);
 
 public interface INotificationOptOutRepository
 {
-    Task<NotificationOptOut?> FindAsync(Guid userId, string type, NotificationChannel channel, CancellationToken cancellationToken);
-
     Task<IReadOnlySet<string>> ListTypesAsync(Guid userId, NotificationChannel channel, CancellationToken cancellationToken);
 
-    void Add(NotificationOptOut optOut);
+    /// <summary>Stores the opt-out; nothing happens when it already exists (two clicks at once are fine).</summary>
+    Task AddAsync(NotificationOptOut optOut, CancellationToken cancellationToken);
 
-    void Remove(NotificationOptOut optOut);
-
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+    Task RemoveAsync(Guid userId, string type, NotificationChannel channel, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -44,17 +41,16 @@ public sealed class EmailSubscriptionService(INotificationOptOutRepository optOu
             return false;
         }
 
-        var existing = await optOuts.FindAsync(user.UserId, type, NotificationChannel.Email, cancellationToken).ConfigureAwait(false);
-        if (!subscribed && existing is null)
+        if (subscribed)
         {
-            optOuts.Add(NotificationOptOut.Create(user.UserId, type, NotificationChannel.Email, timeProvider.GetUtcNow()));
+            await optOuts.RemoveAsync(user.UserId, type, NotificationChannel.Email, cancellationToken).ConfigureAwait(false);
         }
-        else if (subscribed && existing is not null)
+        else
         {
-            optOuts.Remove(existing);
+            await optOuts.AddAsync(NotificationOptOut.Create(user.UserId, type, NotificationChannel.Email, timeProvider.GetUtcNow()), cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        await optOuts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

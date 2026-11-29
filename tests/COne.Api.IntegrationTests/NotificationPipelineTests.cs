@@ -31,10 +31,10 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
         public void Dispose() => Client.Dispose();
     }
 
-    private async Task<Person> SignInAsync()
+    private async Task<Person> SignInAsync(string name = "Notified User")
     {
         var subject = $"sub-{Guid.NewGuid():N}";
-        var token = TestTokens.Create(subject, $"{subject}@tma.com.vn", "Notified User");
+        var token = TestTokens.Create(subject, $"{subject}@tma.com.vn", name);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
         var me = (await client.GetFromJsonAsync<MeResponse>(Url("/api/me"))).ShouldNotBeNull();
@@ -203,6 +203,45 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Overlapping_fan_outs_never_notify_a_member_twice()
+    {
+        using var owner = await SignInAsync();
+        var members = new List<Person>();
+        var community = await CreateCommunityAsync(owner, "Overlap");
+        for (var i = 0; i < 3; i++)
+        {
+            var member = await SignInAsync();
+            members.Add(member);
+            (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/join"), null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var post = await PublishAsync(owner, community, "Twice?", PostImportances.Urgent);
+
+        // Two runs at once: the slower one may fail on the unique index; Hangfire's retry then finds nobody left.
+        async Task<int> RunAsync()
+        {
+            try
+            {
+                return await RunFanOutLikeTheWorkerAsync(post.Id);
+            }
+            catch (DbUpdateException)
+            {
+                return 0;
+            }
+        }
+
+        var runs = await Task.WhenAll(RunAsync(), RunAsync());
+        var retry = await RunFanOutLikeTheWorkerAsync(post.Id);
+
+        (runs.Sum() + retry).ShouldBe(3);
+        foreach (var member in members)
+        {
+            (await NotificationsAsync(member.Me.Id)).Count(n => n.TargetId == post.Id).ShouldBe(1);
+            member.Dispose();
+        }
+    }
+
+    [Fact]
     public async Task A_deleted_post_is_not_announced()
     {
         using var owner = await SignInAsync();
@@ -320,6 +359,58 @@ public sealed class NotificationPipelineTests(ApiFactory factory) : IClassFixtur
         // Subscribing again is allowed.
         using var resume = await invitee.Client.PutAsync(Url("/api/me/email-subscriptions/community.invitation"), null);
         resume.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task A_post_deleted_before_the_digest_is_not_emailed()
+    {
+        using var owner = await SignInAsync();
+        using var member = await SignInAsync();
+        var community = await CreateCommunityAsync(owner, "Deleted digest");
+        (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/join"), null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var post = await PublishAsync(owner, community, "Published by mistake", PostImportances.Important);
+        await RunFanOutLikeTheWorkerAsync(post.Id);
+        (await owner.Client.DeleteAsync(Url($"/api/communities/{community.Id}/posts/{post.Id}"))).EnsureSuccessStatusCode();
+
+        await RunEmailJobAsync(job => job.SendDigestAsync(member.Me.Id, CancellationToken.None));
+
+        EmailsTo(member).ShouldBeEmpty();
+        EmailStatus((await NotificationsAsync(member.Me.Id)).Single(n => n.TargetId == post.Id)).ShouldBe(DeliveryStatus.Skipped);
+    }
+
+    [Fact]
+    public async Task A_member_who_left_before_the_digest_is_not_emailed()
+    {
+        using var owner = await SignInAsync();
+        using var member = await SignInAsync();
+        var community = await CreateCommunityAsync(owner, "Left digest");
+        (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/join"), null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var post = await PublishAsync(owner, community, "After you left", PostImportances.Important);
+        await RunFanOutLikeTheWorkerAsync(post.Id);
+        (await member.Client.PostAsync(Url($"/api/communities/{community.Id}/leave"), null)).IsSuccessStatusCode.ShouldBeTrue();
+
+        await RunEmailJobAsync(job => job.SendDigestAsync(member.Me.Id, CancellationToken.None));
+
+        EmailsTo(member).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Email_encodes_user_content()
+    {
+        using var owner = await SignInAsync();
+        using var invitee = await SignInAsync("An <b>\"bold\"</b>");
+        var community = await CreateCommunityAsync(owner, "Tom & Jerry <i>");
+        using var invite = await owner.Client.PostAsJsonAsync(
+            Url($"/api/communities/{community.Id}/invitations"), new InviteMembersRequest([invitee.Me.Email], MembershipRoles.Member, null));
+        invite.EnsureSuccessStatusCode();
+
+        await RunEmailJobAsync(job => job.SendDigestAsync(invitee.Me.Id, CancellationToken.None));
+
+        var email = EmailsTo(invitee).ShouldHaveSingleItem();
+        email.HtmlBody.ShouldNotContain("<b>");
+        email.HtmlBody.ShouldNotContain("<i>");
+        email.HtmlBody.ShouldContain("&lt;b&gt;");
+        email.HtmlBody.ShouldContain("Tom &amp; Jerry");
     }
 
     [Fact]

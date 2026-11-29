@@ -41,16 +41,34 @@ public interface INotificationEmailRepository
     Task<Notification?> FindAsync(Guid notificationId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The user's email deliveries waiting to go out (pending, or failed with fewer than <paramref name="maxAttempts"/>
-    /// attempts), oldest first: immediate (high priority) ones or digest ones.
+    /// The user's email deliveries waiting to go out (pending, failed with fewer than <paramref name="maxAttempts"/>
+    /// attempts, or with a stale claim), oldest first: immediate (high priority) ones or digest ones. Not claimed yet.
     /// </summary>
-    Task<IReadOnlyList<Notification>> ListToSendAsync(Guid userId, bool immediate, int maxAttempts, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Notification>> ListToSendAsync(
+        Guid userId, bool immediate, int maxAttempts, DateTimeOffset staleBefore, int take, CancellationToken cancellationToken);
 
-    /// <summary>Users with digest emails still pending.</summary>
-    Task<IReadOnlyList<Guid>> ListDigestUsersAsync(int take, CancellationToken cancellationToken);
+    /// <summary>Users with digest emails still pending, or claimed before <paramref name="staleBefore"/>.</summary>
+    Task<IReadOnlyList<Guid>> ListDigestUsersAsync(DateTimeOffset staleBefore, int take, CancellationToken cancellationToken);
 
-    /// <summary>Immediate emails still pending since before <paramref name="createdBefore"/>, for example because queueing failed.</summary>
-    Task<IReadOnlyList<Guid>> ListStaleImmediateAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+    /// <summary>
+    /// Immediate emails still pending since before <paramref name="createdBefore"/> (for example because queueing failed),
+    /// or claimed before <paramref name="staleBefore"/> by a job that died.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListStaleImmediateAsync(
+        DateTimeOffset createdBefore, DateTimeOffset staleBefore, int take, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Atomically marks the delivery <c>Sending</c> when it is pending, failed with fewer than <paramref name="maxAttempts"/>
+    /// attempts, or claimed before <paramref name="staleBefore"/>. False when another job has it: then it must not be sent.
+    /// </summary>
+    Task<bool> TryClaimAsync(Guid deliveryId, int maxAttempts, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Of these notifications, the ones that must no longer be emailed: their post was deleted, or the user is no longer
+    /// an active member of the post's community.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> ListOutdatedAsync(
+        Guid userId, IReadOnlyList<Notification> notifications, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<EmailRecipient?> FindRecipientAsync(Guid userId, CancellationToken cancellationToken);
 

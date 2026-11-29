@@ -16,12 +16,18 @@ public sealed class NotificationRepository(AppDbContext context) : INotification
         .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> ListMembersToNotifyAsync(
-        Guid communityId, Guid exceptUserId, string type, Guid targetId, int take, DateTimeOffset now, CancellationToken cancellationToken) =>
+        Guid communityId,
+        Guid exceptUserId,
+        IReadOnlyCollection<string> types,
+        Guid targetId,
+        int take,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
         await (from membership in context.Memberships.AsNoTracking()
                join user in context.Users.AsNoTracking() on membership.UserId equals user.Id
                where membership.CommunityId == communityId && membership.UserId != exceptUserId && user.IsActive
                      && (membership.ExpiresAt == null || membership.ExpiresAt > now)
-                     && !context.Notifications.Any(n => n.UserId == membership.UserId && n.Type == type && n.TargetId == targetId)
+                     && !context.Notifications.Any(n => n.UserId == membership.UserId && types.Contains(n.Type) && n.TargetId == targetId)
                orderby membership.UserId
                select membership.UserId)
             .Take(take)

@@ -156,10 +156,14 @@ services:
     # Valkey: the open-source (BSD) Redis-compatible server, only used as the SignalR backplane (CT-080).
     # Messages are not kept, so there is no volume and no persistence.
     image: docker.io/valkey/valkey:8.1-alpine
-    command: ["sh", "-c", "exec valkey-server --save '' --appendonly no --requirepass \"$$(cat /run/secrets/cache_password)\""]
+    # The password goes into a config file written at start (printf is a shell builtin), so it never shows in `ps`.
+    command:
+      - sh
+      - -c
+      - umask 077 && printf 'requirepass %s\n' "$$(cat /run/secrets/cache_password)" > /tmp/valkey.conf && exec valkey-server /tmp/valkey.conf --save '' --appendonly no
     secrets: [cache_password]
     healthcheck:
-      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$(cat /run/secrets/cache_password)\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", "VALKEYCLI_AUTH=\"$$(cat /run/secrets/cache_password)\" REDISCLI_AUTH=\"$$(cat /run/secrets/cache_password)\" valkey-cli ping | grep -q PONG"]
       interval: 10s
       retries: 10
     networks: [backend]

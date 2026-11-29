@@ -28,7 +28,7 @@ public sealed partial class HubNotificationPush(
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         foreach (var chunk in notificationIds.Chunk(ChunkSize))
         {
-            var notifications = await context.Notifications
+            var notifications = await context.Notifications.AsNoTracking()
                 .Include(n => n.Deliveries)
                 .Where(n => chunk.Contains(n.Id))
                 .ToListAsync(cancellationToken);
@@ -45,18 +45,34 @@ public sealed partial class HubNotificationPush(
                 {
                     await hub.Clients.Group(FeedHub.UserGroup(notification.UserId))
                         .SendAsync(FeedHubContract.Notification, ToEvent(notification), cancellationToken);
-                    delivery.MarkSent(timeProvider.GetUtcNow());
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    delivery.MarkFailed(exception.GetType().Name, timeProvider.GetUtcNow());
+                    // The hub (or its backplane) is down: the others would wait for the same timeout one by one. They stay
+                    // pending and are still in the person's list (CT-081).
+                    await MarkAsync(context, delivery.Id, DeliveryStatus.Failed, exception.GetType().Name, cancellationToken);
                     LogSendFailed(logger, notification.Id, exception.Message);
+                    return;
                 }
-            }
 
-            await context.SaveChangesAsync(cancellationToken);
-            context.ChangeTracker.Clear();
+                await MarkAsync(context, delivery.Id, DeliveryStatus.Sent, null, cancellationToken);
+            }
         }
+    }
+
+    // Only a pending delivery changes: one the person opened in the meantime stays opened.
+    private Task<int> MarkAsync(AppDbContext context, Guid deliveryId, DeliveryStatus status, string? error, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        return context.NotificationDeliveries
+            .Where(d => d.Id == deliveryId && d.Status == DeliveryStatus.Pending)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(d => d.Status, status)
+                    .SetProperty(d => d.Attempts, d => d.Attempts + 1)
+                    .SetProperty(d => d.LastError, error)
+                    .SetProperty(d => d.UpdatedAt, now),
+                cancellationToken);
     }
 
     public static NotificationEvent ToEvent(Notification notification)

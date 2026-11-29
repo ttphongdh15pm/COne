@@ -55,11 +55,12 @@ public sealed partial class NotificationPushInterceptor(
 
         if (ids.Count > 0)
         {
+            // The save is committed: neither a cancelled request nor a push failure may make it look failed.
             try
             {
-                await push.PushAsync(ids, cancellationToken);
+                await push.PushAsync(ids, CancellationToken.None);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception)
             {
                 LogPushFailed(logger, ids.Count, exception.Message);
             }

@@ -5,7 +5,7 @@ epic: EP-08
 type: Tech
 priority: P0
 points: 8
-status: in-progress
+status: review
 depends_on: [CT-006]
 urs: [FR-60, NFR-03]
 spec: [TS-11]
@@ -25,9 +25,9 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - [ ] ~~The desktop app shows operating system toasts and runs in the system tray~~ moved to CT-014 (the user's decision, 2026-11-29)
 - [x] Email through the internal SMTP (Mailpit in Dev), with unsubscribe links per type
 - [x] Many small notifications are batched to avoid noise (15-minute email digest)
-- [x] Delivery status stored per person: pending / sent / failed / opened (in-app and email; `skipped` when unsubscribed)
+- [x] Delivery status stored per person: pending / sent / failed / opened (in-app and email; `skipped` when unsubscribed or outdated). Email is never marked `opened`: that would need a tracking pixel, which we do not want
 - [x] Retries and dead-lettering per CT-006
-- [ ] Urgent posts (CT-033): high-priority toasts, sent even when the user muted notifications or is in quiet hours (TS-11.4)
+- [x] Urgent posts (CT-033): high priority, emailed at once, and their email cannot be stopped (TS-11.4). ~~High-priority toasts~~ moved to CT-014; ~~sent even when muted or in quiet hours~~ belongs to CT-082 (mute and quiet hours are built there; its last criterion already requires it)
 
 ## Implementation notes
 
@@ -74,6 +74,16 @@ A central service that receives events (new posts, reminders, mentions...) and d
 - Web hub client: WebSockets with `SkipNegotiation`, so no sticky sessions are needed for the api. The desktop client must do the same (noted in CT-014).
 - Tests: `BackplaneTests` (two Api replicas, one database, a real Valkey container: a notification saved on one replica reaches a user on the other, a feed event too, a Worker notification arrives exactly once), `RealtimeBackplaneTests`.
 - By hand: `docker compose up -d --scale api=2`, then two browsers.
+
+### Review fixes (2026-11-30, code-reviewer)
+
+- Publishing queues the fan-out **before** the realtime event, and the feed notifiers (`HubPostNotifier`, `PostgresFeedNotifier`) are best effort, so a backplane or `NOTIFY` failure never skips notifications or fails the request.
+- Overlapping fan-outs: a partial unique index `ux_notifications_post_announcement` (user, post) over the three post types (migration `UniquePostAnnouncement`); the slower run fails and Hangfire's retry finds nobody left. A changed importance does not announce the post again.
+- Email jobs claim each delivery (`Sending`, conditional update) before sending; a second job (overlapping digest, requeued urgent email) sends nothing. A claim older than 10 minutes is taken over (job died).
+- No email for a post deleted, or a community left, after the notification was created (`Skipped`).
+- In-app status updates are conditional, so `Opened` is never overwritten; one hub failure stops the batch instead of waiting for each timeout.
+- Smaller: keepalive on the listener connection, the interceptor no longer reports a committed save as cancelled, `EmailOptions` is a class without a plain-text password fallback, missing secret files fail at start, the Valkey password is no longer on its command line, unsubscribe is an idempotent upsert, recurring job registration and runbook corrected, tests for HTML encoding and the 50-item digest.
+- Not changed, noted: `IPostNotificationScheduler` and `INotificationEmailScheduler` are synchronous like `IBackgroundJobs` (Hangfire's client API is synchronous). Urgent email opens one SMTP connection per email; for TS-17 (10,000 people in 5 minutes) a batched sender may be needed, to be measured in CT-017. Work goes straight to `main` on the user's instruction (no PRs).
 
 ## Open questions
 

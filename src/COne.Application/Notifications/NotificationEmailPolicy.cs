@@ -16,6 +16,9 @@ public static class NotificationEmailPolicy
 
     public static readonly TimeSpan DigestInterval = TimeSpan.FromMinutes(15);
 
+    /// <summary>A claim older than this belongs to a job that died while sending; another job may take it over.</summary>
+    public static readonly TimeSpan ClaimTimeout = TimeSpan.FromMinutes(10);
+
     private static readonly HashSet<string> EmailTypes = new(StringComparer.Ordinal)
     {
         PostNotificationTypes.Urgent,

@@ -47,7 +47,7 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 ## 4. Notification email (CT-080)
 
 - Set `SMTP_HOST` (and `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_FROM`) in `deploy/.env` to the company SMTP relay. Empty `SMTP_HOST` = no email; notifications still appear in the app. In development, `compose.dev.yaml` sends everything to Mailpit: `http://localhost:8025`.
-- If the relay needs a password, store it as a Docker/Podman secret and set `Email__PasswordFile` on the `api` and `worker` services. Never put it in `.env`.
+- If the relay needs a password, store it as a Docker/Podman secret and set `Email__PasswordFile` on the `worker` service (only the worker sends email). A missing file stops the service at start. Never put it in `.env`.
 - Emailed by default: urgent and important posts, @mentions, invitations, read reminders. Normal posts stay in the app.
 - Urgent email goes out at once. Everything else is sent as one digest per person every 15 minutes (recurring job `notification-email-digest`).
 - A refused send is retried after 1, 5 and 15 minutes. After that the job is Failed in the dashboard (`/ops/jobs`), logged with EventId 6001, and the delivery stays `Failed` in `notification_deliveries` (column `last_error` holds the error type, never the content).
@@ -57,6 +57,6 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 
 - `docker compose up -d --scale api=2` (or `podman compose ...`). The `cache` service (Valkey) carries realtime messages between replicas; nothing else is needed (ADR-0007).
 - **Existing installations:** run `scripts/init-secrets.sh` (or `.ps1`) once more; it creates the new `deploy/secrets/cache_password` and keeps the other secrets.
-- One replica forwards Worker events (scheduled posts, post notifications). It logs "Listening for Worker feed signals"; the others wait. If it stops, another takes over within about 5 seconds.
-- If `cache` is down, each replica still serves its own users; users on other replicas miss live updates until it is back (they see them on reload).
+- One replica forwards Worker events (scheduled posts, post notifications). It logs "Listening for feed notifications from the worker"; the others wait. If it stops, another takes over within about 5 seconds.
+- If `cache` is down, nobody gets live updates (with the backplane, even local clients receive through it) until it is back. Requests still work and nothing is lost: notifications stay in each person's list, and feeds show the change on reload.
 - `web` replicas still need sticky sessions in the proxy (Blazor Server circuits); the `api` does not.

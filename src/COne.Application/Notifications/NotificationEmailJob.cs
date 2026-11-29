@@ -38,13 +38,17 @@ public sealed class NotificationEmailJob(
     /// <returns>How many jobs were queued.</returns>
     public async Task<int> QueueDigestsAsync(CancellationToken cancellationToken)
     {
-        var users = await emails.ListDigestUsersAsync(QueueBatch, cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        var staleClaims = now - NotificationEmailPolicy.ClaimTimeout;
+        var users = await emails.ListDigestUsersAsync(staleClaims, QueueBatch, cancellationToken).ConfigureAwait(false);
         foreach (var userId in users)
         {
             jobs.Enqueue<NotificationEmailJob>(job => job.SendDigestAsync(userId, CancellationToken.None));
         }
 
-        var stale = await emails.ListStaleImmediateAsync(timeProvider.GetUtcNow().AddMinutes(-2), QueueBatch, cancellationToken)
+        // Urgent email whose job was never queued or died while sending. A copy of a job that is merely still waiting
+        // in the queue is harmless: whichever runs second finds the delivery claimed or sent.
+        var stale = await emails.ListStaleImmediateAsync(now.AddMinutes(-2), staleClaims, QueueBatch, cancellationToken)
             .ConfigureAwait(false);
         foreach (var notificationId in stale)
         {
@@ -57,7 +61,9 @@ public sealed class NotificationEmailJob(
     /// <summary>One email listing the user's waiting notifications.</summary>
     public async Task SendDigestAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var waiting = await emails.ListToSendAsync(userId, immediate: false, NotificationEmailPolicy.MaxAttempts, DigestSize, cancellationToken)
+        var now = timeProvider.GetUtcNow();
+        var waiting = await emails.ListToSendAsync(
+            userId, immediate: false, NotificationEmailPolicy.MaxAttempts, now - NotificationEmailPolicy.ClaimTimeout, DigestSize, cancellationToken)
             .ConfigureAwait(false);
         if (waiting.Count > 0)
         {
@@ -65,30 +71,46 @@ public sealed class NotificationEmailJob(
         }
     }
 
+    // The claim (TryClaimAsync) has the last word; this only avoids work for what is clearly finished.
     private static bool IsWaiting(Notification notification) =>
         notification.Delivery(NotificationChannel.Email) is { } delivery
-        && (delivery.Status == DeliveryStatus.Pending
+        && (delivery.Status is DeliveryStatus.Pending or DeliveryStatus.Sending
             || (delivery.Status == DeliveryStatus.Failed && !delivery.IsExhausted(NotificationEmailPolicy.MaxAttempts)));
 
     private async Task SendAsync(Guid userId, IReadOnlyList<Notification> notifications, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        var recipient = await emails.FindRecipientAsync(userId, cancellationToken).ConfigureAwait(false);
-        var optedOut = await emails.ListEmailOptOutsAsync(userId, cancellationToken).ConfigureAwait(false);
-        var toSend = new List<Notification>();
+
+        // Claim first: a second job for the same deliveries (an overlapping digest run, a requeued urgent email) finds
+        // them claimed and sends nothing.
+        var claimed = new List<Notification>();
         foreach (var notification in notifications)
         {
-            var delivery = notification.Delivery(NotificationChannel.Email);
-            if (delivery is null)
+            if (notification.Delivery(NotificationChannel.Email) is { } delivery
+                && await emails.TryClaimAsync(delivery.Id, NotificationEmailPolicy.MaxAttempts, now - NotificationEmailPolicy.ClaimTimeout, now, cancellationToken)
+                    .ConfigureAwait(false))
             {
-                continue;
+                claimed.Add(notification);
             }
+        }
 
-            // A deactivated account gets no email; an unsubscribed type neither, except urgent posts (TS-11.4).
+        if (claimed.Count == 0)
+        {
+            return;
+        }
+
+        var recipient = await emails.FindRecipientAsync(userId, cancellationToken).ConfigureAwait(false);
+        var optedOut = await emails.ListEmailOptOutsAsync(userId, cancellationToken).ConfigureAwait(false);
+        var outdated = await emails.ListOutdatedAsync(userId, claimed, now, cancellationToken).ConfigureAwait(false);
+        var toSend = new List<Notification>();
+        foreach (var notification in claimed)
+        {
+            // No email for a deactivated account, a deleted post or a community the person left; none for an
+            // unsubscribed type either, except urgent posts (TS-11.4).
             var unsubscribed = NotificationEmailPolicy.CanUnsubscribe(notification.Type) && optedOut.Contains(notification.Type);
-            if (recipient is null || !recipient.IsActive || unsubscribed)
+            if (recipient is null || !recipient.IsActive || unsubscribed || outdated.Contains(notification.Id))
             {
-                delivery.MarkSkipped(now);
+                notification.Delivery(NotificationChannel.Email)?.MarkSkipped(now);
             }
             else
             {
@@ -123,6 +145,7 @@ public sealed class NotificationEmailJob(
             notification.Delivery(NotificationChannel.Email)?.MarkSent(timeProvider.GetUtcNow());
         }
 
-        await emails.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // The email is out: record it even if the job is being stopped, or a retry would send it again.
+        await emails.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
     }
 }

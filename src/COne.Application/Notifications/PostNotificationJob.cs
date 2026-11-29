@@ -28,7 +28,7 @@ public sealed class PostNotificationJob(INotificationRepository notifications, T
             // the members and makes a retry pick up where a failed run stopped.
             var now = timeProvider.GetUtcNow();
             var members = await notifications.ListMembersToNotifyAsync(
-                post.CommunityId, post.AuthorId, type, post.PostId, BatchSize, now, cancellationToken).ConfigureAwait(false);
+                post.CommunityId, post.AuthorId, PostNotificationTypes.All, post.PostId, BatchSize, now, cancellationToken).ConfigureAwait(false);
             foreach (var userId in members)
             {
                 notifications.Add(Notification.Create(

@@ -26,7 +26,8 @@ public interface IPostFeedSignalHandler
 /// The Worker has no SignalR clients, so it tells the Api through PostgreSQL (NOTIFY on channel <see cref="Channel"/>);
 /// no extra service is needed. Notifications are best effort: a missed one only means a reader reloads by hand.
 /// </summary>
-public sealed class PostgresFeedNotifier(AppDbContext context) : IPostNotifier
+/// <summary>Best effort, like the Api's hub notifier: the post is already saved, so a failure is only logged.</summary>
+public sealed partial class PostgresFeedNotifier(AppDbContext context, ILogger<PostgresFeedNotifier> logger) : IPostNotifier
 {
     public const string Channel = "cone_feed";
 
@@ -38,12 +39,22 @@ public sealed class PostgresFeedNotifier(AppDbContext context) : IPostNotifier
     public Task DeletedAsync(Post post, CancellationToken cancellationToken) =>
         post.IsPublished ? NotifyAsync("Deleted", post, cancellationToken) : Task.CompletedTask;
 
-    private Task NotifyAsync(string kind, Post post, CancellationToken cancellationToken)
+    private async Task NotifyAsync(string kind, Post post, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(post);
         var payload = JsonSerializer.Serialize(new PostFeedSignal(kind, post.CommunityId, post.ChannelId, post.Id));
-        return context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({Channel}, {payload})", cancellationToken);
+        try
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({Channel}, {payload})", cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNotifyFailed(logger, kind, post.Id, exception.Message);
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not signal the {Kind} event of post {PostId}: {Reason}")]
+    private static partial void LogNotifyFailed(ILogger logger, string kind, Guid postId, string reason);
 }
 
 /// <summary>
@@ -101,7 +112,12 @@ public sealed partial class PostgresFeedListener(
     {
         var signals = System.Threading.Channels.Channel.CreateUnbounded<Signal>(new UnboundedChannelOptions { SingleReader = true });
         var forwarding = ForwardAsync(signals.Reader, stoppingToken);
-        var connectionString = InfrastructureServiceCollectionExtensions.BuildConnectionString(configuration);
+        // Keepalive: a half-open connection would otherwise keep the leader lock (and silence every replica) for hours.
+        var connectionString = new NpgsqlConnectionStringBuilder(InfrastructureServiceCollectionExtensions.BuildConnectionString(configuration))
+        {
+            KeepAlive = 30,
+            TcpKeepAlive = true,
+        }.ConnectionString;
 
         while (!stoppingToken.IsCancellationRequested)
         {

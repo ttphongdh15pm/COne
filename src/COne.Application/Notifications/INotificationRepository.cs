@@ -14,13 +14,23 @@ public interface INotificationRepository
 
     /// <summary>
     /// Up to <paramref name="take"/> active users whose membership of the community has not expired at <paramref name="now"/>,
-    /// except <paramref name="exceptUserId"/>, who have no notification of <paramref name="type"/> for <paramref name="targetId"/> yet.
+    /// except <paramref name="exceptUserId"/>, who have no notification of any of <paramref name="types"/> for
+    /// <paramref name="targetId"/> yet.
     /// </summary>
     Task<IReadOnlyList<Guid>> ListMembersToNotifyAsync(
-        Guid communityId, Guid exceptUserId, string type, Guid targetId, int take, DateTimeOffset now, CancellationToken cancellationToken);
+        Guid communityId,
+        Guid exceptUserId,
+        IReadOnlyCollection<string> types,
+        Guid targetId,
+        int take,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
 
     void Add(Notification notification);
 
-    /// <summary>Saves and forgets the tracked rows, so long fan-outs keep a small memory footprint.</summary>
+    /// <summary>
+    /// Saves and forgets the tracked rows, so long fan-outs keep a small memory footprint. Throws when a second run saved
+    /// the same member first (unique index): the job then fails and Hangfire's retry continues without duplicates.
+    /// </summary>
     Task SaveBatchAsync(CancellationToken cancellationToken);
 }
