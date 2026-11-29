@@ -52,7 +52,8 @@ public sealed record PostResponse(
     bool ConfirmedByMe = false,
     bool CanViewReadStats = false,
     IReadOnlyList<ReactionResponse>? Reactions = null,
-    bool CanReact = false);
+    bool CanReact = false,
+    bool SavedByMe = false);
 
 /// <summary>
 /// One emoji on a post or comment (CT-071). <see cref="People"/> holds up to 20 names, the current user first;

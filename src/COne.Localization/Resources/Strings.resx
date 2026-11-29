@@ -786,4 +786,37 @@
   <data name="Reaction_Limit" xml:space="preserve">
     <value>You can add at most 20 different reactions here.</value>
   </data>
+  <data name="Bookmark_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Bookmark_Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Bookmark_Private" xml:space="preserve">
+    <value>Only you can see what you saved.</value>
+  </data>
+  <data name="Bookmark_Search" xml:space="preserve">
+    <value>Search saved items</value>
+  </data>
+  <data name="Bookmark_None" xml:space="preserve">
+    <value>Nothing saved yet. Use "Save" on an announcement to find it here later.</value>
+  </data>
+  <data name="Bookmark_NoMatch" xml:space="preserve">
+    <value>No saved item matches your search.</value>
+  </data>
+  <data name="Bookmark_TypePost" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Bookmark_TypeEvent" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Bookmark_TypeDocument" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Bookmark_SavedAt" xml:space="preserve">
+    <value>saved {0}</value>
+  </data>
+  <data name="Bookmark_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
 </root>

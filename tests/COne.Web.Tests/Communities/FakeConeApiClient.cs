@@ -238,6 +238,36 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public static CommentResponse SampleComment(string author, string html, bool canEdit = true, bool canDelete = true) =>
         new(Guid.CreateVersion7(), Guid.Empty, null, Guid.CreateVersion7(), author, html, DateTimeOffset.UnixEpoch, null, false, canEdit, canDelete, []);
 
+    public List<(Guid PostId, bool Saved)> SavedChanges { get; } = [];
+
+    public List<SavedItemResponse> SavedItems { get; } = [];
+
+    public string? BookmarkSearch { get; private set; }
+
+    public Task<HttpStatusCode> SetPostSavedAsync(Guid communityId, Guid postId, bool saved, CancellationToken cancellationToken)
+    {
+        SavedChanges.Add((postId, saved));
+        if (!saved)
+        {
+            SavedItems.RemoveAll(i => i.TargetId == postId);
+        }
+
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<ApiResult<PagedResponse<SavedItemResponse>>> ListBookmarksAsync(
+        string? type, string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        BookmarkSearch = search;
+        var matching = SavedItems.Where(i => string.IsNullOrWhiteSpace(search) || i.Title.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+        var items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new ApiResult<PagedResponse<SavedItemResponse>>(
+            HttpStatusCode.OK, new PagedResponse<SavedItemResponse>(items, matching.Count, page, pageSize)));
+    }
+
+    public static SavedItemResponse SampleSaved(string title, string importance = "Normal") =>
+        new(Guid.CreateVersion7(), "Post", Guid.CreateVersion7(), Guid.CreateVersion7(), "Team", title, importance, DateTimeOffset.UnixEpoch);
+
     public List<(Guid PostId, Guid? CommentId, string Emoji)> ToggledReactions { get; } = [];
 
     public HttpStatusCode ReactionStatus { get; set; } = HttpStatusCode.OK;

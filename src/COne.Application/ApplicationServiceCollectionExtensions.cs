@@ -1,4 +1,5 @@
 using COne.Application.Authorization;
+using COne.Application.Bookmarks;
 using COne.Application.Communities;
 using COne.Application.Files;
 using COne.Application.Jobs;
@@ -26,6 +27,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ReadService>();
         services.AddScoped<CommentService>();
         services.AddScoped<ReactionService>();
+        services.AddScoped<BookmarkService>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();

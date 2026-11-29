@@ -1,5 +1,6 @@
 using System.Text;
 using COne.Domain.Auditing;
+using COne.Domain.Bookmarks;
 using COne.Domain.Communities;
 using COne.Domain.Documents;
 using COne.Domain.Events;
@@ -49,6 +50,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Notification> Notifications => Set<Notification>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

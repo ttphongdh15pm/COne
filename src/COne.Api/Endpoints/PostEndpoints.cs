@@ -1,5 +1,6 @@
 using COne.Api.Authorization;
 using COne.Api.Storage;
+using COne.Application.Bookmarks;
 using COne.Application.Files;
 using COne.Application.Posts;
 using COne.Contracts.Communities;
@@ -349,7 +350,7 @@ public static class PostEndpoints
         return Results.Ok((await WithReactionsAsync([response], communityId, http, ct))[0]);
     }
 
-    /// <summary>CT-071: reactions of published posts and whether the user may react.</summary>
+    /// <summary>CT-071/CT-072: reactions of published posts, whether the user may react, and whether they saved it.</summary>
     private static async Task<IReadOnlyList<PostResponse>> WithReactionsAsync(
         IReadOnlyList<PostResponse> items, Guid communityId, HttpContext http, CancellationToken ct)
     {
@@ -363,7 +364,12 @@ public static class PostEndpoints
 
         var summaries = await reactions.SummarizeAsync(user, ReactionTarget.Post, published, ct);
         var canReact = await reactions.CanReactAsync(user, communityId, ct);
-        return [.. items.Select(p => p.Status == PostStatuses.Published ? p with { Reactions = ToReactions(summaries.GetValueOrDefault(p.Id)), CanReact = canReact } : p)];
+
+        // CT-072: whether the user saved each post.
+        var saved = await http.RequestServices.GetRequiredService<BookmarkService>().ListSavedPostsAsync(user, published, ct);
+        return [.. items.Select(p => p.Status == PostStatuses.Published
+            ? p with { Reactions = ToReactions(summaries.GetValueOrDefault(p.Id)), CanReact = canReact, SavedByMe = saved.Contains(p.Id) }
+            : p)];
     }
 
     internal static IReadOnlyList<ReactionResponse> ToReactions(IReadOnlyList<ReactionSummary>? summaries) =>

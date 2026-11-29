@@ -327,4 +327,20 @@ public sealed class PostTests
         Should.Throw<ArgumentException>(() => Reaction.Create(ReactionTarget.Post, Guid.CreateVersion7(), Guid.CreateVersion7(), "nice", Now));
         Reaction.Create(ReactionTarget.Comment, Guid.CreateVersion7(), Guid.CreateVersion7(), "🎉", Now).Emoji.ShouldBe("🎉");
     }
+
+    [Fact]
+    public void Bookmark_Create_keeps_the_target_and_its_community()
+    {
+        var user = Guid.CreateVersion7();
+        var post = Guid.CreateVersion7();
+        var community = Guid.CreateVersion7();
+
+        var bookmark = COne.Domain.Bookmarks.Bookmark.Create(user, COne.Domain.Bookmarks.BookmarkTarget.Post, post, community, Now);
+
+        bookmark.UserId.ShouldBe(user);
+        bookmark.TargetId.ShouldBe(post);
+        bookmark.CommunityId.ShouldBe(community);
+        Should.Throw<ArgumentOutOfRangeException>(() =>
+            COne.Domain.Bookmarks.Bookmark.Create(user, (COne.Domain.Bookmarks.BookmarkTarget)9, post, community, Now));
+    }
 }

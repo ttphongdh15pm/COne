@@ -1,4 +1,7 @@
 @* One announcement in a feed or a preview (CT-030). The body is HTML cleaned by the Api (ADR-0006). *@
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
 
 <RadzenCard Variant="Variant.Outlined" class="@CardClass" id="@($"post-{Post.Id}")">
     <RadzenStack Gap="0.5rem">
@@ -41,6 +44,12 @@
             {
                 <RadzenButton class="post-pin" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="push_pin"
                               Text="@T[Post.IsPinned ? "Post_Unpin" : "Post_Pin"]" Click="@(() => OnPin.InvokeAsync(Post))" />
+            }
+            @if (Post.Status == PostStatuses.Published)
+            {
+                @* CT-072: private bookmark; only this user sees it. *@
+                <RadzenButton class="post-save" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="@(_saved ? "bookmark" : "bookmark_border")"
+                              Text="@T[_saved ? "Bookmark_Saved" : "Bookmark_Save"]" aria-pressed="@(_saved ? "true" : "false")" Click="ToggleSavedAsync" />
             }
             @if (Post.CanEdit && OnEdit.HasDelegate)
             {
@@ -152,6 +161,29 @@
     private string DetailPath => $"communities/{Post.CommunityId}/posts/{Post.Id}";
 
     private bool IsMine => CurrentUserId == Post.AuthorId;
+
+    private bool _saved;
+    private Guid _savedFor;
+
+    protected override void OnParametersSet()
+    {
+        // Follow the server's value when another post is shown; keep the user's click otherwise.
+        if (_savedFor != Post.Id)
+        {
+            _saved = Post.SavedByMe;
+            _savedFor = Post.Id;
+        }
+    }
+
+    private async Task ToggleSavedAsync()
+    {
+        var wanted = !_saved;
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.SetPostSavedAsync(Post.CommunityId, Post.Id, wanted, CancellationToken.None));
+        if (status is { } code && (int)code < 300)
+        {
+            _saved = wanted;
+        }
+    }
 
     private string CardClass => Post.Importance switch
     {

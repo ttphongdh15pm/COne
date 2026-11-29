@@ -1,4 +1,5 @@
 using COne.Application.Authorization;
+using COne.Application.Bookmarks;
 using COne.Application.Communities;
 using COne.Application.Content;
 using COne.Application.Files;
@@ -35,6 +36,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPostReadRepository, PostReadRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IReactionRepository, ReactionRepository>();
+        services.AddScoped<IBookmarkRepository, BookmarkRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<IRichText, HtmlRichText>();
         services.AddSingleton(LinkPreviewOptions.From(configuration));

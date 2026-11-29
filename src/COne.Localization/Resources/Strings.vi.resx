@@ -786,4 +786,37 @@
   <data name="Reaction_Limit" xml:space="preserve">
     <value>Bạn chỉ thả được tối đa 20 cảm xúc khác nhau ở đây.</value>
   </data>
+  <data name="Bookmark_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Bookmark_Saved" xml:space="preserve">
+    <value>Đã lưu</value>
+  </data>
+  <data name="Bookmark_Private" xml:space="preserve">
+    <value>Chỉ bạn thấy những mục đã lưu.</value>
+  </data>
+  <data name="Bookmark_Search" xml:space="preserve">
+    <value>Tìm trong mục đã lưu</value>
+  </data>
+  <data name="Bookmark_None" xml:space="preserve">
+    <value>Chưa lưu mục nào. Bấm "Lưu" trên thông báo để xem lại ở đây.</value>
+  </data>
+  <data name="Bookmark_NoMatch" xml:space="preserve">
+    <value>Không có mục đã lưu nào khớp.</value>
+  </data>
+  <data name="Bookmark_TypePost" xml:space="preserve">
+    <value>Thông báo</value>
+  </data>
+  <data name="Bookmark_TypeEvent" xml:space="preserve">
+    <value>Sự kiện</value>
+  </data>
+  <data name="Bookmark_TypeDocument" xml:space="preserve">
+    <value>Tài liệu</value>
+  </data>
+  <data name="Bookmark_SavedAt" xml:space="preserve">
+    <value>lưu lúc {0}</value>
+  </data>
+  <data name="Bookmark_Remove" xml:space="preserve">
+    <value>Bỏ lưu</value>
+  </data>
 </root>

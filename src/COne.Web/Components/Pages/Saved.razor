@@ -1,0 +1,111 @@
+@page "/saved"
+@using COne.Contracts.Posts
+@using COne.Contracts.Users
+@using COne.Web.Components.Communities
+@using COne.Web.Components.Posts
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@* Items the user saved to read again (CT-072, FR-55). Private: nobody else sees this list. *@
+<PageTitle>@T["Nav_Saved"] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Nav_Saved"]</RadzenText>
+<RadzenText TextStyle="TextStyle.Caption" class="rz-color-base-600">@T["Bookmark_Private"]</RadzenText>
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" class="rz-my-4" Wrap="FlexWrap.Wrap">
+    <RadzenTextBox id="saved-search" Placeholder="@T["Bookmark_Search"]" aria-label="@T["Bookmark_Search"]" Value="@_search"
+                   ValueChanged="@((string value) => SearchAsync(value))" Style="min-width: 18rem" />
+</RadzenStack>
+
+@if (_items is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_items.Count == 0)
+{
+    <RadzenText id="saved-empty" class="rz-color-base-600">@T[string.IsNullOrWhiteSpace(_search) ? "Bookmark_None" : "Bookmark_NoMatch"]</RadzenText>
+}
+else
+{
+    @foreach (var group in _items.GroupBy(i => i.Type))
+    {
+        <section class="saved-group" id="@($"saved-{group.Key.ToLowerInvariant()}")">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-4">@T[$"Bookmark_Type{group.Key}"]</RadzenText>
+            <RadzenStack Gap="0.5rem">
+                @foreach (var item in group)
+                {
+                    <RadzenCard Variant="Variant.Outlined" class="saved-item">
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                            <RadzenStack Gap="0.125rem">
+                                <RadzenLink class="saved-title" Path="@Link(item)" Text="@item.Title" />
+                                <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">
+                                    @item.CommunityName · @T.Format("Bookmark_SavedAt", LocalTime.Format(item.SavedAt, _me?.TimeZoneId, T.Culture))
+                                    @if (item.Importance is PostImportances.Important or PostImportances.Urgent)
+                                    {
+                                        <span class="saved-level"> · @T[item.Importance == PostImportances.Urgent ? "Post_Urgent" : "Post_Important"]</span>
+                                    }
+                                </RadzenText>
+                            </RadzenStack>
+                            <RadzenButton class="saved-remove" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="bookmark_remove"
+                                          Text="@T["Bookmark_Remove"]" Click="@(() => RemoveAsync(item))" />
+                        </RadzenStack>
+                    </RadzenCard>
+                }
+            </RadzenStack>
+        </section>
+    }
+    @if (_items.Count < _total)
+    {
+        <RadzenButton id="saved-more" class="rz-mt-4" ButtonStyle="ButtonStyle.Light" Text="@T["Post_LoadMore"]" Click="LoadMoreAsync" />
+    }
+}
+
+@code {
+    public const int PageSize = 20;
+
+    private List<SavedItemResponse>? _items;
+    private int _total;
+    private int _page;
+    private string _search = string.Empty;
+    private MeResponse? _me;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+        await LoadMoreAsync();
+    }
+
+    private static string Link(SavedItemResponse item) => $"communities/{item.CommunityId}/posts/{item.TargetId}";
+
+    private async Task SearchAsync(string value)
+    {
+        _search = value;
+        _items = null;
+        _page = 0;
+        await LoadMoreAsync();
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListBookmarksAsync(null, _search, _page + 1, PageSize, CancellationToken.None));
+        if (result?.Value is not { } page)
+        {
+            _items ??= [];
+            return;
+        }
+
+        _page = page.Page;
+        _total = page.Total;
+        _items = [.. (_items ?? []).Concat(page.Items).DistinctBy(i => i.BookmarkId)];
+    }
+
+    private async Task RemoveAsync(SavedItemResponse item)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.SetPostSavedAsync(item.CommunityId, item.TargetId, false, CancellationToken.None));
+        if (status is { } code && (int)code < 300 && _items is not null)
+        {
+            _items.RemoveAll(i => i.BookmarkId == item.BookmarkId);
+            _total--;
+        }
+    }
+}

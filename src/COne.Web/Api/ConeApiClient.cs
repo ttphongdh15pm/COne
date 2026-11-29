@@ -94,6 +94,12 @@ public interface IConeApiClient
 
     Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken);
 
+    /// <summary>Saves or un-saves a published post for the current user (CT-072).</summary>
+    Task<HttpStatusCode> SetPostSavedAsync(Guid communityId, Guid postId, bool saved, CancellationToken cancellationToken);
+
+    /// <summary>The current user's saved items, newest first. <paramref name="type"/> null = every type.</summary>
+    Task<ApiResult<PagedResponse<SavedItemResponse>>> ListBookmarksAsync(string? type, string? search, int page, int pageSize, CancellationToken cancellationToken);
+
     /// <summary>Adds the emoji, or removes it when the user already reacted with it (CT-071). 409 at 20 different emoji.</summary>
     Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken);
 
@@ -334,6 +340,26 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
     public Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken) =>
         SendAsync<CommentListResponse>(
             HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/comments/settings", new SetCommentsEnabledRequest(enabled), cancellationToken);
+
+    public Task<HttpStatusCode> SetPostSavedAsync(Guid communityId, Guid postId, bool saved, CancellationToken cancellationToken) =>
+        SendForStatusAsync(saved ? HttpMethod.Put : HttpMethod.Delete, $"api/communities/{communityId}/posts/{postId}/bookmark", null, cancellationToken);
+
+    public Task<ApiResult<PagedResponse<SavedItemResponse>>> ListBookmarksAsync(
+        string? type, string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var query = $"page={page}&pageSize={pageSize}";
+        if (!string.IsNullOrWhiteSpace(type))
+        {
+            query += "&type=" + Uri.EscapeDataString(type);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query += "&search=" + Uri.EscapeDataString(search.Trim());
+        }
+
+        return SendAsync<PagedResponse<SavedItemResponse>>(HttpMethod.Get, $"api/me/bookmarks?{query}", null, cancellationToken);
+    }
 
     public Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(
         Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken) =>
