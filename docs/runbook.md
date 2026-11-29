@@ -28,3 +28,10 @@ Ghi lại ai giữ khóa khôi phục. Cùng biện pháp này áp dụng cho vo
 ### Sao lưu
 
 Theo bảng sao lưu ở TECH_SPEC (TS-15): sao chép volume `seaweed_data` sang ổ hoặc máy chủ thứ hai hằng ngày, giữ 30 ngày.
+
+## 2. Job nền (Hangfire)
+
+- Container `worker` chạy job; có thể chạy nhiều bản (`docker compose up -d --scale worker=2`), mỗi job chỉ một bản xử lý.
+- Dashboard: `https://<site>/ops/jobs`, đăng nhập bằng tài khoản có realm role `cone-admin`. Ở đây xem job đang chờ, đang chạy, đã xong, bị lỗi, và bấm chạy lại job lỗi.
+- Job lỗi sau 3 lần thử (1, 5, 15 phút) chuyển Failed và ghi log mức Error với EventId 6001. Cấu hình giám sát cảnh báo theo log này.
+- **Cài đặt đã có từ trước CT-006:** Keycloak chỉ đọc `cone-realm.json` khi tạo realm lần đầu. Vào Keycloak Admin → realm `cone` → Clients → `cone-web` → Valid redirect URIs, thêm `https://<site>/ops/signin-oidc`.

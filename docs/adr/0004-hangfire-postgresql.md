@@ -1,6 +1,6 @@
 # ADR-0004: Job hẹn giờ và hàng đợi dùng Hangfire với PostgreSQL
 
-- **Trạng thái:** Proposed
+- **Trạng thái:** Accepted (2026-11-29, CT-006)
 - **Ngày:** 2026-11-28
 - **Ticket:** CT-006
 

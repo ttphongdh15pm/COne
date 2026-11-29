@@ -21,18 +21,25 @@ public static class JobsSetup
     /// <summary>TS-10: three retries after 1, 5 and 15 minutes, then Failed.</summary>
     public static readonly int[] RetryDelaysInSeconds = [60, 300, 900];
 
-    public static IServiceCollection AddConeJobs(this IServiceCollection services, IConfiguration configuration)
+    /// <param name="services">The services.</param>
+    /// <param name="configuration">Reads the database connection.</param>
+    /// <param name="prepareSchema">
+    /// True in the Worker, which owns the hangfire schema and creates or upgrades it at start. The Api only enqueues jobs
+    /// and shows the dashboard, so it neither connects nor changes the schema while starting.
+    /// </param>
+    public static IServiceCollection AddConeJobs(this IServiceCollection services, IConfiguration configuration, bool prepareSchema)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var connectionString = InfrastructureServiceCollectionExtensions.BuildConnectionString(configuration);
 
-        services.AddHangfire((provider, config) => Configure(config, connectionString, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddHangfire((provider, config) => Configure(config, connectionString, provider.GetRequiredService<ILoggerFactory>(), prepareSchema));
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobs>();
         return services;
     }
 
     /// <summary>Storage, serializer and the global filters. Public for tests that run their own servers.</summary>
-    public static IGlobalConfiguration Configure(IGlobalConfiguration config, string connectionString, ILoggerFactory loggerFactory)
+    public static IGlobalConfiguration Configure(
+        IGlobalConfiguration config, string connectionString, ILoggerFactory loggerFactory, bool prepareSchema = true)
     {
         ArgumentNullException.ThrowIfNull(config);
         config
@@ -44,7 +51,7 @@ public static class JobsSetup
                 new PostgreSqlStorageOptions
                 {
                     SchemaName = SchemaName,
-                    PrepareSchemaIfNecessary = true,
+                    PrepareSchemaIfNecessary = prepareSchema,
 
                     // New jobs start within a couple of seconds instead of the default 15.
                     QueuePollInterval = TimeSpan.FromSeconds(2),

@@ -17,7 +17,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddConeAuthentication(builder.Configuration);
 builder.Services.AddUploadLimits(builder.Configuration);
-builder.Services.AddConeJobs(builder.Configuration);
+builder.Services.AddConeJobs(builder.Configuration, prepareSchema: false);
 builder.Services.AddJobsDashboard(builder.Configuration);
 builder.Services.AddSingleton<CoverImages>();
 builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));

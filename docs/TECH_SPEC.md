@@ -379,6 +379,15 @@ sequenceDiagram
 - Dùng **Hangfire** với kho PostgreSQL: vừa là hàng đợi vừa là scheduler, không cần RabbitMQ cho MVP; dashboard Hangfire chỉ mở cho Admin qua proxy
 - Retry có backoff: 1, 5, 15 phút; sau 3 lần chuyển trạng thái Failed và cảnh báo
 - Khóa idempotency: `(notification_id, user_id, channel)`
+
+**Hiện thực (CT-006)**
+
+- Hangfire 1.8 + `Hangfire.PostgreSql`, schema `hangfire` trong CSDL `cone`. **Worker** chạy server Hangfire và tạo/nâng cấp schema khi khởi động; **Api** chỉ đưa job vào hàng đợi và mở dashboard. Chạy nhiều container worker được: job lấy ra bằng khóa dòng (`FOR UPDATE SKIP LOCKED`) nên mỗi job chỉ một worker chạy
+- Job hẹn giờ: server quét mỗi 15 giây (sai lệch tối đa khoảng 15 giây, trong mức 1 phút). Job mới bắt đầu trong khoảng 2 giây (`QueuePollInterval`)
+- Retry toàn cục: 3 lần sau 1, 5, 15 phút rồi Failed; khi Failed ghi log mức Error (EventId 6001) để giám sát cảnh báo (TS-14). Admin chạy lại job từ dashboard
+- Port `IBackgroundJobs` (Enqueue, Schedule, Cancel) trong Application; tham số job là id, không phải entity
+- Idempotency: `IIdempotencyStore.RunOnceAsync(key, ...)` ghi khóa vào bảng `job_idempotency_keys` (khóa chính, `ON CONFLICT DO NOTHING`); việc lỗi thì trả khóa lại để lần retry làm tiếp. Job hằng ngày `cleanup-idempotency-keys` xóa khóa cũ hơn 30 ngày
+- Dashboard: `/ops/jobs` trên Api, chỉ Admin (realm role `cone-admin`). Đăng nhập Keycloak bằng client `cone-web` (redirect `/ops/signin-oidc`) vào cookie riêng `cone.ops` chỉ dùng cho `/ops`; bearer token không mở được dashboard
 - Nhiều worker chạy song song không xử lý trùng (Hangfire tự khóa job qua PostgreSQL)
 
 ---

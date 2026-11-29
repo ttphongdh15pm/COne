@@ -10,7 +10,7 @@ builder.Logging.AddJsonConsole();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddConeJobs(builder.Configuration);
+builder.Services.AddConeJobs(builder.Configuration, prepareSchema: true);
 
 // The Hangfire server (CT-006). Run as many worker containers as needed: each job is taken by one of them.
 builder.Services.AddHangfireServer(options =>
