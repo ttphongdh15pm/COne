@@ -66,6 +66,9 @@ public sealed record ReadStatsResponse(
     DateTimeOffset? LastReminderAt,
     DateTimeOffset? NextReminderAt);
 
+/// <summary>Important and urgent posts the user has not opened yet (FR-27).</summary>
+public sealed record UnreadCountResponse(int Count);
+
 public sealed record ReminderResponse(int Reminded, DateTimeOffset? NextReminderAt);
 
 /// <summary>A future time (UTC or with an offset).</summary>

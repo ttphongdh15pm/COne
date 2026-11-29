@@ -1,0 +1,61 @@
+@page "/communities/{CommunityId:guid}/posts/{PostId:guid}"
+@using System.Net
+@using COne.Contracts.Users
+@using COne.Web.Components.Posts
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@* The full announcement. Opening it counts as reading it (FR-23, FR-27). *@
+<PageTitle>@(_post?.Title ?? T["Post_Feed"]) · @T["App_Title"]</PageTitle>
+
+<RadzenButton id="back" ButtonStyle="ButtonStyle.Light" Icon="arrow_back" Text="@T["Channel_Back"]" class="rz-mb-4"
+              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_post is null)
+{
+    <RadzenAlert id="post-not-found" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Post_NotFound"]</RadzenAlert>
+}
+else
+{
+    <PostCard Post="@_post" TimeZoneId="@_me?.TimeZoneId" CurrentUserId="@_me?.Id" OnConfirm="ConfirmAsync"
+              OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
+}
+
+@code {
+    private PostResponse? _post;
+    private MeResponse? _me;
+    private bool _loading = true;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    [Parameter]
+    public Guid PostId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(CommunityId, PostId, CancellationToken.None));
+        _post = result is { Value: { Status: PostStatuses.Published } post } ? post : null;
+        if (_post is not null)
+        {
+            await SessionGuard.RunAsync(Navigation, () => Api.RecordPostViewAsync(CommunityId, PostId, CancellationToken.None));
+        }
+
+        _loading = false;
+    }
+
+    private async Task ConfirmAsync(PostResponse post)
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ConfirmPostReadAsync(CommunityId, post.Id, CancellationToken.None));
+        if (result is { IsSuccess: true, Value: { } confirmed })
+        {
+            _post = confirmed;
+        }
+    }
+}

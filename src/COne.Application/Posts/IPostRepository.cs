@@ -22,9 +22,11 @@ public interface IPostRepository
     /// <summary>
     /// Published posts, pinned first, newest first. <paramref name="channelId"/> null = whole community.
     /// <paramref name="expired"/> false = the feed (not expired at <paramref name="now"/>), true = the archive of expired posts.
+    /// <paramref name="importantOnly"/> keeps important and urgent posts only (FR-27).
     /// </summary>
     Task<PostPage> ListPublishedAsync(
-        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken);
+        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken,
+        bool importantOnly = false);
 
     /// <summary>The author's drafts and scheduled posts.</summary>
     Task<IReadOnlyList<PostRow>> ListDraftsAsync(Guid communityId, Guid authorId, CancellationToken cancellationToken);

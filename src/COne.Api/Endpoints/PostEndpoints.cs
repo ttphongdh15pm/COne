@@ -21,14 +21,14 @@ public static class PostEndpoints
     {
         var channel = app.MapGroup("/api/communities/{communityId:guid}/channels/{channelId:guid}/posts").WithTags("Posts").RequireAuthorization();
         channel.MapPost("/", CreateAsync).RequireCommunityPermission(CommunityPermission.CreatePost).WithName("CreatePost");
-        channel.MapGet("/", (Guid communityId, Guid channelId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
-                ListAsync(communityId, channelId, page, pageSize, posts, files, http, ct))
+        channel.MapGet("/", (Guid communityId, Guid channelId, int? page, int? pageSize, bool? important, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
+                ListAsync(communityId, channelId, page, pageSize, posts, files, http, ct, importantOnly: important == true))
             .RequireCommunityPermission(CommunityPermission.ReadPosts)
             .WithName("ListChannelPosts");
 
         var community = app.MapGroup("/api/communities/{communityId:guid}/posts").WithTags("Posts").RequireAuthorization();
-        community.MapGet("/", (Guid communityId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
-                ListAsync(communityId, null, page, pageSize, posts, files, http, ct))
+        community.MapGet("/", (Guid communityId, int? page, int? pageSize, bool? important, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
+                ListAsync(communityId, null, page, pageSize, posts, files, http, ct, importantOnly: important == true))
             .RequireCommunityPermission(CommunityPermission.ReadPosts)
             .WithName("ListCommunityPosts");
         community.MapGet("/archive", (Guid communityId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct) =>
@@ -50,6 +50,14 @@ public static class PostEndpoints
         community.MapGet("/{postId:guid}/reads", ReadStatsAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("GetPostReadStats");
         community.MapGet("/{postId:guid}/reads.csv", ReadStatsCsvAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("ExportPostReadStats");
         community.MapPost("/{postId:guid}/remind", RemindAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("RemindPostReaders");
+        community.MapGet("/important/unread", async (Guid communityId, ReadService reads, HttpContext http, CancellationToken ct) =>
+                Results.Ok(new UnreadCountResponse(await reads.CountUnreadImportantAsync(http.GetCurrentUser(), communityId, ct))))
+            .RequireCommunityPermission(CommunityPermission.ReadPosts)
+            .WithName("CountUnreadImportantPosts");
+        community.MapPost("/{postId:guid}/view", async (Guid communityId, Guid postId, ReadService reads, HttpContext http, CancellationToken ct) =>
+                await reads.RecordViewAsync(http.GetCurrentUser(), communityId, postId, ct) == PostStatusCode.Ok ? Results.NoContent() : Results.NotFound())
+            .RequireCommunityPermission(CommunityPermission.ReadPosts)
+            .WithName("RecordPostView");
         community.MapGet("/drafts", ListDraftsAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("ListMyDrafts");
         community.MapGet("/{postId:guid}", GetAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("GetPost");
         community.MapPut("/{postId:guid}", UpdateAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("UpdatePost");
@@ -92,17 +100,16 @@ public static class PostEndpoints
 
     private static async Task<IResult> ListAsync(
         Guid communityId, Guid? channelId, int? page, int? pageSize, PostService posts, PostFiles files, HttpContext http, CancellationToken ct,
-        bool archive = false)
+        bool archive = false, bool importantOnly = false)
     {
         var user = http.GetCurrentUser();
         var current = Math.Max(page ?? 1, 1);
         var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, PostService.MaxPageSize);
-        var result = await posts.ListAsync(communityId, channelId, current, size, ct, archive);
+        var result = await posts.ListAsync(communityId, channelId, current, size, ct, archive, importantOnly);
         var canEditAny = await posts.CanEditAnyAsync(user, communityId, ct);
 
-        // FR-23: showing the posts counts as having seen them.
+        // A post counts as seen once it is opened (POST .../view), not when the feed lists it (CT-034).
         var reads = http.RequestServices.GetRequiredService<ReadService>();
-        await reads.RecordViewsAsync(user, result.Items.Select(r => r.Post), ct);
         var confirmed = await reads.ListConfirmedAsync(user, [.. result.Items.Select(r => r.Post.Id)], ct);
         var canViewAnyStats = await reads.CanViewAnyStatsAsync(user, communityId, ct);
         return Results.Ok(new PagedResponse<PostResponse>(
@@ -335,7 +342,6 @@ public static class PostEndpoints
         }
 
         var reads = http.RequestServices.GetRequiredService<ReadService>();
-        await reads.RecordViewsAsync(user, [row.Post], ct);
         var confirmed = (await reads.ListConfirmedAsync(user, [row.Post.Id], ct)).Contains(row.Post.Id);
         return Results.Ok(files.ToResponse(
             row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct), confirmed, await reads.CanViewAnyStatsAsync(user, communityId, ct)));

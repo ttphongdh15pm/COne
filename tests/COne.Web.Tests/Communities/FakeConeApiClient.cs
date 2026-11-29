@@ -204,10 +204,24 @@ internal sealed class FakeConeApiClient : IConeApiClient
         Posts.Add(post);
     }
 
-    public Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
-        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken)
+    public int UnreadImportant { get; set; }
+
+    public List<Guid> ViewedPosts { get; } = [];
+
+    public Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult<UnreadCountResponse?>(new UnreadCountResponse(UnreadImportant));
+
+    public Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
-        var published = Posts.Where(p => p.Status == PostStatuses.Published && (channelId is null || p.ChannelId == channelId))
+        ViewedPosts.Add(postId);
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false)
+    {
+        var published = Posts.Where(p => p.Status == PostStatuses.Published && (channelId is null || p.ChannelId == channelId)
+                                         && (!importantOnly || p.Importance != PostImportances.Normal))
             .OrderByDescending(p => p.PublishedAt).ToList();
         var items = published.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>(items, published.Count, page, pageSize)));

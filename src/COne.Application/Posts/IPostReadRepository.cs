@@ -13,6 +13,12 @@ public interface IPostReadRepository
     /// <summary>Records that the user saw these posts; already recorded views are kept as they are.</summary>
     Task RecordViewsAsync(Guid userId, IReadOnlyCollection<Guid> postIds, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// FR-27: published, not expired, important or urgent posts of the community that the user has not opened. The user's own
+    /// posts do not count.
+    /// </summary>
+    Task<int> CountUnreadImportantAsync(Guid communityId, Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<PostRead?> FindAsync(Guid postId, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Which of these posts the user has confirmed.</summary>

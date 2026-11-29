@@ -66,9 +66,25 @@ else
         }
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" class="rz-mt-6">
             <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-m-0">@T["Post_Feed"]</RadzenText>
-            <RadzenLink id="post-archive" Path="@($"communities/{CommunityId}/posts/archive")" Text="@T["Post_Archive"]" />
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center">
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" AlignItems="AlignItems.Center" id="feed-filter" role="group" aria-label="@T["Post_Filter"]">
+                    <RadzenButton id="filter-all" Size="ButtonSize.Small" Text="@T["Post_FilterAll"]" aria-pressed="@((!_importantOnly).ToString().ToLowerInvariant())"
+                                  ButtonStyle="@(_importantOnly ? ButtonStyle.Light : ButtonStyle.Primary)" Click="@(() => _importantOnly = false)" />
+                    <RadzenButton id="filter-important" Size="ButtonSize.Small" Icon="priority_high" aria-pressed="@(_importantOnly.ToString().ToLowerInvariant())"
+                                  ButtonStyle="@(_importantOnly ? ButtonStyle.Primary : ButtonStyle.Light)" Click="@(() => _importantOnly = true)">
+                        @T["Post_FilterImportant"]
+                        @if (_unreadImportant > 0)
+                        {
+                            <RadzenBadge id="unread-important" BadgeStyle="BadgeStyle.Danger" IsPill="true" class="rz-ms-1"
+                                         Text="@_unreadImportant.ToString(T.Culture)" title="@T.Format("Post_UnreadImportant", _unreadImportant)" />
+                        }
+                    </RadzenButton>
+                </RadzenStack>
+                <RadzenLink id="post-archive" Path="@($"communities/{CommunityId}/posts/archive")" Text="@T["Post_Archive"]" />
+            </RadzenStack>
         </RadzenStack>
-        <PostFeed CommunityId="@CommunityId" CanPin="@(_community.MyRole is "Owner" or "Moderator")" CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId" />
+        <PostFeed CommunityId="@CommunityId" CanPin="@(_community.MyRole is "Owner" or "Moderator")" CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId"
+                  ImportantOnly="@_importantOnly" />
     }
     @if (_community.MyRole is not null)
     {
@@ -108,6 +124,8 @@ else
     private bool _error;
     private bool _confirmLeave;
     private bool _leaveError;
+    private bool _importantOnly;
+    private int _unreadImportant;
 
     [Parameter]
     public Guid CommunityId { get; set; }
@@ -125,6 +143,9 @@ else
         _community = result?.Value;
         _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
         await LoadChannelsAsync();
+        _unreadImportant = _community is { MyRole: not null }
+            ? (await SessionGuard.RunAsync(Navigation, () => Api.CountUnreadImportantAsync(CommunityId, CancellationToken.None)))?.Count ?? 0
+            : 0;
         _loading = false;
     }
 

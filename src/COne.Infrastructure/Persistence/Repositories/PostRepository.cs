@@ -25,13 +25,15 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
     }
 
     public async Task<PostPage> ListPublishedAsync(
-        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken)
+        Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken,
+        bool importantOnly = false)
     {
         var query =
             from post in context.Posts.AsNoTracking()
             join author in context.Users.AsNoTracking() on post.AuthorId equals author.Id
             where post.CommunityId == communityId && post.Status == PostStatus.Published && (channelId == null || post.ChannelId == channelId)
                   && (expired ? post.ExpiresAt != null && post.ExpiresAt <= now : post.ExpiresAt == null || post.ExpiresAt > now)
+                  && (!importantOnly || post.Importance != Importance.Normal)
             select new { post, author };
 
         var total = await query.CountAsync(cancellationToken);

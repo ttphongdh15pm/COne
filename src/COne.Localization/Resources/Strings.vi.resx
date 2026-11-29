@@ -639,4 +639,25 @@
   <data name="Post_UrgentNote" xml:space="preserve">
     <value>Bài Khẩn được đưa lên đầu feed và luôn yêu cầu xác nhận đã đọc.</value>
   </data>
+  <data name="Post_Open" xml:space="preserve">
+    <value>Xem chi tiết</value>
+  </data>
+  <data name="Post_NotFound" xml:space="preserve">
+    <value>Thông báo không tồn tại hoặc đã bị xóa.</value>
+  </data>
+  <data name="Post_Filter" xml:space="preserve">
+    <value>Bộ lọc</value>
+  </data>
+  <data name="Post_FilterAll" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="Post_FilterImportant" xml:space="preserve">
+    <value>Quan trọng</value>
+  </data>
+  <data name="Post_UnreadImportant" xml:space="preserve">
+    <value>{0} bài Quan trọng/Khẩn chưa đọc</value>
+  </data>
+  <data name="Post_NoImportant" xml:space="preserve">
+    <value>Chưa có thông báo quan trọng.</value>
+  </data>
 </root>

@@ -118,4 +118,56 @@ public sealed class PostImportanceTests(ApiFactory factory) : IClassFixture<ApiF
 
         feed.Items.Select(p => p.Title).ShouldBe(["Pinned", "New urgent", "Old urgent", "Important", "Newest normal"]);
     }
+
+    private static async Task<int> UnreadAsync(HttpClient client, Setup s) =>
+        (await client.GetFromJsonAsync<UnreadCountResponse>(s.Posts("/important/unread"))).ShouldNotBeNull().Count;
+
+    [Fact]
+    public async Task The_important_filter_keeps_important_and_urgent_posts()
+    {
+        using var s = await SetupAsync();
+        await PublishAsync(s, "Normal", PostImportances.Normal);
+        await PublishAsync(s, "Important", PostImportances.Important);
+        await PublishAsync(s, "Urgent", PostImportances.Urgent);
+
+        var community = (await s.Member.GetFromJsonAsync<PagedResponse<PostResponse>>(s.Posts("?important=true"))).ShouldNotBeNull();
+        var channel = (await s.Member.GetFromJsonAsync<PagedResponse<PostResponse>>(new Uri($"{s.ChannelPosts()}?important=true", UriKind.Relative))).ShouldNotBeNull();
+        var all = (await s.Member.GetFromJsonAsync<PagedResponse<PostResponse>>(s.Posts())).ShouldNotBeNull();
+
+        community.Items.Select(p => p.Title).ShouldBe(["Urgent", "Important"]);
+        community.Total.ShouldBe(2);
+        channel.Items.Select(p => p.Title).ShouldBe(["Urgent", "Important"]);
+        all.Total.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Unread_counts_important_posts_until_they_are_opened_or_confirmed()
+    {
+        using var s = await SetupAsync();
+        await PublishAsync(s, "Normal", PostImportances.Normal);
+        var important = await PublishAsync(s, "Important", PostImportances.Important);
+        var urgent = await PublishAsync(s, "Urgent", PostImportances.Urgent);
+
+        (await UnreadAsync(s.Member, s)).ShouldBe(2);
+        (await UnreadAsync(s.Owner, s)).ShouldBe(0);
+
+        // Listing the feed is not reading.
+        (await s.Member.GetAsync(s.Posts())).EnsureSuccessStatusCode();
+        (await UnreadAsync(s.Member, s)).ShouldBe(2);
+
+        (await s.Member.PostAsync(s.Posts($"/{important.Id}/view"), null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await UnreadAsync(s.Member, s)).ShouldBe(1);
+        (await s.Member.PostAsync(s.Posts($"/{urgent.Id}/confirm"), null)).EnsureSuccessStatusCode();
+        (await UnreadAsync(s.Member, s)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Drafts_cannot_be_marked_as_viewed()
+    {
+        using var s = await SetupAsync();
+        using var created = await s.Owner.PostAsJsonAsync(s.ChannelPosts(), new CreatePostRequest("Draft", null, Importance: PostImportances.Important));
+        var draft = (await created.Content.ReadFromJsonAsync<PostResponse>()).ShouldNotBeNull();
+
+        (await s.Member.PostAsync(s.Posts($"/{draft.Id}/view"), null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
 }

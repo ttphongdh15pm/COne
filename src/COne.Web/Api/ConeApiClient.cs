@@ -82,7 +82,20 @@ public interface IConeApiClient
     Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken);
 
     /// <summary>Published posts, pinned first, newest first; <paramref name="channelId"/> null = whole community.</summary>
-    Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken);
+    /// <param name="communityId">The community.</param>
+    /// <param name="channelId">One channel, or null for the whole community.</param>
+    /// <param name="page">1-based page.</param>
+    /// <param name="pageSize">Posts per page.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <param name="importantOnly">Only important and urgent posts (FR-27).</param>
+    Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false);
+
+    /// <summary>Important and urgent posts the user has not opened (FR-27). Null when it cannot be read.</summary>
+    Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken);
+
+    /// <summary>The user opened the post (FR-23, FR-27).</summary>
+    Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
 
     /// <summary>Posts whose end date has passed (FR-21: hidden from the feed, kept in the archive).</summary>
     Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken);
@@ -290,14 +303,19 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
             .ConfigureAwait(false)).Value?.Html;
 
     public Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
-        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken) =>
-        SendAsync<PagedResponse<PostResponse>>(
-            HttpMethod.Get,
-            channelId is { } channel
-                ? $"api/communities/{communityId}/channels/{channel}/posts?page={page}&pageSize={pageSize}"
-                : $"api/communities/{communityId}/posts?page={page}&pageSize={pageSize}",
-            null,
-            cancellationToken);
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false)
+    {
+        var path = channelId is { } channel ? $"api/communities/{communityId}/channels/{channel}/posts" : $"api/communities/{communityId}/posts";
+        var filter = importantOnly ? "&important=true" : string.Empty;
+        return SendAsync<PagedResponse<PostResponse>>(HttpMethod.Get, $"{path}?page={page}&pageSize={pageSize}{filter}", null, cancellationToken);
+    }
+
+    public async Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken) =>
+        (await SendAsync<UnreadCountResponse>(HttpMethod.Get, $"api/communities/{communityId}/posts/important/unread", null, cancellationToken)
+            .ConfigureAwait(false)).Value;
+
+    public Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/view", null, cancellationToken);
 
     public Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken) =>
         SendAsync<PagedResponse<PostResponse>>(HttpMethod.Get, $"api/communities/{communityId}/posts/archive?page={page}&pageSize={pageSize}", null, cancellationToken);

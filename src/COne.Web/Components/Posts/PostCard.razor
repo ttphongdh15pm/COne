@@ -25,7 +25,16 @@
                         <RadzenIcon Icon="priority_high" aria-hidden="true" />@T["Post_Important"]
                     </span>
                 }
-                <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">@Post.Title</RadzenText>
+                <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">
+                    @if (Compact && Post.Status == PostStatuses.Published)
+                    {
+                        <a href="@DetailPath" class="post-title-link">@Post.Title</a>
+                    }
+                    else
+                    {
+                        @Post.Title
+                    }
+                </RadzenText>
             </RadzenStack>
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem">
             @if (CanPin && OnPin.HasDelegate)
@@ -55,7 +64,11 @@
                 <span class="post-expires"> · @T.Format("Post_ExpiresAt", LocalTime.Format(expires, TimeZoneId, T.Culture))</span>
             }
         </RadzenText>
-        <RichTextView Html="@Post.BodyHtml" class="post-body" />
+        <RichTextView Html="@Post.BodyHtml" class="@(Compact ? "post-body post-body-compact" : "post-body")" />
+        @if (Compact && Post.Status == PostStatuses.Published)
+        {
+            <RadzenLink class="post-open" Path="@DetailPath" Text="@T["Post_Open"]" />
+        }
         @if (Post.RequiresReadConfirmation || Post.CanViewReadStats)
         {
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
@@ -127,6 +140,12 @@
     /// <summary>The signed-in user, so authors are not asked to confirm their own posts.</summary>
     [Parameter]
     public Guid? CurrentUserId { get; set; }
+
+    /// <summary>Feed view: a short body and a link to the full post. Opening the post counts as reading it (FR-27).</summary>
+    [Parameter]
+    public bool Compact { get; set; }
+
+    private string DetailPath => $"communities/{Post.CommunityId}/posts/{Post.Id}";
 
     private bool IsMine => CurrentUserId == Post.AuthorId;
 

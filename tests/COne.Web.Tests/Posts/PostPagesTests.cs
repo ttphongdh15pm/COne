@@ -620,4 +620,67 @@ public sealed class PostPagesTests : IDisposable
         choices.Count.ShouldBe(2);
         choices.ShouldAllBe(c => c != null && !c.Contains(PostImportances.Urgent, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Feed_cards_link_to_the_full_post()
+    {
+        var post = FakeConeApiClient.SamplePost("Long read", PostStatuses.Published) with { CommunityId = _community.Id };
+        _api.Posts.Add(post);
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
+        feed.WaitForAssertion(() => feed.Find(".post-open"));
+
+        feed.Find(".post-open").GetAttribute("href").ShouldEndWith($"communities/{_community.Id}/posts/{post.Id}");
+        feed.Find(".post-body").ClassList.ShouldContain("post-body-compact");
+        _api.ViewedPosts.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Opening_a_post_shows_it_in_full_and_counts_as_read()
+    {
+        var post = FakeConeApiClient.SamplePost("Long read", PostStatuses.Published) with { CommunityId = _community.Id };
+        _api.Posts.Add(post);
+
+        var page = _context.Render<PostDetail>(p => p.Add(d => d.CommunityId, _community.Id).Add(d => d.PostId, post.Id));
+
+        page.WaitForAssertion(() => page.Find(".post-card"));
+        page.FindAll(".post-body-compact").ShouldBeEmpty();
+        page.FindAll(".post-open").ShouldBeEmpty();
+        _api.ViewedPosts.ShouldBe([post.Id]);
+    }
+
+    [Fact]
+    public void Opening_a_missing_post_explains_it()
+    {
+        var page = _context.Render<PostDetail>(p => p.Add(d => d.CommunityId, _community.Id).Add(d => d.PostId, Guid.CreateVersion7()));
+
+        page.WaitForAssertion(() => page.Find("#post-not-found"));
+        _api.ViewedPosts.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_important_filter_shows_only_important_posts_and_the_unread_badge()
+    {
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Plain", PostStatuses.Published) with { CommunityId = _community.Id });
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Big news", PostStatuses.Published) with { CommunityId = _community.Id, Importance = PostImportances.Urgent });
+        _api.UnreadImportant = 3;
+
+        var page = _context.Render<CommunityDetail>(p => p.Add(d => d.CommunityId, _community.Id));
+        page.WaitForAssertion(() => page.FindAll(".post-card").Count.ShouldBe(2));
+        page.Find("#unread-important").TextContent.ShouldContain("3");
+
+        page.Find("#filter-important").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".post-card").ShouldHaveSingleItem().TextContent.ShouldContain("Big news"));
+        page.Find("#filter-important").GetAttribute("aria-pressed").ShouldBe("true");
+    }
+
+    [Fact]
+    public void No_badge_when_everything_important_was_read()
+    {
+        var page = _context.Render<CommunityDetail>(p => p.Add(d => d.CommunityId, _community.Id));
+        page.WaitForAssertion(() => page.Find("#filter-important"));
+
+        page.FindAll("#unread-important").ShouldBeEmpty();
+    }
 }

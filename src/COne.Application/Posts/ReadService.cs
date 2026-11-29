@@ -26,13 +26,33 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
     public const string ReminderNotificationType = "post.read.reminder";
     public const string PostTarget = "post";
 
-    /// <summary>Showing posts to a reader counts as a view. Authors do not count for their own posts.</summary>
-    public Task RecordViewsAsync(CurrentUser user, IEnumerable<Post> shown, CancellationToken cancellationToken)
+    /// <summary>Authors do not count as readers of their own posts.</summary>
+    private Task RecordViewsAsync(CurrentUser user, IEnumerable<Post> shown, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(shown);
         var ids = shown.Where(p => p.IsPublished && p.AuthorId != user.UserId).Select(p => p.Id).ToList();
         return ids.Count == 0 ? Task.CompletedTask : reads.RecordViewsAsync(user.UserId, ids, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <summary>FR-23/FR-27: the reader opened the post. Only published posts of the community count.</summary>
+    public async Task<PostStatusCode> RecordViewAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || !post.IsPublished)
+        {
+            return PostStatusCode.NotFound;
+        }
+
+        await RecordViewsAsync(user, [post], cancellationToken).ConfigureAwait(false);
+        return PostStatusCode.Ok;
+    }
+
+    public Task<int> CountUnreadImportantAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return reads.CountUnreadImportantAsync(communityId, user.UserId, timeProvider.GetUtcNow(), cancellationToken);
     }
 
     public Task<IReadOnlySet<Guid>> ListConfirmedAsync(CurrentUser user, IReadOnlyCollection<Guid> postIds, CancellationToken cancellationToken)

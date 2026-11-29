@@ -240,11 +240,13 @@ public sealed class PostService(
     }
 
     /// <summary>The feed, or with <paramref name="archive"/> the posts that expired (FR-21: hidden from the feed, still findable).</summary>
-    public Task<PostPage> ListAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool archive = false)
+    public Task<PostPage> ListAsync(
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool archive = false, bool importantOnly = false)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-        return posts.ListPublishedAsync(communityId, channelId, archive, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, cancellationToken);
+        return posts.ListPublishedAsync(
+            communityId, channelId, archive, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, cancellationToken, importantOnly);
     }
 
     /// <summary>
