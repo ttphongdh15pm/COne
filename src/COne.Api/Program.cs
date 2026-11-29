@@ -20,6 +20,7 @@ builder.Services.AddUploadLimits(builder.Configuration);
 builder.Services.AddConeJobs(builder.Configuration, prepareSchema: false);
 builder.Services.AddJobsDashboard(builder.Configuration);
 builder.Services.AddSingleton<CoverImages>();
+builder.Services.AddSingleton<PostFiles>();
 builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
@@ -50,6 +51,7 @@ app.MapCommunityCoverEndpoints();
 app.MapChannelEndpoints();
 app.MapMemberEndpoints();
 app.MapContentEndpoints();
+app.MapPostEndpoints();
 
 app.Run();
 

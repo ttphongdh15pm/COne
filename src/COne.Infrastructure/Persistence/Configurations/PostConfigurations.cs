@@ -17,6 +17,8 @@ public sealed class PostConfiguration : IEntityTypeConfiguration<Post>
         builder.Property(p => p.Title).HasMaxLength(Post.MaxTitleLength);
         builder.Property(p => p.Importance).HasConversion<string>().HasMaxLength(16);
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(p => p.CoverImageKey).HasMaxLength(Post.MaxCoverImageKeyLength);
+        builder.Ignore(p => p.IsPublished);
         builder.HasQueryFilter(p => p.DeletedAt == null);
 
         builder.HasOne<Community>().WithMany().HasForeignKey(p => p.CommunityId).OnDelete(DeleteBehavior.Cascade);

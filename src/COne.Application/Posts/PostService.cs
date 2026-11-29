@@ -1,0 +1,250 @@
+using COne.Application.Authorization;
+using COne.Application.Content;
+using COne.Domain.Communities;
+using COne.Domain.Posts;
+
+namespace COne.Application.Posts;
+
+public enum PostStatusCode
+{
+    Ok = 0,
+    NotFound = 1,
+    Forbidden = 2,
+    Invalid = 3,
+    Conflict = 4,
+}
+
+public sealed record PostOutcome(PostStatusCode Status, Post? Post = null, string? RemovedKey = null);
+
+/// <summary>
+/// Announcements (FR-20, CT-030). The endpoint filter checks the permission named on the route; this service adds what
+/// depends on the post itself: drafts belong to their author, others need EditAnyPost/DeleteAnyPost, posting needs
+/// CreatePost in the post's channel (so the channel's "members can post" flag counts), archived channels take no posts.
+/// </summary>
+public sealed class PostService(IPostRepository posts, IRichText richText, CommunityAuthorizer authorizer, TimeProvider timeProvider)
+{
+    public const int MaxPageSize = 50;
+
+    public async Task<PostOutcome> CreateDraftAsync(
+        CurrentUser user, Guid communityId, Guid channelId, string title, string? bodyHtml, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var channel = await posts.FindChannelAsync(communityId, channelId, cancellationToken).ConfigureAwait(false);
+        if (channel is null)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        if (channel.IsArchived)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        if (!ValidTitle(title) || bodyHtml is { Length: > Post.MaxBodyLength })
+        {
+            return new PostOutcome(PostStatusCode.Invalid);
+        }
+
+        var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
+        var post = Post.CreateDraft(communityId, channelId, user.UserId, title, html, Importance.Normal, false, timeProvider.GetUtcNow(), richText.ToPlainText(html));
+        posts.Add(post);
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Saves title and body; used by auto-save while drafting and for edits after publishing.</summary>
+    public async Task<PostOutcome> UpdateAsync(
+        CurrentUser user, Guid communityId, Guid postId, string title, string? bodyHtml, CancellationToken cancellationToken)
+    {
+        var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null)
+        {
+            return new PostOutcome(status);
+        }
+
+        if (!ValidTitle(title) || bodyHtml is { Length: > Post.MaxBodyLength })
+        {
+            return new PostOutcome(PostStatusCode.Invalid);
+        }
+
+        var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
+        post.UpdateContent(title, html, richText.ToPlainText(html), timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Only the author publishes a draft, and only while allowed to post in its channel.</summary>
+    public async Task<PostOutcome> PublishAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || post.AuthorId != user.UserId)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        if (post.IsPublished)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        var channel = await posts.FindChannelAsync(communityId, post.ChannelId, cancellationToken).ConfigureAwait(false);
+        if (channel is null || channel.IsArchived)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        if (await authorizer.AuthorizeAsync(user, communityId, CommunityPermission.CreatePost, post.ChannelId, cancellationToken).ConfigureAwait(false)
+            != AuthorizationOutcome.Allowed)
+        {
+            return new PostOutcome(PostStatusCode.Forbidden);
+        }
+
+        post.Publish(timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Soft delete (TS-7.2): the author, or anyone with DeleteAnyPost for published posts.</summary>
+    public async Task<PostOutcome> DeleteAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null || (!post.IsPublished && post.AuthorId != user.UserId))
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        if (post.AuthorId != user.UserId
+            && await authorizer.AuthorizeAsync(user, communityId, CommunityPermission.DeleteAnyPost, null, cancellationToken).ConfigureAwait(false)
+            != AuthorizationOutcome.Allowed)
+        {
+            return new PostOutcome(PostStatusCode.Forbidden);
+        }
+
+        post.MarkDeleted(timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    public async Task<PostOutcome> AddAttachmentAsync(
+        CurrentUser user, Guid communityId, Guid postId, string fileName, string contentType, long sizeBytes, string storageKey,
+        CancellationToken cancellationToken)
+    {
+        var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null)
+        {
+            return new PostOutcome(status);
+        }
+
+        if ((await posts.ListAttachmentsAsync(postId, cancellationToken).ConfigureAwait(false)).Count >= Post.MaxAttachments)
+        {
+            return new PostOutcome(PostStatusCode.Conflict);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        posts.Add(Attachment.Create(postId, SafeFileName(fileName), contentType, sizeBytes, storageKey, now));
+        post.MarkEdited(now);
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>Returns the storage key of the removed file so the caller can delete it.</summary>
+    public async Task<PostOutcome> RemoveAttachmentAsync(
+        CurrentUser user, Guid communityId, Guid postId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null)
+        {
+            return new PostOutcome(status);
+        }
+
+        var attachment = (await posts.ListAttachmentsAsync(postId, cancellationToken).ConfigureAwait(false)).FirstOrDefault(a => a.Id == attachmentId);
+        if (attachment is null)
+        {
+            return new PostOutcome(PostStatusCode.NotFound);
+        }
+
+        posts.Remove(attachment);
+        post.MarkEdited(timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post, attachment.StorageKey);
+    }
+
+    /// <summary>Sets (or clears, with null) the cover image. Returns the replaced file's key in <see cref="PostOutcome.RemovedKey"/>.</summary>
+    public async Task<PostOutcome> SetCoverImageAsync(CurrentUser user, Guid communityId, Guid postId, string? key, CancellationToken cancellationToken)
+    {
+        var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
+        if (post is null)
+        {
+            return new PostOutcome(status);
+        }
+
+        var previous = post.SetCoverImage(key, timeProvider.GetUtcNow());
+        await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new PostOutcome(PostStatusCode.Ok, post, previous != key ? previous : null);
+    }
+
+    /// <summary>A post as the user may see it: published posts for readers, drafts for their author only.</summary>
+    public async Task<PostRow?> GetAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var row = await posts.FindRowAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        return row is not null && (row.Post.IsPublished || row.Post.AuthorId == user.UserId) ? row : null;
+    }
+
+    public Task<PostPage> ListAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+        return posts.ListPublishedAsync(communityId, channelId, (page - 1) * pageSize, pageSize, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<PostRow>> ListDraftsAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return posts.ListDraftsAsync(communityId, user.UserId, cancellationToken);
+    }
+
+    /// <summary>Whether the user may change this post (shown as an "Edit" button).</summary>
+    public async Task<bool> CanEditAsync(CurrentUser user, Post post, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(post);
+        return post.AuthorId == user.UserId
+               || (post.IsPublished && await CanEditAnyAsync(user, post.CommunityId, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>EditAnyPost in the community; checked once per feed page instead of once per post.</summary>
+    public async Task<bool> CanEditAnyAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken) =>
+        await authorizer.AuthorizeAsync(user, communityId, CommunityPermission.EditAnyPost, null, cancellationToken).ConfigureAwait(false)
+        == AuthorizationOutcome.Allowed;
+
+    private async Task<(PostStatusCode Status, Post? Post)> FindEditableAsync(
+        CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+
+        // Someone else's draft does not exist as far as this user is concerned.
+        if (post is null || (!post.IsPublished && post.AuthorId != user.UserId))
+        {
+            return (PostStatusCode.NotFound, null);
+        }
+
+        return await CanEditAsync(user, post, cancellationToken).ConfigureAwait(false) ? (PostStatusCode.Ok, post) : (PostStatusCode.Forbidden, null);
+    }
+
+    private static bool ValidTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Trim().Length <= Post.MaxTitleLength;
+
+    private static string SafeFileName(string fileName)
+    {
+        var name = Path.GetFileName((fileName ?? string.Empty).Replace('\\', '/')).Trim();
+        if (name.Length == 0)
+        {
+            return "file";
+        }
+
+        return name.Length > Attachment.MaxFileNameLength ? name[^Attachment.MaxFileNameLength..] : name;
+    }
+}

@@ -3,6 +3,7 @@ using COne.Application.Communities;
 using COne.Application.Content;
 using COne.Application.Files;
 using COne.Application.Jobs;
+using COne.Application.Posts;
 using COne.Application.Users;
 using COne.Infrastructure.Content;
 using COne.Infrastructure.Jobs;
@@ -30,6 +31,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICommunityRepository, CommunityRepository>();
         services.AddScoped<IChannelRepository, ChannelRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<IPostRepository, PostRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<IRichText, HtmlRichText>();
 

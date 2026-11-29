@@ -13,7 +13,7 @@ public static partial class CommunityCoverEndpoints
     {
         var group = app.MapGroup("/api/communities/{communityId:guid}/cover").WithTags("Communities").RequireAuthorization();
 
-        group.MapUploadRoutes(CoverImages.Purpose, CommunityPermission.EditCommunity, (communityId, stored, http, ct) =>
+        group.MapUploadRoutes(CoverImages.Purpose, CommunityPermission.EditCommunity, (communityId, stored, _, http, ct) =>
             SetAsync(communityId, stored.Key, http, ct));
         group.MapDelete("/", (Guid communityId, HttpContext http, CancellationToken ct) => SetAsync(communityId, null, http, ct))
             .RequireCommunityPermission(CommunityPermission.EditCommunity)

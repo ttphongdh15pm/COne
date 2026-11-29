@@ -11,7 +11,7 @@ namespace COne.Api.Endpoints;
 /// </summary>
 public static class UploadEndpoints
 {
-    public delegate Task<IResult> UploadCompleted(Guid communityId, StoredObject stored, HttpContext http, CancellationToken cancellationToken);
+    public delegate Task<IResult> UploadCompleted(Guid communityId, StoredObject stored, string? fileName, HttpContext http, CancellationToken cancellationToken);
 
     /// <param name="group">A group whose route has {communityId:guid}.</param>
     /// <param name="purpose">What is uploaded; decides the key prefix, size cap and content types.</param>
@@ -37,7 +37,7 @@ public static class UploadEndpoints
                 var parts = request.Parts?.Select(p => new UploadedPart(p.PartNumber, p.ETag)).ToList();
                 var result = await uploads.CompleteAsync(purpose, communityId, http.GetCurrentUser().UserId, request.Key, request.UploadId, parts, ct);
                 return result is { Status: UploadStatus.Ok, Object: { } stored }
-                    ? await completed(communityId, stored, http, ct)
+                    ? await completed(communityId, stored, request.FileName, http, ct)
                     : ToProblem(result.Status);
             })
             .RequireCommunityPermission(permission);

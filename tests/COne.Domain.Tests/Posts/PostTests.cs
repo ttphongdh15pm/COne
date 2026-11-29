@@ -63,4 +63,63 @@ public sealed class PostTests
 
         post.DeletedAt.ShouldBe(Now.AddHours(1));
     }
+
+    [Fact]
+    public void Editing_a_draft_does_not_mark_it_edited()
+    {
+        var post = Draft("Draft", Importance.Normal);
+
+        post.UpdateContent("Draft 2", "<p>new</p>", "new", Now.AddMinutes(1));
+
+        post.Title.ShouldBe("Draft 2");
+        post.BodyHtml.ShouldBe("<p>new</p>");
+        post.BodyText.ShouldBe("new");
+        post.EditedAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Editing_after_publishing_marks_the_post_edited()
+    {
+        var post = Draft("News", Importance.Normal);
+        post.Publish(Now);
+
+        post.UpdateContent("News", "body", "body", Now.AddMinutes(5));
+        post.EditedAt.ShouldBeNull();
+
+        post.UpdateContent("News (updated)", "body", "body", Now.AddMinutes(10));
+        post.EditedAt.ShouldBe(Now.AddMinutes(10));
+    }
+
+    [Fact]
+    public void A_post_is_published_once()
+    {
+        var post = Draft("News", Importance.Normal);
+        post.Publish(Now);
+
+        post.IsPublished.ShouldBeTrue();
+        post.PublishAt.ShouldBe(Now);
+        Should.Throw<InvalidOperationException>(() => post.Publish(Now));
+    }
+
+    [Fact]
+    public void Body_is_limited()
+    {
+        var post = Draft("News", Importance.Normal);
+
+        Should.Throw<ArgumentException>(() => post.UpdateContent("News", new string('x', Post.MaxBodyLength + 1), "x", Now));
+    }
+
+    [Fact]
+    public void Changing_the_cover_after_publishing_marks_the_post_edited()
+    {
+        var post = Draft("News", Importance.Normal);
+        post.SetCoverImage("post-covers/a.png", Now).ShouldBeNull();
+        post.EditedAt.ShouldBeNull();
+        post.Publish(Now);
+
+        post.SetCoverImage("post-covers/b.png", Now.AddMinutes(1)).ShouldBe("post-covers/a.png");
+
+        post.CoverImageKey.ShouldBe("post-covers/b.png");
+        post.EditedAt.ShouldBe(Now.AddMinutes(1));
+    }
 }

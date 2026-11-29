@@ -19,6 +19,7 @@ public sealed record UploadTicketResponse(
 
 public sealed record UploadedPartRequest(int PartNumber, string ETag);
 
-public sealed record CompleteUploadRequest(string Key, string? UploadId, IReadOnlyList<UploadedPartRequest>? Parts);
+/// <summary><see cref="FileName"/>: the original name, kept by features that show it (attachments).</summary>
+public sealed record CompleteUploadRequest(string Key, string? UploadId, IReadOnlyList<UploadedPartRequest>? Parts, string? FileName = null);
 
 public sealed record AbortUploadRequest(string Key, string UploadId);

@@ -1,0 +1,55 @@
+using COne.Application.Files;
+using COne.Application.Posts;
+using COne.Contracts.Posts;
+using COne.Domain.Posts;
+
+namespace COne.Api.Storage;
+
+/// <summary>Files of announcements (CT-030): attachments and cover images, and how posts are turned into responses.</summary>
+public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
+{
+    public static readonly UploadPurpose Attachments = new("attachments");
+
+    public static readonly UploadPurpose Covers = new("post-covers", 5 * UploadLimits.MiB, ["image/png", "image/jpeg", "image/webp", "image/gif"]);
+
+    public PostResponse ToResponse(PostRow row, Guid currentUserId, bool canEditAny)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var post = row.Post;
+        return new PostResponse(
+            post.Id,
+            post.CommunityId,
+            post.ChannelId,
+            post.AuthorId,
+            row.Author.DisplayName,
+            post.Title,
+            post.BodyHtml,
+            post.Status.ToString(),
+            post.Importance.ToString(),
+            post.IsPinned,
+            post.CreatedAt,
+            post.UpdatedAt,
+            post.PublishAt,
+            post.EditedAt,
+            post.CoverImageKey is { } cover ? Url(cover, "cover" + Path.GetExtension(cover), inline: true) : null,
+            [.. row.Attachments.Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes, Url(a.StorageKey, a.FileName, inline: false)))],
+            post.AuthorId == currentUserId || (post.IsPublished && canEditAny));
+    }
+
+    /// <summary>Best effort: a file left behind only wastes space.</summary>
+    public async Task<bool> TryDeleteAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await storage.DeleteAsync(StorageBucket.Uploads, key, cancellationToken);
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private string Url(string key, string fileName, bool inline) =>
+        storage.CreateDownloadUrl(StorageBucket.Uploads, key, fileName, inline, limits.DownloadUrlLifetime).ToString();
+}
