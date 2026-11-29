@@ -91,14 +91,13 @@ public sealed class RichTextEditorTests : IDisposable
     }
 
     [Fact]
-    public async Task Inline_code_wraps_the_selection()
+    public void Inline_code_wraps_the_selection()
     {
         var editor = Render(RichTextProfiles.Full);
-        var html = editor.FindComponent<RadzenHtmlEditor>();
 
-        await editor.InvokeAsync(() => html.Instance.Execute.InvokeAsync(new HtmlEditorExecuteEventArgs(html.Instance) { CommandName = RichTextEditor.InlineCodeCommand }));
+        editor.Find("[title='Inline code']").Click();
 
-        _module.Invocations["wrapSelection"].ShouldHaveSingleItem().Arguments[1].ShouldBe("code");
+        editor.WaitForAssertion(() => _module.Invocations["wrapSelection"].ShouldHaveSingleItem().Arguments[1].ShouldBe("code"));
     }
 
     [Fact]
