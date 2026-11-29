@@ -573,4 +573,55 @@
   <data name="Post_MyDrafts" xml:space="preserve">
     <value>Bản nháp và thông báo đã lên lịch của bạn</value>
   </data>
+  <data name="Post_RequireConfirmation" xml:space="preserve">
+    <value>Yêu cầu xác nhận đã đọc</value>
+  </data>
+  <data name="Post_ConfirmRead" xml:space="preserve">
+    <value>Đã đọc</value>
+  </data>
+  <data name="Post_Confirmed" xml:space="preserve">
+    <value>Bạn đã xác nhận đã đọc</value>
+  </data>
+  <data name="Post_AsksConfirmation" xml:space="preserve">
+    <value>Có yêu cầu xác nhận đã đọc</value>
+  </data>
+  <data name="Post_ReadStats" xml:space="preserve">
+    <value>Thống kê đọc</value>
+  </data>
+  <data name="Post_ReadStatsUnavailable" xml:space="preserve">
+    <value>Chỉ người đăng và người điều hành xem được thống kê đọc.</value>
+  </data>
+  <data name="Post_Audience" xml:space="preserve">
+    <value>Thành viên</value>
+  </data>
+  <data name="Post_Viewed" xml:space="preserve">
+    <value>Đã xem</value>
+  </data>
+  <data name="Post_ConfirmedCount" xml:space="preserve">
+    <value>Đã xác nhận</value>
+  </data>
+  <data name="Post_Remind" xml:space="preserve">
+    <value>Nhắc người chưa xác nhận</value>
+  </data>
+  <data name="Post_ExportCsv" xml:space="preserve">
+    <value>Xuất CSV</value>
+  </data>
+  <data name="Post_NextReminder" xml:space="preserve">
+    <value>Có thể nhắc lại từ {0}</value>
+  </data>
+  <data name="Post_NotConfirmed" xml:space="preserve">
+    <value>Chưa xác nhận ({0})</value>
+  </data>
+  <data name="Post_SeenAt" xml:space="preserve">
+    <value>Đã xem {0}</value>
+  </data>
+  <data name="Post_NotSeen" xml:space="preserve">
+    <value>Chưa xem</value>
+  </data>
+  <data name="Post_Reminded" xml:space="preserve">
+    <value>Đã nhắc {0} thành viên.</value>
+  </data>
+  <data name="Post_ReminderTooSoon" xml:space="preserve">
+    <value>Đã nhắc trong 24 giờ qua.</value>
+  </data>
 </root>

@@ -23,4 +23,18 @@ public sealed class PostRead : Entity
         UserId = Guard.NotEmpty(userId, nameof(userId)),
         ViewedAt = Guard.Utc(now, nameof(now)),
     };
+
+    public bool IsConfirmed => ConfirmedAt is not null;
+
+    /// <summary>FR-23: the reader confirms once; later calls change nothing and return false.</summary>
+    public bool Confirm(DateTimeOffset now)
+    {
+        if (IsConfirmed)
+        {
+            return false;
+        }
+
+        ConfirmedAt = Guard.Utc(now, nameof(now));
+        return true;
+    }
 }

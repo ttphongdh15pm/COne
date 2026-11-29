@@ -25,6 +25,7 @@
             @foreach (var post in _posts)
             {
                 <PostCard Post="@post" TimeZoneId="@TimeZoneId" CanPin="@(CanPin && !Archive)" OnPin="TogglePinAsync"
+                          OnConfirm="ConfirmAsync" CurrentUserId="@CurrentUserId"
                           OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
             }
         </RadzenStack>
@@ -61,6 +62,9 @@
     [Parameter]
     public bool CanPin { get; set; }
 
+    [Parameter]
+    public Guid? CurrentUserId { get; set; }
+
     private string? _message;
 
     protected override async Task OnParametersSetAsync()
@@ -77,6 +81,15 @@
 
             _subscription = await FeedEvents.SubscribeAsync(CommunityId, OnFeedEventAsync, CancellationToken.None);
             _subscribedTo = CommunityId;
+        }
+    }
+
+    private async Task ConfirmAsync(PostResponse post)
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ConfirmPostReadAsync(CommunityId, post.Id, CancellationToken.None));
+        if (result is { IsSuccess: true, Value: { } confirmed } && _posts is not null)
+        {
+            _posts = [.. _posts.Select(p => p.Id == confirmed.Id ? confirmed : p)];
         }
     }
 

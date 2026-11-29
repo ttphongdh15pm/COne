@@ -573,4 +573,55 @@
   <data name="Post_MyDrafts" xml:space="preserve">
     <value>Your drafts and scheduled announcements</value>
   </data>
+  <data name="Post_RequireConfirmation" xml:space="preserve">
+    <value>Ask readers to confirm they have read it</value>
+  </data>
+  <data name="Post_ConfirmRead" xml:space="preserve">
+    <value>I have read this</value>
+  </data>
+  <data name="Post_Confirmed" xml:space="preserve">
+    <value>You confirmed</value>
+  </data>
+  <data name="Post_AsksConfirmation" xml:space="preserve">
+    <value>Asks for read confirmation</value>
+  </data>
+  <data name="Post_ReadStats" xml:space="preserve">
+    <value>Read statistics</value>
+  </data>
+  <data name="Post_ReadStatsUnavailable" xml:space="preserve">
+    <value>Only the author and moderators see read statistics.</value>
+  </data>
+  <data name="Post_Audience" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Post_Viewed" xml:space="preserve">
+    <value>Seen</value>
+  </data>
+  <data name="Post_ConfirmedCount" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Post_Remind" xml:space="preserve">
+    <value>Remind those who have not confirmed</value>
+  </data>
+  <data name="Post_ExportCsv" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Post_NextReminder" xml:space="preserve">
+    <value>Next reminder possible from {0}</value>
+  </data>
+  <data name="Post_NotConfirmed" xml:space="preserve">
+    <value>Not confirmed yet ({0})</value>
+  </data>
+  <data name="Post_SeenAt" xml:space="preserve">
+    <value>Seen {0}</value>
+  </data>
+  <data name="Post_NotSeen" xml:space="preserve">
+    <value>Not seen</value>
+  </data>
+  <data name="Post_Reminded" xml:space="preserve">
+    <value>Reminder sent to {0} members.</value>
+  </data>
+  <data name="Post_ReminderTooSoon" xml:space="preserve">
+    <value>A reminder was already sent in the last 24 hours.</value>
+  </data>
 </root>

@@ -32,6 +32,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IChannelRepository, ChannelRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IPostRepository, PostRepository>();
+        services.AddScoped<IPostReadRepository, PostReadRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<IRichText, HtmlRichText>();
 

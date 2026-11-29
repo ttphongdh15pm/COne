@@ -10,6 +10,9 @@ public sealed class Post : Entity, ISoftDeletable
     public const int MaxAttachments = 10;
     public const int MaxCoverImageKeyLength = 512;
 
+    /// <summary>FR-23: reminders to confirm are sent at most once a day.</summary>
+    public static readonly TimeSpan ReminderInterval = TimeSpan.FromHours(24);
+
     /// <summary>FR-21: at most three pinned posts per channel.</summary>
     public const int MaxPinnedPerChannel = 3;
 
@@ -48,6 +51,9 @@ public sealed class Post : Entity, ISoftDeletable
     public DateTimeOffset? PublishAt { get; private set; }
 
     public DateTimeOffset? ExpiresAt { get; private set; }
+
+    /// <summary>When readers were last reminded to confirm (FR-23).</summary>
+    public DateTimeOffset? ReadReminderSentAt { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -218,6 +224,33 @@ public sealed class Post : Entity, ISoftDeletable
     {
         IsPinned = false;
         UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    /// <summary>FR-23: ask readers to confirm. Urgent posts always ask (FR-26).</summary>
+    public void SetReadConfirmationRequired(bool required, DateTimeOffset now)
+    {
+        RequiresReadConfirmation = required || Importance == Importance.Urgent;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    /// <summary>When the next reminder may go out, or null when one may go out now.</summary>
+    public DateTimeOffset? NextReminderAllowedAt(DateTimeOffset now) =>
+        ReadReminderSentAt is { } sent && sent + ReminderInterval > now ? sent + ReminderInterval : null;
+
+    /// <summary>FR-23: records a reminder; refused within 24 hours of the previous one.</summary>
+    public void MarkReminderSent(DateTimeOffset now)
+    {
+        if (!RequiresReadConfirmation || !IsPublished)
+        {
+            throw new InvalidOperationException("Only published posts that ask for confirmation send reminders.");
+        }
+
+        if (NextReminderAllowedAt(now) is not null)
+        {
+            throw new InvalidOperationException("A reminder was sent less than 24 hours ago.");
+        }
+
+        ReadReminderSentAt = Guard.Utc(now, nameof(now));
     }
 
     /// <summary>Attachments or the cover changed after publishing.</summary>

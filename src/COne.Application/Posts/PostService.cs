@@ -27,7 +27,8 @@ public sealed class PostService(
     public const int MaxPageSize = 50;
 
     public async Task<PostOutcome> CreateDraftAsync(
-        CurrentUser user, Guid communityId, Guid channelId, string title, string? bodyHtml, CancellationToken cancellationToken)
+        CurrentUser user, Guid communityId, Guid channelId, string title, string? bodyHtml, CancellationToken cancellationToken,
+        bool requiresReadConfirmation = false)
     {
         ArgumentNullException.ThrowIfNull(user);
         var channel = await posts.FindChannelAsync(communityId, channelId, cancellationToken).ConfigureAwait(false);
@@ -47,15 +48,18 @@ public sealed class PostService(
         }
 
         var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
-        var post = Post.CreateDraft(communityId, channelId, user.UserId, title, html, Importance.Normal, false, timeProvider.GetUtcNow(), richText.ToPlainText(html));
+        var post = Post.CreateDraft(
+            communityId, channelId, user.UserId, title, html, Importance.Normal, requiresReadConfirmation, timeProvider.GetUtcNow(), richText.ToPlainText(html));
         posts.Add(post);
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
     /// <summary>Saves title and body; used by auto-save while drafting and for edits after publishing.</summary>
+    /// <param name="requiresReadConfirmation">FR-23 option; null keeps the current setting.</param>
     public async Task<PostOutcome> UpdateAsync(
-        CurrentUser user, Guid communityId, Guid postId, string title, string? bodyHtml, CancellationToken cancellationToken)
+        CurrentUser user, Guid communityId, Guid postId, string title, string? bodyHtml, CancellationToken cancellationToken,
+        bool? requiresReadConfirmation = null)
     {
         var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         if (post is null)
@@ -70,6 +74,11 @@ public sealed class PostService(
 
         var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
         post.UpdateContent(title, html, richText.ToPlainText(html), timeProvider.GetUtcNow());
+        if (requiresReadConfirmation is { } required)
+        {
+            post.SetReadConfirmationRequired(required, timeProvider.GetUtcNow());
+        }
+
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);

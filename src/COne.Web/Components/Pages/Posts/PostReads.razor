@@ -1,0 +1,135 @@
+@page "/communities/{CommunityId:guid}/posts/{PostId:guid}/reads"
+@using System.Net
+@using COne.Contracts.Users
+@using Microsoft.JSInterop
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>@T["Post_ReadStats"] · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_stats is null)
+{
+    <RadzenAlert id="reads-unavailable" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Post_ReadStatsUnavailable"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Post_ReadStats"]: @(_post?.Title)</RadzenText>
+        <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_back" Text="@T["Channel_Back"]" Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+    </RadzenStack>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="reads-message" AlertStyle="@(_failed ? AlertStyle.Warning : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@_message</RadzenAlert>
+    }
+
+    <RadzenRow Gap="1rem" class="rz-mt-2">
+        <RadzenColumn Size="12" SizeMD="4">
+            <RadzenCard Variant="Variant.Outlined" id="stat-audience">
+                <RadzenText TextStyle="TextStyle.Caption">@T["Post_Audience"]</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">@_stats.Audience</RadzenText>
+            </RadzenCard>
+        </RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="4">
+            <RadzenCard Variant="Variant.Outlined" id="stat-viewed">
+                <RadzenText TextStyle="TextStyle.Caption">@T["Post_Viewed"]</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">@_stats.Viewed</RadzenText>
+            </RadzenCard>
+        </RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="4">
+            <RadzenCard Variant="Variant.Outlined" id="stat-confirmed">
+                <RadzenText TextStyle="TextStyle.Caption">@T["Post_ConfirmedCount"]</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">@(_stats.RequiresReadConfirmation ? _stats.Confirmed.ToString(T.Culture) : "–")</RadzenText>
+            </RadzenCard>
+        </RadzenColumn>
+    </RadzenRow>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-4" Wrap="FlexWrap.Wrap">
+        @if (_stats.RequiresReadConfirmation)
+        {
+            <RadzenButton id="remind" Icon="notifications_active" Text="@T["Post_Remind"]" Click="RemindAsync"
+                          Disabled="@(_stats.NextReminderAt is not null || _stats.NotConfirmed.Count == 0)" />
+        }
+        <RadzenButton id="export-csv" ButtonStyle="ButtonStyle.Light" Icon="download" Text="@T["Post_ExportCsv"]" Click="ExportAsync" />
+    </RadzenStack>
+    @if (_stats.NextReminderAt is { } next)
+    {
+        <RadzenText id="next-reminder" TextStyle="TextStyle.Caption">@T.Format("Post_NextReminder", LocalTime.Format(next, _me?.TimeZoneId, T.Culture))</RadzenText>
+    }
+
+    @if (_stats.RequiresReadConfirmation)
+    {
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T.Format("Post_NotConfirmed", _stats.NotConfirmed.Count)</RadzenText>
+        <RadzenStack id="not-confirmed" Gap="0.25rem">
+            @foreach (var reader in _stats.NotConfirmed)
+            {
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" class="pending-reader">
+                    <RadzenText class="rz-m-0">@reader.DisplayName &lt;@reader.Email&gt;</RadzenText>
+                    <RadzenBadge BadgeStyle="@(reader.ViewedAt is null ? BadgeStyle.Light : BadgeStyle.Info)"
+                                 Text="@(reader.ViewedAt is { } seen ? T.Format("Post_SeenAt", LocalTime.Format(seen, _me?.TimeZoneId, T.Culture)) : T["Post_NotSeen"])" />
+                </RadzenStack>
+            }
+        </RadzenStack>
+    }
+}
+
+@code {
+    private ReadStatsResponse? _stats;
+    private PostResponse? _post;
+    private MeResponse? _me;
+    private bool _loading = true;
+    private bool _failed;
+    private string? _message;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    [Parameter]
+    public Guid PostId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+        _post = (await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(CommunityId, PostId, CancellationToken.None)))?.Value;
+        await LoadStatsAsync();
+        _loading = false;
+    }
+
+    private async Task LoadStatsAsync() =>
+        _stats = (await SessionGuard.RunAsync(Navigation, () => Api.GetReadStatsAsync(CommunityId, PostId, CancellationToken.None)))?.Value;
+
+    private async Task RemindAsync()
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.RemindPostReadersAsync(CommunityId, PostId, CancellationToken.None));
+        if (result is null)
+        {
+            return;
+        }
+
+        _failed = !result.IsSuccess;
+        _message = result is { IsSuccess: true, Value: { } sent }
+            ? T.Format("Post_Reminded", sent.Reminded)
+            : result.Status == HttpStatusCode.Conflict ? T["Post_ReminderTooSoon"] : T["Community_Error"];
+        await LoadStatsAsync();
+    }
+
+    private async Task ExportAsync()
+    {
+        var bytes = await SessionGuard.RunAsync(Navigation, () => Api.DownloadReadStatsCsvAsync(CommunityId, PostId, CancellationToken.None));
+        if (bytes is null)
+        {
+            _failed = true;
+            _message = T["Community_Error"];
+            return;
+        }
+
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/cone-download.js");
+        await module.InvokeVoidAsync("saveFile", $"reads-{PostId:N}.csv", "text/csv", Convert.ToBase64String(bytes));
+    }
+}

@@ -68,7 +68,7 @@ else
             <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-m-0">@T["Post_Feed"]</RadzenText>
             <RadzenLink id="post-archive" Path="@($"communities/{CommunityId}/posts/archive")" Text="@T["Post_Archive"]" />
         </RadzenStack>
-        <PostFeed CommunityId="@CommunityId" CanPin="@(_community.MyRole is "Owner" or "Moderator")" />
+        <PostFeed CommunityId="@CommunityId" CanPin="@(_community.MyRole is "Owner" or "Moderator")" CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId" />
     }
     @if (_community.MyRole is not null)
     {
@@ -101,6 +101,7 @@ else
 
 @code {
     private CommunityResponse? _community;
+    private COne.Contracts.Users.MeResponse? _me;
     private IReadOnlyList<ChannelResponse> _channels = [];
     private bool _loading = true;
     private bool _busy;
@@ -122,6 +123,7 @@ else
         _loading = true;
         var result = await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None));
         _community = result?.Value;
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
         await LoadChannelsAsync();
         _loading = false;
     }

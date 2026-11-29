@@ -258,6 +258,45 @@ internal sealed class FakeConeApiClient : IConeApiClient
         return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
     }
 
+    public ReadStatsResponse? ReadStats { get; set; }
+
+    public HttpStatusCode RemindStatus { get; set; } = HttpStatusCode.OK;
+
+    public Task<ApiResult<PostResponse>> ConfirmPostReadAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"confirm:{postId}");
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Published)) with { ConfirmedByMe = true };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<ReadStatsResponse>> GetReadStatsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        Task.FromResult(ReadStats is { } stats
+            ? new ApiResult<ReadStatsResponse>(HttpStatusCode.OK, stats)
+            : new ApiResult<ReadStatsResponse>(HttpStatusCode.Forbidden, null));
+
+    public Task<byte[]?> DownloadReadStatsCsvAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"csv:{postId}");
+        return Task.FromResult<byte[]?>("name,email\r\n"u8.ToArray());
+    }
+
+    public Task<ApiResult<ReminderResponse>> RemindPostReadersAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"remind:{postId}");
+        if (RemindStatus != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<ReminderResponse>(RemindStatus, null));
+        }
+
+        if (ReadStats is { } stats)
+        {
+            ReadStats = stats with { NextReminderAt = DateTimeOffset.UnixEpoch.AddDays(1) };
+        }
+
+        return Task.FromResult(new ApiResult<ReminderResponse>(HttpStatusCode.OK, new ReminderResponse(2, DateTimeOffset.UnixEpoch.AddDays(1))));
+    }
+
     public Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken)
     {
         Calls.Add($"{(pinned ? "pin" : "unpin")}:{postId}");

@@ -183,4 +183,43 @@ public sealed class PostTests
         post.Unpin(Now);
         post.IsPinned.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Read_confirmation_can_be_asked_for_and_urgent_posts_always_ask()
+    {
+        var normal = Draft("Normal", Importance.Normal);
+        normal.SetReadConfirmationRequired(true, Now);
+        normal.RequiresReadConfirmation.ShouldBeTrue();
+        normal.SetReadConfirmationRequired(false, Now);
+        normal.RequiresReadConfirmation.ShouldBeFalse();
+
+        var urgent = Draft("Urgent", Importance.Urgent);
+        urgent.SetReadConfirmationRequired(false, Now);
+        urgent.RequiresReadConfirmation.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Reminders_go_out_at_most_once_a_day()
+    {
+        var post = Draft("Confirm", Importance.Normal, requiresReadConfirmation: true);
+        Should.Throw<InvalidOperationException>(() => post.MarkReminderSent(Now));
+        post.Publish(Now);
+
+        post.MarkReminderSent(Now);
+
+        post.NextReminderAllowedAt(Now.AddHours(23)).ShouldBe(Now.AddHours(24));
+        Should.Throw<InvalidOperationException>(() => post.MarkReminderSent(Now.AddHours(23)));
+        post.NextReminderAllowedAt(Now.AddHours(24)).ShouldBeNull();
+        post.MarkReminderSent(Now.AddHours(24));
+    }
+
+    [Fact]
+    public void A_read_is_confirmed_once()
+    {
+        var read = PostRead.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), Now);
+
+        read.Confirm(Now.AddMinutes(1)).ShouldBeTrue();
+        read.Confirm(Now.AddMinutes(2)).ShouldBeFalse();
+        read.ConfirmedAt.ShouldBe(Now.AddMinutes(1));
+    }
 }

@@ -43,6 +43,31 @@
             }
         </RadzenText>
         <RichTextView Html="@Post.BodyHtml" class="post-body" />
+        @if (Post.RequiresReadConfirmation || Post.CanViewReadStats)
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                @if (Post.RequiresReadConfirmation && !IsMine)
+                {
+                    @if (Post.ConfirmedByMe)
+                    {
+                        <RadzenBadge class="post-confirmed" BadgeStyle="BadgeStyle.Success" Text="@T["Post_Confirmed"]" />
+                    }
+                    else if (OnConfirm.HasDelegate)
+                    {
+                        <RadzenButton class="post-confirm" Size="ButtonSize.Small" Icon="task_alt" Text="@T["Post_ConfirmRead"]"
+                                      Click="@(() => OnConfirm.InvokeAsync(Post))" />
+                    }
+                }
+                else if (Post.RequiresReadConfirmation)
+                {
+                    <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@T["Post_AsksConfirmation"]" />
+                }
+                @if (Post.CanViewReadStats)
+                {
+                    <RadzenLink class="post-stats" Path="@($"communities/{Post.CommunityId}/posts/{Post.Id}/reads")" Text="@T["Post_ReadStats"]" />
+                }
+            </RadzenStack>
+        }
         @if (Post.Attachments.Count > 0)
         {
             <RadzenStack Gap="0.25rem" class="post-attachments">
@@ -82,6 +107,15 @@
 
     [Parameter]
     public EventCallback<PostResponse> OnPin { get; set; }
+
+    [Parameter]
+    public EventCallback<PostResponse> OnConfirm { get; set; }
+
+    /// <summary>The signed-in user, so authors are not asked to confirm their own posts.</summary>
+    [Parameter]
+    public Guid? CurrentUserId { get; set; }
+
+    private bool IsMine => CurrentUserId == Post.AuthorId;
 
     private string When => LocalTime.Format(Post.PublishedAt ?? Post.UpdatedAt, TimeZoneId, T.Culture);
 }

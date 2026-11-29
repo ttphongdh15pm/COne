@@ -12,7 +12,12 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
 
     public static readonly UploadPurpose Covers = new("post-covers", 5 * UploadLimits.MiB, ["image/png", "image/jpeg", "image/webp", "image/gif"]);
 
-    public PostResponse ToResponse(PostRow row, Guid currentUserId, bool canEditAny)
+    /// <param name="row">The post.</param>
+    /// <param name="currentUserId">Who asks.</param>
+    /// <param name="canEditAny">The user has EditAnyPost in the community.</param>
+    /// <param name="confirmedByMe">The user pressed "Read" (FR-23).</param>
+    /// <param name="canViewAnyStats">The user has ViewReadStatsAny in the community.</param>
+    public PostResponse ToResponse(PostRow row, Guid currentUserId, bool canEditAny, bool confirmedByMe = false, bool canViewAnyStats = false)
     {
         ArgumentNullException.ThrowIfNull(row);
         var post = row.Post;
@@ -35,7 +40,10 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             [.. row.Attachments.Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes, Url(a.StorageKey, a.FileName, inline: false)))],
             post.AuthorId == currentUserId || (post.IsPublished && canEditAny),
             post.Status == PostStatus.Scheduled ? post.PublishAt : null,
-            post.ExpiresAt);
+            post.ExpiresAt,
+            post.RequiresReadConfirmation,
+            confirmedByMe,
+            post.IsPublished && (post.AuthorId == currentUserId || canViewAnyStats));
     }
 
     /// <summary>Best effort: a file left behind only wastes space.</summary>

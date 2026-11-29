@@ -8,9 +8,11 @@ public static class PostStatuses
 }
 
 /// <summary>Body is HTML from the rich text editor; the server cleans it (ADR-0006).</summary>
-public sealed record CreatePostRequest(string Title, string? BodyHtml);
+/// <summary><see cref="RequiresReadConfirmation"/>: readers are asked to press "Read" (FR-23).</summary>
+public sealed record CreatePostRequest(string Title, string? BodyHtml, bool RequiresReadConfirmation = false);
 
-public sealed record UpdatePostRequest(string Title, string? BodyHtml);
+/// <summary><see cref="RequiresReadConfirmation"/> null keeps the current setting.</summary>
+public sealed record UpdatePostRequest(string Title, string? BodyHtml, bool? RequiresReadConfirmation = null);
 
 /// <summary><see cref="DownloadUrl"/> is short-lived (5 minutes); fetch the post again for a new one.</summary>
 public sealed record AttachmentResponse(Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl);
@@ -35,7 +37,26 @@ public sealed record PostResponse(
     IReadOnlyList<AttachmentResponse> Attachments,
     bool CanEdit,
     DateTimeOffset? ScheduledFor = null,
-    DateTimeOffset? ExpiresAt = null);
+    DateTimeOffset? ExpiresAt = null,
+    bool RequiresReadConfirmation = false,
+    bool ConfirmedByMe = false,
+    bool CanViewReadStats = false);
+
+/// <summary>A member who should read the post (FR-23).</summary>
+public sealed record ReaderResponse(Guid UserId, string DisplayName, string Email, DateTimeOffset? ViewedAt, DateTimeOffset? ConfirmedAt);
+
+/// <summary>Read statistics for the author or moderators. <see cref="NextReminderAt"/> is set while a reminder is not yet allowed.</summary>
+public sealed record ReadStatsResponse(
+    Guid PostId,
+    bool RequiresReadConfirmation,
+    int Audience,
+    int Viewed,
+    int Confirmed,
+    IReadOnlyList<ReaderResponse> NotConfirmed,
+    DateTimeOffset? LastReminderAt,
+    DateTimeOffset? NextReminderAt);
+
+public sealed record ReminderResponse(int Reminded, DateTimeOffset? NextReminderAt);
 
 /// <summary>A future time (UTC or with an offset).</summary>
 public sealed record SchedulePostRequest(DateTimeOffset PublishAt);

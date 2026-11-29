@@ -43,6 +43,11 @@ else
             <RadzenTextBox id="post-title" Value="@_title" ValueChanged="@((string value) => { _title = value; _dirty = true; })" MaxLength="200" />
         </RadzenFormField>
         <RichTextEditor Value="@_html" ValueChanged="@((string value) => { _html = value; _dirty = true; })" Height="360px" />
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@_requiresConfirmation"
+                            ValueChanged="@((bool value) => { _requiresConfirmation = value; _dirty = true; })" />
+            <RadzenLabel Text="@T["Post_RequireConfirmation"]" Component="RequiresConfirmation" />
+        </RadzenStack>
 
         <RadzenCard Variant="Variant.Outlined">
             <RadzenStack Gap="0.5rem">
@@ -158,6 +163,7 @@ else
     private string? _message;
     private DateTimeOffset? _savedAt;
     private DateTime? _scheduleAt;
+    private bool _requiresConfirmation;
     private DateTime? _expiresAt;
     private ITimer? _timer;
     private IJSObjectReference? _uploadModule;
@@ -208,6 +214,7 @@ else
                 {
                     _title = _post.Title;
                     _html = _post.BodyHtml;
+                    _requiresConfirmation = _post.RequiresReadConfirmation;
                     _channelId = _post.ChannelId;
                     _expiresAt = _post.ExpiresAt is { } expires ? LocalTime.ToLocal(expires, _me?.TimeZoneId) : null;
                 }
@@ -262,8 +269,8 @@ else
         _saving = true;
         StateHasChanged();
         var result = _post is null
-            ? await SessionGuard.RunAsync(Navigation, () => Api.CreatePostAsync(CommunityId, _channelId, new CreatePostRequest(_title.Trim(), _html), CancellationToken.None))
-            : await SessionGuard.RunAsync(Navigation, () => Api.UpdatePostAsync(CommunityId, _post.Id, new UpdatePostRequest(_title.Trim(), _html), CancellationToken.None));
+            ? await SessionGuard.RunAsync(Navigation, () => Api.CreatePostAsync(CommunityId, _channelId, new CreatePostRequest(_title.Trim(), _html, _requiresConfirmation), CancellationToken.None))
+            : await SessionGuard.RunAsync(Navigation, () => Api.UpdatePostAsync(CommunityId, _post.Id, new UpdatePostRequest(_title.Trim(), _html, _requiresConfirmation), CancellationToken.None));
         _saving = false;
 
         if (result is { IsSuccess: true, Value: { } saved })

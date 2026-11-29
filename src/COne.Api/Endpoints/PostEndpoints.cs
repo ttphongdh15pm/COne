@@ -45,6 +45,10 @@ public static class PostEndpoints
                 SetPinnedAsync(communityId, postId, false, posts, files, http, ct))
             .RequireCommunityPermission(CommunityPermission.PinPost)
             .WithName("UnpinPost");
+        community.MapPost("/{postId:guid}/confirm", ConfirmAsync).RequireCommunityPermission(CommunityPermission.ConfirmRead).WithName("ConfirmPostRead");
+        community.MapGet("/{postId:guid}/reads", ReadStatsAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("GetPostReadStats");
+        community.MapGet("/{postId:guid}/reads.csv", ReadStatsCsvAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("ExportPostReadStats");
+        community.MapPost("/{postId:guid}/remind", RemindAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("RemindPostReaders");
         community.MapGet("/drafts", ListDraftsAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("ListMyDrafts");
         community.MapGet("/{postId:guid}", GetAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("GetPost");
         community.MapPut("/{postId:guid}", UpdateAsync).RequireCommunityPermission(CommunityPermission.ReadPosts).WithName("UpdatePost");
@@ -69,7 +73,7 @@ public static class PostEndpoints
         Guid communityId, Guid channelId, CreatePostRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
     {
         var user = http.GetCurrentUser();
-        var outcome = await posts.CreateDraftAsync(user, communityId, channelId, request.Title, request.BodyHtml, ct);
+        var outcome = await posts.CreateDraftAsync(user, communityId, channelId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation);
         if (outcome is not { Status: PostStatusCode.Ok, Post: { } post })
         {
             return ToProblem(outcome.Status);
@@ -88,7 +92,14 @@ public static class PostEndpoints
         var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, PostService.MaxPageSize);
         var result = await posts.ListAsync(communityId, channelId, current, size, ct, archive);
         var canEditAny = await posts.CanEditAnyAsync(user, communityId, ct);
-        return Results.Ok(new PagedResponse<PostResponse>([.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny))], result.Total, current, size));
+
+        // FR-23: showing the posts counts as having seen them.
+        var reads = http.RequestServices.GetRequiredService<ReadService>();
+        await reads.RecordViewsAsync(user, result.Items.Select(r => r.Post), ct);
+        var confirmed = await reads.ListConfirmedAsync(user, [.. result.Items.Select(r => r.Post.Id)], ct);
+        var canViewAnyStats = await reads.CanViewAnyStatsAsync(user, communityId, ct);
+        return Results.Ok(new PagedResponse<PostResponse>(
+            [.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny, confirmed.Contains(r.Post.Id), canViewAnyStats))], result.Total, current, size));
     }
 
     private static async Task<IResult> ListDraftsAsync(Guid communityId, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
@@ -104,7 +115,7 @@ public static class PostEndpoints
     private static async Task<IResult> UpdateAsync(
         Guid communityId, Guid postId, UpdatePostRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
     {
-        var outcome = await posts.UpdateAsync(http.GetCurrentUser(), communityId, postId, request.Title, request.BodyHtml, ct);
+        var outcome = await posts.UpdateAsync(http.GetCurrentUser(), communityId, postId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation);
         return outcome.Status == PostStatusCode.Ok ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct) : ToProblem(outcome.Status);
     }
 
@@ -154,6 +165,68 @@ public static class PostEndpoints
             _ => ToProblem(outcome.Status),
         };
     }
+
+    private static async Task<IResult> ConfirmAsync(Guid communityId, Guid postId, PostService posts, PostFiles files, ReadService reads, HttpContext http, CancellationToken ct)
+    {
+        var status = await reads.ConfirmAsync(http.GetCurrentUser(), communityId, postId, ct);
+        return status switch
+        {
+            PostStatusCode.Ok => await RespondWithPostAsync(communityId, postId, posts, files, http, ct),
+            PostStatusCode.Conflict => Results.Problem(title: "This post does not ask for a read confirmation.", statusCode: StatusCodes.Status409Conflict),
+            _ => ToProblem(status),
+        };
+    }
+
+    private static async Task<IResult> ReadStatsAsync(Guid communityId, Guid postId, ReadService reads, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await reads.GetStatsAsync(http.GetCurrentUser(), communityId, postId, ct);
+        if (outcome is not { Status: PostStatusCode.Ok, Stats: { } stats })
+        {
+            return ToProblem(outcome.Status);
+        }
+
+        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        return Results.Ok(new ReadStatsResponse(
+            stats.Post.Id,
+            stats.Post.RequiresReadConfirmation,
+            stats.Audience,
+            stats.Viewed,
+            stats.Confirmed,
+            [.. stats.NotConfirmed.Select(ToReader)],
+            stats.Post.ReadReminderSentAt,
+            stats.Post.NextReminderAllowedAt(now)));
+    }
+
+    /// <summary>Everyone who should read the post, one row each (FR-23 "xuất CSV"). UTF-8 with BOM so Excel shows Vietnamese names.</summary>
+    private static async Task<IResult> ReadStatsCsvAsync(Guid communityId, Guid postId, ReadService reads, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await reads.GetStatsAsync(http.GetCurrentUser(), communityId, postId, ct);
+        if (outcome is not { Status: PostStatusCode.Ok, Stats: { } stats })
+        {
+            return ToProblem(outcome.Status);
+        }
+
+        var csv = ReadStatsCsv.Build(stats);
+        return Results.File(csv, "text/csv; charset=utf-8", $"reads-{postId:N}.csv");
+    }
+
+    private static async Task<IResult> RemindAsync(Guid communityId, Guid postId, ReadService reads, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await reads.RemindAsync(http.GetCurrentUser(), communityId, postId, ct);
+        return outcome.Status switch
+        {
+            PostStatusCode.Ok => Results.Ok(new ReminderResponse(outcome.Reminded, outcome.NextAllowedAt)),
+            PostStatusCode.Conflict => Results.Problem(
+                title: "A reminder was already sent in the last 24 hours.",
+                statusCode: StatusCodes.Status409Conflict,
+                type: "https://cone/errors/reminder-too-soon",
+                extensions: new Dictionary<string, object?> { ["nextReminderAt"] = outcome.NextAllowedAt }),
+            PostStatusCode.Invalid => Results.Problem(title: "This post does not ask for a read confirmation.", statusCode: StatusCodes.Status400BadRequest),
+            _ => ToProblem(outcome.Status),
+        };
+    }
+
+    private static ReaderResponse ToReader(ReaderRow row) => new(row.User.Id, row.User.DisplayName, row.User.Email, row.ViewedAt, row.ConfirmedAt);
 
     private static async Task<IResult> DeleteAsync(Guid communityId, Guid postId, PostService posts, HttpContext http, CancellationToken ct)
     {
@@ -227,9 +300,16 @@ public static class PostEndpoints
     {
         var user = http.GetCurrentUser();
         var row = await posts.GetAsync(user, communityId, postId, ct);
-        return row is null
-            ? Results.NotFound()
-            : Results.Ok(files.ToResponse(row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct)));
+        if (row is null)
+        {
+            return Results.NotFound();
+        }
+
+        var reads = http.RequestServices.GetRequiredService<ReadService>();
+        await reads.RecordViewsAsync(user, [row.Post], ct);
+        var confirmed = (await reads.ListConfirmedAsync(user, [row.Post.Id], ct)).Contains(row.Post.Id);
+        return Results.Ok(files.ToResponse(
+            row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct), confirmed, await reads.CanViewAnyStatsAsync(user, communityId, ct)));
     }
 
     private static Guid RoutePostId(HttpContext http) =>

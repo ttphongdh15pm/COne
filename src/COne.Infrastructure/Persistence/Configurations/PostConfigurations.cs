@@ -50,6 +50,7 @@ public sealed class PostReadConfiguration : IEntityTypeConfiguration<PostRead>
 
         builder.ToTable("post_reads");
         builder.HasKey(r => r.Id);
+        builder.Ignore(r => r.IsConfirmed);
         builder.HasOne<Post>().WithMany().HasForeignKey(r => r.PostId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(r => new { r.PostId, r.UserId }).IsUnique();

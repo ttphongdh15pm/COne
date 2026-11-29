@@ -94,6 +94,18 @@ public interface IConeApiClient
 
     Task<ApiResult<PostResponse>> SetPostExpiryAsync(Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken);
 
+    /// <summary>FR-23 "Read". Pressing again changes nothing.</summary>
+    Task<ApiResult<PostResponse>> ConfirmPostReadAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    /// <summary>403 for readers who are neither the author nor a moderator.</summary>
+    Task<ApiResult<ReadStatsResponse>> GetReadStatsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    /// <summary>The CSV file, or null when it may not be read.</summary>
+    Task<byte[]?> DownloadReadStatsCsvAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    /// <summary>409 when a reminder went out less than 24 hours ago.</summary>
+    Task<ApiResult<ReminderResponse>> RemindPostReadersAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
     /// <summary>409 when the channel already has three pinned posts.</summary>
     Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken);
 
@@ -298,6 +310,27 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<ApiResult<PostResponse>> SetPostExpiryAsync(Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken) =>
         SendAsync<PostResponse>(HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/expiry", new SetPostExpiryRequest(expiresAt), cancellationToken);
+
+    public Task<ApiResult<PostResponse>> ConfirmPostReadAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/confirm", null, cancellationToken);
+
+    public Task<ApiResult<ReadStatsResponse>> GetReadStatsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<ReadStatsResponse>(HttpMethod.Get, $"api/communities/{communityId}/posts/{postId}/reads", null, cancellationToken);
+
+    public async Task<byte[]?> DownloadReadStatsCsvAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        using var request = await CreateRequestAsync(HttpMethod.Get, $"api/communities/{communityId}/posts/{postId}/reads.csv", cancellationToken).ConfigureAwait(false);
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            throw new SessionExpiredException();
+        }
+
+        return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false) : null;
+    }
+
+    public Task<ApiResult<ReminderResponse>> RemindPostReadersAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<ReminderResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/remind", null, cancellationToken);
 
     public Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken) =>
         SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/{(pinned ? "pin" : "unpin")}", null, cancellationToken);

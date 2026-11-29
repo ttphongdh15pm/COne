@@ -454,4 +454,111 @@ public sealed class PostPagesTests : IDisposable
         page.Find("#my-drafts").TextContent.ShouldContain("Scheduled for");
         page.Find("#post-archive");
     }
+
+    [Fact]
+    public void Readers_confirm_from_the_feed_and_cannot_press_twice()
+    {
+        var post = FakeConeApiClient.SamplePost("Safety", PostStatuses.Published) with { CommunityId = _community.Id, RequiresReadConfirmation = true };
+        _api.Posts.Add(post);
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id).Add(f => f.CurrentUserId, Guid.CreateVersion7()));
+        feed.WaitForAssertion(() => feed.Find(".post-confirm"));
+        feed.Find(".post-confirm").Click();
+
+        feed.WaitForAssertion(() => feed.Find(".post-confirmed"));
+        feed.FindAll(".post-confirm").ShouldBeEmpty();
+        _api.Calls.ShouldContain($"confirm:{post.Id}");
+    }
+
+    [Fact]
+    public void Authors_are_not_asked_to_confirm_their_own_post_and_see_statistics()
+    {
+        var post = FakeConeApiClient.SamplePost("Mine", PostStatuses.Published) with
+        {
+            CommunityId = _community.Id,
+            RequiresReadConfirmation = true,
+            CanViewReadStats = true,
+        };
+        _api.Posts.Add(post);
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id).Add(f => f.CurrentUserId, post.AuthorId));
+        feed.WaitForAssertion(() => feed.Find(".post-stats"));
+
+        feed.FindAll(".post-confirm").ShouldBeEmpty();
+        feed.Find(".post-stats").GetAttribute("href").ShouldEndWith($"/posts/{post.Id}/reads");
+    }
+
+    [Fact]
+    public async Task The_composer_sends_the_confirmation_option()
+    {
+        var page = RenderComposer();
+        await TypeAsync(page, "Confirm me", string.Empty);
+        var checkbox = page.FindComponent<Radzen.Blazor.RadzenCheckBox<bool>>();
+
+        await page.InvokeAsync(() => checkbox.Instance.ValueChanged.InvokeAsync(true));
+        page.Find("#save").Click();
+
+        page.WaitForAssertion(() => _api.CreatedPosts.ShouldHaveSingleItem().RequiresReadConfirmation.ShouldBeTrue());
+    }
+
+    private IRenderedComponent<PostReads> RenderReads(Guid postId)
+    {
+        var page = _context.Render<PostReads>(p => p.Add(r => r.CommunityId, _community.Id).Add(r => r.PostId, postId));
+        page.WaitForAssertion(() => page.FindAll("#stat-audience, #reads-unavailable").Count.ShouldBe(1));
+        return page;
+    }
+
+    [Fact]
+    public void Statistics_show_counts_and_who_has_not_confirmed()
+    {
+        var postId = Guid.CreateVersion7();
+        _api.ReadStats = new ReadStatsResponse(postId, true, 3, 2, 1,
+            [new ReaderResponse(Guid.CreateVersion7(), "Binh", "binh@tma.com.vn", DateTimeOffset.UnixEpoch, null),
+             new ReaderResponse(Guid.CreateVersion7(), "Chi", "chi@tma.com.vn", null, null)], null, null);
+
+        var page = RenderReads(postId);
+
+        page.Find("#stat-audience").TextContent.ShouldContain("3");
+        page.Find("#stat-viewed").TextContent.ShouldContain("2");
+        page.Find("#stat-confirmed").TextContent.ShouldContain("1");
+        page.FindAll(".pending-reader").Count.ShouldBe(2);
+        page.Find("#not-confirmed").TextContent.ShouldContain("Not seen");
+    }
+
+    [Fact]
+    public void Reminding_is_offered_once_a_day()
+    {
+        var postId = Guid.CreateVersion7();
+        _api.ReadStats = new ReadStatsResponse(postId, true, 2, 0, 0,
+            [new ReaderResponse(Guid.CreateVersion7(), "Binh", "binh@tma.com.vn", null, null)], null, null);
+        var page = RenderReads(postId);
+
+        page.Find("#remind").Click();
+
+        page.WaitForAssertion(() => page.Find("#reads-message").TextContent.ShouldContain("Reminder sent to 2"));
+        page.Find("#remind").HasAttribute("disabled").ShouldBeTrue();
+        page.Find("#next-reminder");
+    }
+
+    [Fact]
+    public void The_list_downloads_as_csv()
+    {
+        var postId = Guid.CreateVersion7();
+        _api.ReadStats = new ReadStatsResponse(postId, true, 0, 0, 0, [], null, null);
+        var download = _context.JSInterop.SetupModule("./js/cone-download.js");
+        download.SetupVoid("saveFile", _ => true);
+        var page = RenderReads(postId);
+
+        page.Find("#export-csv").Click();
+
+        page.WaitForAssertion(() => download.Invocations["saveFile"].ShouldHaveSingleItem().Arguments[0].ShouldBe($"reads-{postId:N}.csv"));
+    }
+
+    [Fact]
+    public void Readers_without_rights_see_an_explanation()
+    {
+        var page = RenderReads(Guid.CreateVersion7());
+
+        page.Find("#reads-unavailable");
+    }
 }
