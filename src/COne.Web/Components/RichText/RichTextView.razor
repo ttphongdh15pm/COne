@@ -1,0 +1,11 @@
+@* Shows rich text exactly as stored. Only pass HTML that came from the Api: the server cleans it (ADR-0006). *@
+
+<div class="cone-rich-text" @attributes="AdditionalAttributes">@((MarkupString)(Html ?? string.Empty))</div>
+
+@code {
+    [Parameter]
+    public string? Html { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

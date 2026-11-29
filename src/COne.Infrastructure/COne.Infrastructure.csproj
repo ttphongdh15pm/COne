@@ -10,6 +10,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Hangfire.NetCore" />
+    <PackageReference Include="HtmlSanitizer" />
     <PackageReference Include="Hangfire.PostgreSql" />
   </ItemGroup>
 

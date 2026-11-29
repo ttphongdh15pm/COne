@@ -357,4 +357,58 @@
   <data name="Cover_UploadFailed" xml:space="preserve">
     <value>The upload did not finish. Check the connection and try again.</value>
   </data>
+  <data name="Editor_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Editor_Redo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="Editor_Bold" xml:space="preserve">
+    <value>Bold (Ctrl+B)</value>
+  </data>
+  <data name="Editor_Italic" xml:space="preserve">
+    <value>Italic (Ctrl+I)</value>
+  </data>
+  <data name="Editor_Underline" xml:space="preserve">
+    <value>Underline (Ctrl+U)</value>
+  </data>
+  <data name="Editor_Strike" xml:space="preserve">
+    <value>Strikethrough</value>
+  </data>
+  <data name="Editor_Color" xml:space="preserve">
+    <value>Text color</value>
+  </data>
+  <data name="Editor_Highlight" xml:space="preserve">
+    <value>Highlight</value>
+  </data>
+  <data name="Editor_Format" xml:space="preserve">
+    <value>Heading or paragraph</value>
+  </data>
+  <data name="Editor_BulletList" xml:space="preserve">
+    <value>Bulleted list</value>
+  </data>
+  <data name="Editor_NumberedList" xml:space="preserve">
+    <value>Numbered list</value>
+  </data>
+  <data name="Editor_Quote" xml:space="preserve">
+    <value>Quote</value>
+  </data>
+  <data name="Editor_CodeBlock" xml:space="preserve">
+    <value>Code block</value>
+  </data>
+  <data name="Editor_Table" xml:space="preserve">
+    <value>Table</value>
+  </data>
+  <data name="Editor_Link" xml:space="preserve">
+    <value>Insert link (Ctrl+K)</value>
+  </data>
+  <data name="Editor_Unlink" xml:space="preserve">
+    <value>Remove link</value>
+  </data>
+  <data name="Editor_InlineCode" xml:space="preserve">
+    <value>Inline code</value>
+  </data>
+  <data name="Editor_ClearFormat" xml:space="preserve">
+    <value>Clear formatting</value>
+  </data>
 </root>

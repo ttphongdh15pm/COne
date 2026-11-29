@@ -357,4 +357,58 @@
   <data name="Cover_UploadFailed" xml:space="preserve">
     <value>Upload chưa xong. Kiểm tra kết nối rồi thử lại.</value>
   </data>
+  <data name="Editor_Undo" xml:space="preserve">
+    <value>Hoàn tác</value>
+  </data>
+  <data name="Editor_Redo" xml:space="preserve">
+    <value>Làm lại</value>
+  </data>
+  <data name="Editor_Bold" xml:space="preserve">
+    <value>Đậm (Ctrl+B)</value>
+  </data>
+  <data name="Editor_Italic" xml:space="preserve">
+    <value>Nghiêng (Ctrl+I)</value>
+  </data>
+  <data name="Editor_Underline" xml:space="preserve">
+    <value>Gạch chân (Ctrl+U)</value>
+  </data>
+  <data name="Editor_Strike" xml:space="preserve">
+    <value>Gạch ngang</value>
+  </data>
+  <data name="Editor_Color" xml:space="preserve">
+    <value>Màu chữ</value>
+  </data>
+  <data name="Editor_Highlight" xml:space="preserve">
+    <value>Tô nền</value>
+  </data>
+  <data name="Editor_Format" xml:space="preserve">
+    <value>Tiêu đề hoặc đoạn văn</value>
+  </data>
+  <data name="Editor_BulletList" xml:space="preserve">
+    <value>Danh sách dấu chấm</value>
+  </data>
+  <data name="Editor_NumberedList" xml:space="preserve">
+    <value>Danh sách đánh số</value>
+  </data>
+  <data name="Editor_Quote" xml:space="preserve">
+    <value>Trích dẫn</value>
+  </data>
+  <data name="Editor_CodeBlock" xml:space="preserve">
+    <value>Khối code</value>
+  </data>
+  <data name="Editor_Table" xml:space="preserve">
+    <value>Bảng</value>
+  </data>
+  <data name="Editor_Link" xml:space="preserve">
+    <value>Chèn link (Ctrl+K)</value>
+  </data>
+  <data name="Editor_Unlink" xml:space="preserve">
+    <value>Bỏ link</value>
+  </data>
+  <data name="Editor_InlineCode" xml:space="preserve">
+    <value>Code trong dòng</value>
+  </data>
+  <data name="Editor_ClearFormat" xml:space="preserve">
+    <value>Xóa định dạng</value>
+  </data>
 </root>

@@ -1,8 +1,10 @@
 using COne.Application.Authorization;
 using COne.Application.Communities;
+using COne.Application.Content;
 using COne.Application.Files;
 using COne.Application.Jobs;
 using COne.Application.Users;
+using COne.Infrastructure.Content;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Persistence.Repositories;
@@ -29,6 +31,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IChannelRepository, ChannelRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddSingleton<IRichText, HtmlRichText>();
 
         // S3-compatible file storage (CT-005); unset in some tests and tools.
         if (StorageOptions.From(configuration) is { } storage)

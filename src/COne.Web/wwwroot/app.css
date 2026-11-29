@@ -10,3 +10,60 @@ h1:focus {
     object-fit: cover;
     border-radius: var(--rz-border-radius);
 }
+
+/* Rich text (CT-040): the same rules for the view and the editor's writing area, so both look alike. */
+.cone-rich-text,
+.cone-rich-text-editor .rz-html-editor-content {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.cone-rich-text :is(h1, h2, h3),
+.cone-rich-text-editor .rz-html-editor-content :is(h1, h2, h3) {
+    margin: 1rem 0 0.5rem;
+}
+
+.cone-rich-text blockquote,
+.cone-rich-text-editor .rz-html-editor-content blockquote {
+    margin: 0.5rem 0;
+    padding: 0.25rem 1rem;
+    border-inline-start: 4px solid var(--rz-primary-light);
+    color: var(--rz-text-secondary-color);
+}
+
+.cone-rich-text pre,
+.cone-rich-text code,
+.cone-rich-text-editor .rz-html-editor-content :is(pre, code) {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: var(--rz-base-100);
+    border-radius: var(--rz-border-radius);
+}
+
+.cone-rich-text pre,
+.cone-rich-text-editor .rz-html-editor-content pre {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+}
+
+.cone-rich-text code,
+.cone-rich-text-editor .rz-html-editor-content code {
+    padding: 0 0.25rem;
+}
+
+.cone-rich-text pre code,
+.cone-rich-text-editor .rz-html-editor-content pre code {
+    padding: 0;
+    background: none;
+}
+
+.cone-rich-text table,
+.cone-rich-text-editor .rz-html-editor-content table {
+    border-collapse: collapse;
+    margin: 0.5rem 0;
+}
+
+.cone-rich-text :is(th, td),
+.cone-rich-text-editor .rz-html-editor-content :is(th, td) {
+    border: 1px solid var(--rz-base-300);
+    padding: 0.25rem 0.5rem;
+}

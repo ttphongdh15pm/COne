@@ -5,7 +5,7 @@ epic: EP-04
 type: Tech
 priority: P0
 points: 8
-status: todo
+status: in-progress
 depends_on: [CT-002]
 urs: [FR-25]
 spec: [TS-8]
@@ -23,7 +23,7 @@ Một editor dùng cho thông báo, mô tả sự kiện và bình luận, cấu
 - [ ] Hỗ trợ: đậm, nghiêng, gạch chân, gạch ngang, màu chữ, highlight, tiêu đề H1–H3, danh sách có/không thứ tự, bảng, trích dẫn, khối code, link
 - [ ] Phím tắt chuẩn (Ctrl/Cmd + B, I, U, K) và cú pháp Markdown nhanh (`**`, `#`, `-`)
 - [ ] Dán từ Word/trình duyệt giữ định dạng cơ bản, loại bỏ style lạ
-- [ ] Lưu nội dung dạng Markdown mở rộng; server sinh HTML đã sanitize
+- [ ] Lưu nội dung dạng HTML đã lọc theo whitelist (ADR-0006, người dùng chọn 2026-11-29 thay cho Markdown); server sinh bản chữ thuần
 - [ ] Sanitize phía server chống XSS (whitelist thẻ và thuộc tính)
 - [ ] Hiển thị giống nhau giữa editor, màn hình xem và email
 

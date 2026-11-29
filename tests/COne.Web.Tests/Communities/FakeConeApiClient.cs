@@ -171,6 +171,16 @@ internal sealed class FakeConeApiClient : IConeApiClient
         return Task.FromResult(new ApiResult<CommunityResponse>(HttpStatusCode.OK, current with { CoverImageUrl = null }));
     }
 
+    public string? CleanedHtml { get; set; } = "<p>clean</p>";
+
+    public List<(string Html, string Profile)> CleanRequests { get; } = [];
+
+    public Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken)
+    {
+        CleanRequests.Add((html, profile));
+        return Task.FromResult(CleanedHtml);
+    }
+
     public static MemberResponse SampleMember(string name, string role) =>
         new(Guid.CreateVersion7(), name, name.ToLowerInvariant().Replace(' ', '.') + "@tma.com.vn", role, null, DateTimeOffset.UnixEpoch);
 

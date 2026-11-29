@@ -49,6 +49,7 @@ app.MapCommunityEndpoints();
 app.MapCommunityCoverEndpoints();
 app.MapChannelEndpoints();
 app.MapMemberEndpoints();
+app.MapContentEndpoints();
 
 app.Run();
 

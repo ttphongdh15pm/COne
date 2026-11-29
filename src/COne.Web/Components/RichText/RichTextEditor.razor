@@ -1,0 +1,125 @@
+@* Shared rich text editor (CT-040, ADR-0006). The toolbox depends on the profile; the Api cleans pasted content and
+   everything that is saved, so what is shown here, in the view and in email is the same HTML. *@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IConeApiClient Api
+@inject IJSRuntime JS
+
+<div class="cone-rich-text-editor" @ref="_root">
+    <RadzenHtmlEditor Value="@Value" ValueChanged="OnValueChangedAsync" Execute="OnExecuteAsync" Paste="OnPasteAsync"
+                      Style="@($"height: {Height}")" Disabled="@Disabled">
+        <RadzenHtmlEditorUndo Title="@T["Editor_Undo"]" />
+        <RadzenHtmlEditorRedo Title="@T["Editor_Redo"]" />
+        <RadzenHtmlEditorSeparator />
+        <RadzenHtmlEditorBold Title="@T["Editor_Bold"]" />
+        <RadzenHtmlEditorItalic Title="@T["Editor_Italic"]" />
+        @if (IsFull)
+        {
+            <RadzenHtmlEditorUnderline Title="@T["Editor_Underline"]" />
+            <RadzenHtmlEditorStrikeThrough Title="@T["Editor_Strike"]" />
+            <RadzenHtmlEditorSeparator />
+            <RadzenHtmlEditorColor Title="@T["Editor_Color"]" />
+            <RadzenHtmlEditorBackground Title="@T["Editor_Highlight"]" />
+            <RadzenHtmlEditorSeparator />
+            <RadzenHtmlEditorFormatBlock Title="@T["Editor_Format"]" />
+            <RadzenHtmlEditorUnorderedList Title="@T["Editor_BulletList"]" />
+            <RadzenHtmlEditorOrderedList Title="@T["Editor_NumberedList"]" />
+            <RadzenHtmlEditorCustomTool CommandName="@QuoteCommand" Icon="format_quote" Title="@T["Editor_Quote"]" />
+            <RadzenHtmlEditorCustomTool CommandName="@CodeBlockCommand" Icon="data_object" Title="@T["Editor_CodeBlock"]" />
+            <RadzenHtmlEditorTable Title="@T["Editor_Table"]" />
+        }
+        <RadzenHtmlEditorSeparator />
+        <RadzenHtmlEditorLink Title="@T["Editor_Link"]" />
+        <RadzenHtmlEditorUnlink Title="@T["Editor_Unlink"]" />
+        <RadzenHtmlEditorCustomTool CommandName="@InlineCodeCommand" Icon="code" Title="@T["Editor_InlineCode"]" />
+        @if (IsFull)
+        {
+            <RadzenHtmlEditorRemoveFormat Title="@T["Editor_ClearFormat"]" />
+        }
+    </RadzenHtmlEditor>
+</div>
+
+@code {
+    public const string QuoteCommand = "cone-quote";
+    public const string CodeBlockCommand = "cone-code-block";
+    public const string InlineCodeCommand = "cone-inline-code";
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary><see cref="RichTextProfiles.Full"/> (default) or <see cref="RichTextProfiles.Comment"/>.</summary>
+    [Parameter]
+    public string Profile { get; set; } = RichTextProfiles.Full;
+
+    [Parameter]
+    public string Height { get; set; } = "320px";
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private bool IsFull => Profile != RichTextProfiles.Comment;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _module = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/cone-editor.js");
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("attach", _root, new { linkTitle = T["Editor_Link"] });
+        }
+    }
+
+    private Task OnValueChangedAsync(string value)
+    {
+        Value = value;
+        return ValueChanged.InvokeAsync(value);
+    }
+
+    private async Task OnExecuteAsync(HtmlEditorExecuteEventArgs args)
+    {
+        switch (args.CommandName)
+        {
+            case QuoteCommand:
+                await args.Editor.ExecuteCommandAsync(HtmlEditorCommands.FormatBlock, "<blockquote>");
+                break;
+            case CodeBlockCommand:
+                await args.Editor.ExecuteCommandAsync(HtmlEditorCommands.FormatBlock, "<pre>");
+                break;
+            case InlineCodeCommand when _module is not null:
+                await _module.InvokeVoidAsync("wrapSelection", _root, "code");
+                break;
+        }
+    }
+
+    /// <summary>Content pasted from Word or a web page keeps basic formatting only (same whitelist as the server).</summary>
+    private async Task OnPasteAsync(HtmlEditorPasteEventArgs args)
+    {
+        var cleaned = await Api.CleanHtmlAsync(args.Html, Profile, CancellationToken.None);
+        args.Html = cleaned ?? string.Empty;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser tab is already gone.
+            }
+        }
+    }
+}

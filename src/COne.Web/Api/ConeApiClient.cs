@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using COne.Contracts.Communities;
+using COne.Contracts.Content;
 using COne.Contracts.Files;
 using COne.Contracts.Users;
 using COne.Web.Authentication;
@@ -75,6 +76,9 @@ public interface IConeApiClient
     Task<HttpStatusCode> AbortCoverUploadAsync(Guid communityId, AbortUploadRequest request, CancellationToken cancellationToken);
 
     Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken);
+
+    /// <summary>Cleans pasted HTML with the server's whitelist; null when the Api refuses it.</summary>
+    Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken);
 }
 
 /// <summary>Thrown when the user's tokens are gone (expired session, web app restarted): the page should sign in again.</summary>
@@ -218,6 +222,10 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken) =>
         SendAsync<CommunityResponse>(HttpMethod.Delete, $"api/communities/{communityId}/cover", null, cancellationToken);
+
+    public async Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken) =>
+        (await SendAsync<CleanHtmlResponse>(HttpMethod.Post, "api/content/clean", new CleanHtmlRequest(html, profile), cancellationToken)
+            .ConfigureAwait(false)).Value?.Html;
 
     /// <summary>For calls answered with 204 No Content: the status tells the outcome; 401 and 5xx throw.</summary>
     private async Task<HttpStatusCode> SendForStatusAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)

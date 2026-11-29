@@ -312,10 +312,12 @@ erDiagram
 
 ## TS-8. Nội dung, định dạng, emoji
 
-- Lưu nội dung dạng **Markdown mở rộng** (CommonMark + bảng, gạch ngang, màu chữ qua cú pháp riêng) làm nguồn; server sinh bản HTML đã sanitize để index và dùng cho email
-- Web: cân nhắc `RadzenHtmlEditor` (soạn dạng WYSIWYG, đầu ra HTML). **Chốt ở CT-040** việc lưu Markdown hay HTML đã sanitize, vì web làm trước
-- App desktop: editor rich text dạng WYSIWYG trên nền Markdown (chốt thư viện trong ADR; phương án dự phòng là editor Markdown có thanh công cụ và xem trước)
-- Thư viện xử lý: Markdig (parse/render), HtmlSanitizer (sanitize)
+- **Đã chốt (ADR-0006, 2026-11-29):** soạn kiểu Word bằng `RadzenHtmlEditor`, lưu **HTML đã lọc** theo whitelist; bản chữ thuần sinh từ HTML cho tìm kiếm, xem trước, email text
+- Web: component `RichTextEditor` (bọc `RadzenHtmlEditor`, bộ công cụ theo hồ sơ `Full`/`Comment`) và `RichTextView` (hiển thị HTML đã lọc, cùng CSS với vùng soạn)
+- Phím tắt Ctrl/Cmd + B, I, U (trình duyệt), Ctrl/Cmd + K (chèn link); gõ nhanh `# `, `## `, `### `, `- `, `1. `, `> `, ```` ``` ````, `**chữ**` (module `wwwroot/js/cone-editor.js`)
+- Nội dung dán vào editor được Api lọc ngay (`POST /api/content/clean`), bỏ style lạ từ Word/trình duyệt
+- App desktop: chọn thư viện hiển thị và soạn HTML cho Avalonia trong ADR riêng (sprint 9)
+- Thư viện xử lý: HtmlSanitizer (lọc, dựa trên AngleSharp)
 - Sanitize phía server theo whitelist thẻ/thuộc tính; chặn `script`, `iframe`, `on*`, `javascript:`
 - Bộ công cụ: đậm, nghiêng, gạch chân, gạch ngang, màu chữ, highlight, H1–H3, danh sách, bảng, trích dẫn, code, link
 - Bình luận dùng bộ công cụ rút gọn: đậm, nghiêng, link, code inline
