@@ -660,4 +660,73 @@
   <data name="Post_NoImportant" xml:space="preserve">
     <value>No important announcements.</value>
   </data>
+  <data name="Emoji_Title" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Emoji_Search" xml:space="preserve">
+    <value>Search emoji (English or Vietnamese)</value>
+  </data>
+  <data name="Emoji_SkinTone" xml:space="preserve">
+    <value>Skin tone</value>
+  </data>
+  <data name="Emoji_Tone0" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Emoji_Tone1" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Emoji_Tone2" xml:space="preserve">
+    <value>Medium-light</value>
+  </data>
+  <data name="Emoji_Tone3" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Emoji_Tone4" xml:space="preserve">
+    <value>Medium-dark</value>
+  </data>
+  <data name="Emoji_Tone5" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Emoji_Recent" xml:space="preserve">
+    <value>Recently used</value>
+  </data>
+  <data name="Emoji_Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="Emoji_NoResults" xml:space="preserve">
+    <value>No emoji found.</value>
+  </data>
+  <data name="Emoji_LoadFailed" xml:space="preserve">
+    <value>Emoji could not be loaded. Try again.</value>
+  </data>
+  <data name="Emoji_Suggestions" xml:space="preserve">
+    <value>Emoji suggestions</value>
+  </data>
+  <data name="Emoji_Group0" xml:space="preserve">
+    <value>Smileys &amp; emotion</value>
+  </data>
+  <data name="Emoji_Group1" xml:space="preserve">
+    <value>People &amp; body</value>
+  </data>
+  <data name="Emoji_Group3" xml:space="preserve">
+    <value>Animals &amp; nature</value>
+  </data>
+  <data name="Emoji_Group4" xml:space="preserve">
+    <value>Food &amp; drink</value>
+  </data>
+  <data name="Emoji_Group5" xml:space="preserve">
+    <value>Travel &amp; places</value>
+  </data>
+  <data name="Emoji_Group6" xml:space="preserve">
+    <value>Activities</value>
+  </data>
+  <data name="Emoji_Group7" xml:space="preserve">
+    <value>Objects</value>
+  </data>
+  <data name="Emoji_Group8" xml:space="preserve">
+    <value>Symbols</value>
+  </data>
+  <data name="Emoji_Group9" xml:space="preserve">
+    <value>Flags</value>
+  </data>
 </root>

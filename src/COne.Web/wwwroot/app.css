@@ -120,3 +120,99 @@ h1:focus {
 .post-title-link:focus-visible {
     text-decoration: underline;
 }
+
+/* Emoji (CT-041): the bundled colour font draws emoji the same on every system. It only covers emoji code points
+   (unicode-range), so ordinary text keeps the theme font. */
+:root {
+    --rz-text-font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif, "Noto Color Emoji";
+}
+
+.cone-rich-text-editor {
+    position: relative;
+}
+
+.cone-emoji-picker {
+    position: absolute;
+    z-index: 1000;
+    top: 3rem;
+    right: 0.5rem;
+    width: min(22rem, calc(100% - 1rem));
+    max-height: 22rem;
+    display: flex;
+    flex-direction: column;
+    background: var(--rz-base-background-color);
+    border: 1px solid var(--rz-base-300);
+    border-radius: var(--rz-border-radius);
+    box-shadow: var(--rz-shadow-2);
+}
+
+.cone-emoji-header {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--rz-base-200);
+}
+
+.cone-emoji-search {
+    flex: 1;
+    min-width: 0;
+}
+
+.cone-emoji-body {
+    overflow-y: auto;
+    padding: 0 0.5rem 0.5rem;
+}
+
+.cone-emoji-group {
+    margin: 0.5rem 0 0.25rem;
+    font-size: var(--rz-text-caption-font-size);
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--rz-text-secondary-color);
+}
+
+.cone-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+}
+
+.cone-emoji-option {
+    font-size: 1.5rem;
+    line-height: 2.25rem;
+    border: 0;
+    border-radius: var(--rz-border-radius);
+    background: none;
+    cursor: pointer;
+}
+
+.cone-emoji-option:hover,
+.cone-emoji-option:focus-visible {
+    background: var(--rz-base-200);
+}
+
+.cone-emoji-empty {
+    padding: 1rem 0;
+    color: var(--rz-text-secondary-color);
+}
+
+.cone-emoji-suggestions {
+    position: absolute;
+    z-index: 1000;
+    margin: 0;
+    padding: 0.25rem 0;
+    list-style: none;
+    min-width: 12rem;
+    background: var(--rz-base-background-color);
+    border: 1px solid var(--rz-base-300);
+    border-radius: var(--rz-border-radius);
+    box-shadow: var(--rz-shadow-2);
+}
+
+.cone-emoji-suggestions [role="option"] {
+    padding: 0.25rem 0.75rem;
+    cursor: pointer;
+}
+
+.cone-emoji-suggestions [aria-selected="true"] {
+    background: var(--rz-base-200);
+}

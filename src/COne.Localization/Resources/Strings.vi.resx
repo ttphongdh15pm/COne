@@ -660,4 +660,73 @@
   <data name="Post_NoImportant" xml:space="preserve">
     <value>Chưa có thông báo quan trọng.</value>
   </data>
+  <data name="Emoji_Title" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Emoji_Search" xml:space="preserve">
+    <value>Tìm emoji (tiếng Việt hoặc tiếng Anh)</value>
+  </data>
+  <data name="Emoji_SkinTone" xml:space="preserve">
+    <value>Màu da</value>
+  </data>
+  <data name="Emoji_Tone0" xml:space="preserve">
+    <value>Mặc định</value>
+  </data>
+  <data name="Emoji_Tone1" xml:space="preserve">
+    <value>Sáng</value>
+  </data>
+  <data name="Emoji_Tone2" xml:space="preserve">
+    <value>Sáng vừa</value>
+  </data>
+  <data name="Emoji_Tone3" xml:space="preserve">
+    <value>Trung bình</value>
+  </data>
+  <data name="Emoji_Tone4" xml:space="preserve">
+    <value>Tối vừa</value>
+  </data>
+  <data name="Emoji_Tone5" xml:space="preserve">
+    <value>Tối</value>
+  </data>
+  <data name="Emoji_Recent" xml:space="preserve">
+    <value>Dùng gần đây</value>
+  </data>
+  <data name="Emoji_Results" xml:space="preserve">
+    <value>Kết quả</value>
+  </data>
+  <data name="Emoji_NoResults" xml:space="preserve">
+    <value>Không tìm thấy emoji.</value>
+  </data>
+  <data name="Emoji_LoadFailed" xml:space="preserve">
+    <value>Không tải được emoji. Hãy thử lại.</value>
+  </data>
+  <data name="Emoji_Suggestions" xml:space="preserve">
+    <value>Gợi ý emoji</value>
+  </data>
+  <data name="Emoji_Group0" xml:space="preserve">
+    <value>Mặt cười &amp; cảm xúc</value>
+  </data>
+  <data name="Emoji_Group1" xml:space="preserve">
+    <value>Người &amp; cơ thể</value>
+  </data>
+  <data name="Emoji_Group3" xml:space="preserve">
+    <value>Động vật &amp; thiên nhiên</value>
+  </data>
+  <data name="Emoji_Group4" xml:space="preserve">
+    <value>Đồ ăn &amp; thức uống</value>
+  </data>
+  <data name="Emoji_Group5" xml:space="preserve">
+    <value>Du lịch &amp; địa điểm</value>
+  </data>
+  <data name="Emoji_Group6" xml:space="preserve">
+    <value>Hoạt động</value>
+  </data>
+  <data name="Emoji_Group7" xml:space="preserve">
+    <value>Đồ vật</value>
+  </data>
+  <data name="Emoji_Group8" xml:space="preserve">
+    <value>Biểu tượng</value>
+  </data>
+  <data name="Emoji_Group9" xml:space="preserve">
+    <value>Cờ</value>
+  </data>
 </root>

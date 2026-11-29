@@ -31,6 +31,10 @@ jobs:
         shell: bash
         run: ./scripts/ci-run.sh dotnet restore
 
+      - name: JavaScript tests (web helpers, no browser)
+        shell: bash
+        run: node --experimental-detect-module --test tests/js/*.test.js
+
       - name: Format check
         shell: bash
         run: ./scripts/ci-run.sh dotnet format --verify-no-changes --no-restore

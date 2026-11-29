@@ -132,4 +132,16 @@ public sealed class HtmlRichTextTests
     {
         Full("<p>Chúc mừng 🎉👍🏽</p>").ShouldBe("<p>Chúc mừng 🎉👍🏽</p>");
     }
+
+    [Theory]
+    [InlineData("😀")]
+    [InlineData("👋🏽")]
+    [InlineData("👩‍💻")]
+    [InlineData("🇻🇳")]
+    [InlineData("❤️")]
+    public void Sanitize_keeps_emoji_as_unicode_text(string emoji)
+    {
+        Full($"<p>Hi {emoji}</p>").ShouldBe($"<p>Hi {emoji}</p>");
+        _richText.Sanitize($"<p>{emoji}</p>", RichTextProfile.Comment).ShouldBe($"<p>{emoji}</p>");
+    }
 }

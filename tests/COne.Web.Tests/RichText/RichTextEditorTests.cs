@@ -16,6 +16,7 @@ public sealed class RichTextEditorTests : IDisposable
     private readonly FakeConeApiClient _api = new();
     private readonly TestCulture _culture = new("en");
     private readonly BunitJSModuleInterop _module;
+    private readonly BunitJSModuleInterop _emoji;
 
     public RichTextEditorTests()
     {
@@ -26,6 +27,10 @@ public sealed class RichTextEditorTests : IDisposable
         _module = _context.JSInterop.SetupModule("./js/cone-editor.js");
         _module.SetupVoid("attach", _ => true);
         _module.SetupVoid("wrapSelection", _ => true);
+        _emoji = _context.JSInterop.SetupModule("./js/cone-emoji.js");
+        _emoji.SetupVoid("attach", _ => true);
+        _emoji.SetupVoid("open", _ => true);
+        _emoji.SetupVoid("detach", _ => true);
     }
 
     public void Dispose()
@@ -50,7 +55,7 @@ public sealed class RichTextEditorTests : IDisposable
         editor.FindComponents<RadzenHtmlEditorTable>().Count.ShouldBe(1);
         editor.FindComponents<RadzenHtmlEditorLink>().Count.ShouldBe(1);
         editor.FindComponents<RadzenHtmlEditorCustomTool>().Select(t => t.Instance.CommandName)
-            .ShouldBe([RichTextEditor.QuoteCommand, RichTextEditor.CodeBlockCommand, RichTextEditor.InlineCodeCommand], ignoreOrder: true);
+            .ShouldBe([RichTextEditor.QuoteCommand, RichTextEditor.CodeBlockCommand, RichTextEditor.InlineCodeCommand, RichTextEditor.EmojiCommand], ignoreOrder: true);
     }
 
     [Fact]
@@ -64,7 +69,8 @@ public sealed class RichTextEditorTests : IDisposable
         editor.FindComponents<RadzenHtmlEditorUnderline>().ShouldBeEmpty();
         editor.FindComponents<RadzenHtmlEditorTable>().ShouldBeEmpty();
         editor.FindComponents<RadzenHtmlEditorFormatBlock>().ShouldBeEmpty();
-        editor.FindComponents<RadzenHtmlEditorCustomTool>().Select(t => t.Instance.CommandName).ShouldBe([RichTextEditor.InlineCodeCommand]);
+        editor.FindComponents<RadzenHtmlEditorCustomTool>().Select(t => t.Instance.CommandName)
+            .ShouldBe([RichTextEditor.InlineCodeCommand, RichTextEditor.EmojiCommand], ignoreOrder: true);
     }
 
     [Fact]
@@ -106,5 +112,42 @@ public sealed class RichTextEditorTests : IDisposable
         var view = _context.Render<RichTextView>(p => p.Add(v => v.Html, "<p><strong>Hi</strong></p>"));
 
         view.Find("div.cone-rich-text strong").TextContent.ShouldBe("Hi");
+    }
+
+    [Fact]
+    public void Emoji_picker_is_attached_with_texts_in_the_users_language()
+    {
+        Render(RichTextProfiles.Comment);
+
+        var call = _emoji.Invocations["attach"].ShouldHaveSingleItem();
+        var json = System.Text.Json.JsonSerializer.Serialize(call.Arguments[1]);
+        json.ShouldContain("\"language\":\"en\"");
+        json.ShouldContain("Recently used");
+        json.ShouldContain("Skin tone");
+        json.ShouldContain("Smileys");
+        json.ShouldNotContain("Emoji_Group");
+    }
+
+    [Fact]
+    public void Emoji_texts_follow_the_vietnamese_culture()
+    {
+        using var vietnamese = new TestCulture("vi");
+
+        Render(RichTextProfiles.Full);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(_emoji.Invocations["attach"].ShouldHaveSingleItem().Arguments[1],
+            new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        json.ShouldContain("\"language\":\"vi\"");
+        json.ShouldContain("Dùng gần đây");
+    }
+
+    [Fact]
+    public void The_emoji_tool_opens_the_picker()
+    {
+        var editor = Render(RichTextProfiles.Full);
+
+        editor.Find("[title='Emoji']").Click();
+
+        editor.WaitForAssertion(() => _emoji.Invocations["open"].ShouldHaveSingleItem());
     }
 }

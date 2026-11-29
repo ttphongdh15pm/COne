@@ -326,6 +326,9 @@ erDiagram
 - Bộ công cụ: đậm, nghiêng, gạch chân, gạch ngang, màu chữ, highlight, H1–H3, danh sách, bảng, trích dẫn, code, link
 - Bình luận dùng bộ công cụ rút gọn: đậm, nghiêng, link, code inline
 - Emoji lưu dạng **Unicode**; app desktop đóng gói sẵn font emoji màu (ví dụ Noto Color Emoji) để hiển thị đồng nhất, không tải từ CDN ngoài
+- Web (CT-041): font **Noto Color Emoji** (OFL) đóng gói trong `wwwroot/fonts/noto-color-emoji/`, chia theo `unicode-range` nên trình duyệt chỉ tải phần chứa emoji đang hiện; font nằm cuối `--rz-text-font-family` nên chữ thường vẫn dùng font theme. Dữ liệu emoji (tên tiếng Anh và tiếng Việt, nhóm, màu da, shortcode) lấy từ `emojibase-data` (MIT), sinh bằng `scripts/emoji/build-emoji-assets.py` vào `wwwroot/emoji/emoji-data.json`; chỉ tải khi mở bảng chọn hoặc gõ `:`
+- Bảng chọn và gợi ý `:ten:` chạy hoàn toàn trên trình duyệt (`cone-emoji.js`, logic thuần ở `cone-emoji-core.js` có test `node --test` trong CI). "Dùng gần đây" và màu da đã chọn lưu ở `localStorage` của trình duyệt (tiện ích cho từng máy, không đồng bộ giữa máy)
+- CSDL: database tạo với `--encoding=UTF8` (mặc định của image postgres, ghi rõ trong compose); có test kiểm tra
 - Mức độ thông báo: enum `normal | important | urgent` trên `posts`
 
 ---

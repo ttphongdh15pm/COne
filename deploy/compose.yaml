@@ -109,6 +109,8 @@ services:
       POSTGRES_USER: cone
       POSTGRES_DB: cone
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      # Full UTF-8 so emoji are stored as typed (CT-041). Only read when the data volume is first created.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in deploy/.env}
     secrets: [db_password]
     volumes:

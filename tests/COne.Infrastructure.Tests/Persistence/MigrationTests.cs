@@ -56,6 +56,20 @@ public sealed class MigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Database_uses_utf8_so_emoji_are_stored_as_typed()
+    {
+        await using var context = CreateContext();
+
+        var encoding = await context.Database
+            .SqlQuery<string>($"SELECT pg_encoding_to_char(encoding) AS \"Value\" FROM pg_database WHERE datname = current_database()")
+            .SingleAsync();
+        var echoed = await context.Database.SqlQuery<string>($"SELECT {"Hi 😀 👋🏽 👩‍💻 🇻🇳"} AS \"Value\"").SingleAsync();
+
+        encoding.ShouldBe("UTF8");
+        echoed.ShouldBe("Hi 😀 👋🏽 👩‍💻 🇻🇳");
+    }
+
+    [Fact]
     public async Task No_column_uses_timestamp_without_time_zone()
     {
         await using var context = CreateContext();
