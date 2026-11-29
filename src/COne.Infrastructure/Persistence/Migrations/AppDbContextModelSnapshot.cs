@@ -789,6 +789,31 @@ namespace COne.Infrastructure.Persistence.Migrations
                     b.ToTable("notification_deliveries", (string)null);
                 });
 
+            modelBuilder.Entity("COne.Domain.Notifications.NotificationOptOut", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("type");
+
+                    b.Property<string>("Channel")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "Type", "Channel");
+
+                    b.ToTable("notification_opt_outs", (string)null);
+                });
+
             modelBuilder.Entity("COne.Domain.Posts.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1342,6 +1367,15 @@ namespace COne.Infrastructure.Persistence.Migrations
                     b.HasOne("COne.Domain.Notifications.Notification", null)
                         .WithMany("Deliveries")
                         .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("COne.Domain.Notifications.NotificationOptOut", b =>
+                {
+                    b.HasOne("COne.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
