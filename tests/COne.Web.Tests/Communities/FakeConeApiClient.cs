@@ -214,7 +214,62 @@ internal sealed class FakeConeApiClient : IConeApiClient
     }
 
     public Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PostResponse>>([.. Posts.Where(p => p.Status == PostStatuses.Draft)]);
+        Task.FromResult<IReadOnlyList<PostResponse>>([.. Posts.Where(p => p.Status != PostStatuses.Published)]);
+
+    public List<PostResponse> Archived { get; } = [];
+
+    public HttpStatusCode ScheduleStatus { get; set; } = HttpStatusCode.OK;
+
+    public HttpStatusCode PinStatus { get; set; } = HttpStatusCode.OK;
+
+    public DateTimeOffset? ScheduledAt { get; private set; }
+
+    public List<DateTimeOffset?> ExpirySet { get; } = [];
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken) =>
+        Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>([.. Archived], Archived.Count, page, pageSize)));
+
+    public Task<ApiResult<PostResponse>> SchedulePostAsync(Guid communityId, Guid postId, DateTimeOffset publishAt, CancellationToken cancellationToken)
+    {
+        ScheduledAt = publishAt;
+        if (ScheduleStatus != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<PostResponse>(ScheduleStatus, null));
+        }
+
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Draft)) with { Status = PostStatuses.Scheduled, ScheduledFor = publishAt };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<PostResponse>> UnschedulePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"unschedule:{postId}");
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Draft)) with { Status = PostStatuses.Draft, ScheduledFor = null };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<PostResponse>> SetPostExpiryAsync(Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken)
+    {
+        ExpirySet.Add(expiresAt);
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Draft)) with { ExpiresAt = expiresAt };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken)
+    {
+        Calls.Add($"{(pinned ? "pin" : "unpin")}:{postId}");
+        if (PinStatus != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<PostResponse>(PinStatus, null));
+        }
+
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Published)) with { IsPinned = pinned };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
 
     public Task<ApiResult<PostResponse>> GetPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
         Task.FromResult(Find(postId) is { } post ? new ApiResult<PostResponse>(HttpStatusCode.OK, post) : new ApiResult<PostResponse>(HttpStatusCode.NotFound, null));

@@ -17,7 +17,21 @@ public static class LocalTime
 {
     public static string Format(DateTimeOffset value, string? timeZoneId, CultureInfo culture)
     {
-        var zone = !string.IsNullOrWhiteSpace(timeZoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var found) ? found : TimeZoneInfo.Utc;
-        return TimeZoneInfo.ConvertTime(value, zone).ToString("g", culture);
+        return TimeZoneInfo.ConvertTime(value, Zone(timeZoneId)).ToString("g", culture);
     }
+
+    /// <summary>A date and time the user picked in their own time zone, as an instant.</summary>
+    public static DateTimeOffset ToUtc(DateTime local, string? timeZoneId)
+    {
+        var zone = Zone(timeZoneId);
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return new DateTimeOffset(unspecified, zone.GetUtcOffset(unspecified)).ToUniversalTime();
+    }
+
+    /// <summary>The instant as a date and time in the user's time zone (for date pickers).</summary>
+    public static DateTime ToLocal(DateTimeOffset value, string? timeZoneId) =>
+        DateTime.SpecifyKind(TimeZoneInfo.ConvertTime(value, Zone(timeZoneId)).DateTime, DateTimeKind.Unspecified);
+
+    private static TimeZoneInfo Zone(string? timeZoneId) =>
+        !string.IsNullOrWhiteSpace(timeZoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var found) ? found : TimeZoneInfo.Utc;
 }

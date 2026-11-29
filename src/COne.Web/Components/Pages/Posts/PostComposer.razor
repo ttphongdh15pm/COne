@@ -82,13 +82,48 @@ else
             </RadzenStack>
         </RadzenCard>
 
+        <RadzenCard Variant="Variant.Outlined">
+            <RadzenStack Gap="0.75rem">
+                <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">@T["Post_Timing"]</RadzenText>
+                @if (_post?.ScheduledFor is { } scheduledFor)
+                {
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                        <RadzenBadge id="scheduled-info" BadgeStyle="BadgeStyle.Info" Text="@T.Format("Post_ScheduledFor", LocalTime.Format(scheduledFor, _me?.TimeZoneId, T.Culture))" />
+                        <RadzenButton id="unschedule" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Post_Unschedule"]" Click="UnscheduleAsync" />
+                    </RadzenStack>
+                }
+                @if (!IsPublished && CanSchedule)
+                {
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.End" Wrap="FlexWrap.Wrap">
+                        <RadzenFormField Text="@T["Post_ScheduleAt"]" Variant="Variant.Outlined">
+                            <RadzenDatePicker id="schedule-at" TValue="DateTime?" @bind-Value="@_scheduleAt" ShowTime="true" DateFormat="g" />
+                        </RadzenFormField>
+                        <RadzenButton id="schedule" ButtonStyle="ButtonStyle.Secondary" Icon="schedule_send" Text="@T["Post_Schedule"]"
+                                      Click="ScheduleAsync" Disabled="@(_scheduleAt is null)" />
+                    </RadzenStack>
+                }
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.End" Wrap="FlexWrap.Wrap">
+                    <RadzenFormField Text="@T["Post_ExpiresOn"]" Variant="Variant.Outlined">
+                        <RadzenDatePicker id="expires-at" TValue="DateTime?" @bind-Value="@_expiresAt" ShowTime="true" DateFormat="g" />
+                    </RadzenFormField>
+                    <RadzenButton id="set-expiry" ButtonStyle="ButtonStyle.Light" Text="@T["Post_SetExpiry"]" Click="@(() => SetExpiryAsync(_expiresAt))"
+                                  Disabled="@(_expiresAt is null)" />
+                    @if (_post?.ExpiresAt is not null)
+                    {
+                        <RadzenButton id="clear-expiry" ButtonStyle="ButtonStyle.Light" Text="@T["Post_ClearExpiry"]" Click="@(() => SetExpiryAsync(null))" />
+                    }
+                </RadzenStack>
+                <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@T["Post_ExpiryHelp"]</RadzenText>
+            </RadzenStack>
+        </RadzenCard>
+
         <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
             <RadzenButton id="preview" ButtonStyle="ButtonStyle.Light" Icon="visibility" Text="@T["Post_Preview"]" Click="PreviewAsync" />
             <RadzenButton id="save" ButtonStyle="ButtonStyle.Light" Icon="save" Text="@T[IsPublished ? "Post_SaveChanges" : "Post_SaveDraft"]"
                           IsBusy="@_saving" Click="@(() => SaveAsync(explicitSave: true))" />
             @if (!IsPublished)
             {
-                <RadzenButton id="publish" Icon="send" Text="@T["Post_Publish"]" Click="PublishAsync" Disabled="@_saving" />
+                <RadzenButton id="publish" Icon="send" Text="@T[_post?.ScheduledFor is null ? "Post_Publish" : "Post_PublishNow"]" Click="PublishAsync" Disabled="@_saving" />
             }
             <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
         </RadzenStack>
@@ -122,6 +157,8 @@ else
     private bool _failed;
     private string? _message;
     private DateTimeOffset? _savedAt;
+    private DateTime? _scheduleAt;
+    private DateTime? _expiresAt;
     private ITimer? _timer;
     private IJSObjectReference? _uploadModule;
     private ElementReference _coverInput;
@@ -138,6 +175,9 @@ else
     public Guid? Channel { get; set; }
 
     private bool IsPublished => _post?.Status == PostStatuses.Published;
+
+    // Display only; the Api checks SchedulePost (owners and moderators, TS-6.3).
+    private bool CanSchedule => _community?.MyRole is MembershipRoles.Owner or MembershipRoles.Moderator;
 
     private string SaveStatus => _saving
         ? T["Post_Saving"]
@@ -169,6 +209,7 @@ else
                     _title = _post.Title;
                     _html = _post.BodyHtml;
                     _channelId = _post.ChannelId;
+                    _expiresAt = _post.ExpiresAt is { } expires ? LocalTime.ToLocal(expires, _me?.TimeZoneId) : null;
                 }
                 else
                 {
@@ -277,6 +318,64 @@ else
         else if (result is not null)
         {
             Fail(result.Status == HttpStatusCode.Conflict ? "Post_ChannelArchived" : result.Status == HttpStatusCode.Forbidden ? "Post_NotAllowed" : "Community_Error");
+        }
+    }
+
+    private async Task ScheduleAsync()
+    {
+        if (_scheduleAt is not { } local || !await SaveAsync(explicitSave: true) || _post is not { } draft)
+        {
+            return;
+        }
+
+        var at = LocalTime.ToUtc(local, _me?.TimeZoneId);
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SchedulePostAsync(CommunityId, draft.Id, at, CancellationToken.None));
+        Show(result, "Post_ScheduledMessage", HttpStatusCode.BadRequest, "Post_ScheduleInvalid");
+    }
+
+    private async Task UnscheduleAsync()
+    {
+        if (_post is not { } scheduled)
+        {
+            return;
+        }
+
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.UnschedulePostAsync(CommunityId, scheduled.Id, CancellationToken.None));
+        Show(result, "Post_UnscheduledMessage", HttpStatusCode.Conflict, "Community_Error");
+    }
+
+    private async Task SetExpiryAsync(DateTime? local)
+    {
+        if (!await EnsureDraftAsync() || _post is not { } post)
+        {
+            return;
+        }
+
+        DateTimeOffset? at = local is { } value ? LocalTime.ToUtc(value, _me?.TimeZoneId) : null;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetPostExpiryAsync(CommunityId, post.Id, at, CancellationToken.None));
+        Show(result, local is null ? "Post_ExpiryCleared" : "Post_ExpirySet", HttpStatusCode.BadRequest, "Post_ExpiryInvalid");
+        if (result is { IsSuccess: true } && local is null)
+        {
+            _expiresAt = null;
+        }
+    }
+
+    private void Show(ApiResult<PostResponse>? result, string successKey, HttpStatusCode explainedStatus, string explainedKey)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result is { IsSuccess: true, Value: { } post })
+        {
+            _post = post;
+            _failed = false;
+            _message = successKey;
+        }
+        else
+        {
+            Fail(result.Status == explainedStatus ? explainedKey : result.Status == HttpStatusCode.Forbidden ? "Post_NotAllowed" : "Community_Error");
         }
     }
 

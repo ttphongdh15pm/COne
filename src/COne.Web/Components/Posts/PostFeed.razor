@@ -13,14 +13,19 @@
     }
     else if (_posts.Count == 0)
     {
-        <RadzenText id="no-posts" class="rz-color-base-600">@T["Post_None"]</RadzenText>
+        <RadzenText id="no-posts" class="rz-color-base-600">@T[Archive ? "Post_ArchiveEmpty" : "Post_None"]</RadzenText>
     }
     else
     {
+        @if (_message is not null)
+        {
+            <RadzenAlert id="feed-message" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+        }
         <RadzenStack Gap="1rem">
             @foreach (var post in _posts)
             {
-                <PostCard Post="@post" TimeZoneId="@TimeZoneId" OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
+                <PostCard Post="@post" TimeZoneId="@TimeZoneId" CanPin="@(CanPin && !Archive)" OnPin="TogglePinAsync"
+                          OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
             }
         </RadzenStack>
         @if (_posts.Count < _total)
@@ -49,6 +54,15 @@
     [Parameter]
     public string? TimeZoneId { get; set; }
 
+    /// <summary>Show expired posts instead of the feed (FR-21).</summary>
+    [Parameter]
+    public bool Archive { get; set; }
+
+    [Parameter]
+    public bool CanPin { get; set; }
+
+    private string? _message;
+
     protected override async Task OnParametersSetAsync()
     {
         _posts = null;
@@ -63,6 +77,16 @@
 
             _subscription = await FeedEvents.SubscribeAsync(CommunityId, OnFeedEventAsync, CancellationToken.None);
             _subscribedTo = CommunityId;
+        }
+    }
+
+    private async Task TogglePinAsync(PostResponse post)
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetPostPinnedAsync(CommunityId, post.Id, !post.IsPinned, CancellationToken.None));
+        _message = result is { Status: System.Net.HttpStatusCode.Conflict } ? "Post_PinLimit" : null;
+        if (result is { IsSuccess: true })
+        {
+            await RefreshAsync();
         }
     }
 
@@ -91,7 +115,9 @@
     private async Task LoadMoreAsync()
     {
         _loading = true;
-        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListPostsAsync(CommunityId, ChannelId, _page + 1, PageSize, CancellationToken.None));
+        var result = await SessionGuard.RunAsync(Navigation, () => Archive
+            ? Api.ListArchivedPostsAsync(CommunityId, _page + 1, PageSize, CancellationToken.None)
+            : Api.ListPostsAsync(CommunityId, ChannelId, _page + 1, PageSize, CancellationToken.None));
         _loading = false;
         if (result?.Value is not { } page)
         {

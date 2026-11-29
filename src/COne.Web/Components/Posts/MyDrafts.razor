@@ -1,0 +1,36 @@
+@* The user's drafts and scheduled announcements in a community, to continue or change them (CT-030, CT-031). *@
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@if (_drafts.Count > 0)
+{
+    <section id="my-drafts" class="rz-mt-4">
+        <RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.H2">@T["Post_MyDrafts"]</RadzenText>
+        <RadzenStack Gap="0.25rem">
+            @foreach (var draft in _drafts)
+            {
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" class="my-draft">
+                    <RadzenLink Path="@($"communities/{CommunityId}/posts/{draft.Id}/edit")" Text="@draft.Title" />
+                    @if (draft.ScheduledFor is { } at)
+                    {
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@T.Format("Post_ScheduledFor", LocalTime.Format(at, TimeZoneId, T.Culture))" />
+                    }
+                </RadzenStack>
+            }
+        </RadzenStack>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<PostResponse> _drafts = [];
+
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter]
+    public string? TimeZoneId { get; set; }
+
+    protected override async Task OnParametersSetAsync() =>
+        _drafts = await SessionGuard.RunAsync(Navigation, () => Api.ListDraftsAsync(CommunityId, CancellationToken.None)) ?? [];
+}

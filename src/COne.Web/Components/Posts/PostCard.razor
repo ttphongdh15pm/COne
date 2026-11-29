@@ -7,18 +7,39 @@
             <img src="@cover" alt="@T["Post_CoverAlt"]" class="community-cover" loading="lazy" />
         }
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Start" Wrap="FlexWrap.Wrap">
-            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">@Post.Title</RadzenText>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                @if (Post.IsPinned)
+                {
+                    <RadzenIcon Icon="push_pin" class="post-pinned" title="@T["Post_Pinned"]" />
+                }
+                <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">@Post.Title</RadzenText>
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem">
+            @if (CanPin && OnPin.HasDelegate)
+            {
+                <RadzenButton class="post-pin" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="push_pin"
+                              Text="@T[Post.IsPinned ? "Post_Unpin" : "Post_Pin"]" Click="@(() => OnPin.InvokeAsync(Post))" />
+            }
             @if (Post.CanEdit && OnEdit.HasDelegate)
             {
                 <RadzenButton class="post-edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="edit" Text="@T["Post_Edit"]"
                               Click="@(() => OnEdit.InvokeAsync(Post))" />
             }
+            </RadzenStack>
         </RadzenStack>
         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 post-meta">
             @Post.AuthorName · @When
             @if (Post.EditedAt is not null)
             {
                 <span class="post-edited"> · @T["Post_Edited"]</span>
+            }
+            @if (Post.ScheduledFor is { } scheduled)
+            {
+                <span class="post-scheduled"> · @T.Format("Post_ScheduledFor", LocalTime.Format(scheduled, TimeZoneId, T.Culture))</span>
+            }
+            @if (Post.ExpiresAt is { } expires)
+            {
+                <span class="post-expires"> · @T.Format("Post_ExpiresAt", LocalTime.Format(expires, TimeZoneId, T.Culture))</span>
             }
         </RadzenText>
         <RichTextView Html="@Post.BodyHtml" class="post-body" />
@@ -54,6 +75,13 @@
 
     [Parameter]
     public EventCallback<PostResponse> OnEdit { get; set; }
+
+    /// <summary>Show the pin button (owners and moderators; the Api checks PinPost).</summary>
+    [Parameter]
+    public bool CanPin { get; set; }
+
+    [Parameter]
+    public EventCallback<PostResponse> OnPin { get; set; }
 
     private string When => LocalTime.Format(Post.PublishedAt ?? Post.UpdatedAt, TimeZoneId, T.Culture);
 }

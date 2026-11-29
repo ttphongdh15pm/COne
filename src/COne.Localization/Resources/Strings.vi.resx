@@ -498,4 +498,79 @@
   <data name="Post_Untitled" xml:space="preserve">
     <value>(chưa có tiêu đề)</value>
   </data>
+  <data name="Post_Timing" xml:space="preserve">
+    <value>Thời điểm đăng và ngày hết hạn</value>
+  </data>
+  <data name="Post_ScheduleAt" xml:space="preserve">
+    <value>Đăng lúc</value>
+  </data>
+  <data name="Post_Schedule" xml:space="preserve">
+    <value>Lên lịch</value>
+  </data>
+  <data name="Post_ScheduledFor" xml:space="preserve">
+    <value>Đã lên lịch: {0}</value>
+  </data>
+  <data name="Post_Unschedule" xml:space="preserve">
+    <value>Hủy lịch</value>
+  </data>
+  <data name="Post_PublishNow" xml:space="preserve">
+    <value>Đăng ngay</value>
+  </data>
+  <data name="Post_ScheduledMessage" xml:space="preserve">
+    <value>Đã lên lịch. Thông báo sẽ tự đăng đúng giờ.</value>
+  </data>
+  <data name="Post_UnscheduledMessage" xml:space="preserve">
+    <value>Đã hủy lịch. Thông báo trở lại thành bản nháp.</value>
+  </data>
+  <data name="Post_ScheduleInvalid" xml:space="preserve">
+    <value>Hãy chọn thời điểm trong tương lai và trước ngày hết hạn.</value>
+  </data>
+  <data name="Post_ExpiresOn" xml:space="preserve">
+    <value>Ẩn khỏi feed sau</value>
+  </data>
+  <data name="Post_SetExpiry" xml:space="preserve">
+    <value>Đặt ngày hết hạn</value>
+  </data>
+  <data name="Post_ClearExpiry" xml:space="preserve">
+    <value>Bỏ ngày hết hạn</value>
+  </data>
+  <data name="Post_ExpiryHelp" xml:space="preserve">
+    <value>Sau ngày hết hạn, thông báo rời feed nhưng vẫn còn trong lưu trữ.</value>
+  </data>
+  <data name="Post_ExpirySet" xml:space="preserve">
+    <value>Đã lưu ngày hết hạn.</value>
+  </data>
+  <data name="Post_ExpiryCleared" xml:space="preserve">
+    <value>Đã bỏ ngày hết hạn.</value>
+  </data>
+  <data name="Post_ExpiryInvalid" xml:space="preserve">
+    <value>Ngày hết hạn phải ở tương lai và sau thời điểm đăng.</value>
+  </data>
+  <data name="Post_ExpiresAt" xml:space="preserve">
+    <value>đến {0}</value>
+  </data>
+  <data name="Post_Pinned" xml:space="preserve">
+    <value>Đã ghim</value>
+  </data>
+  <data name="Post_Pin" xml:space="preserve">
+    <value>Ghim</value>
+  </data>
+  <data name="Post_Unpin" xml:space="preserve">
+    <value>Bỏ ghim</value>
+  </data>
+  <data name="Post_PinLimit" xml:space="preserve">
+    <value>Mỗi kênh ghim tối đa 3 thông báo. Hãy bỏ ghim một bài trước.</value>
+  </data>
+  <data name="Post_Archive" xml:space="preserve">
+    <value>Lưu trữ</value>
+  </data>
+  <data name="Post_ArchiveTitle" xml:space="preserve">
+    <value>Thông báo đã hết hạn</value>
+  </data>
+  <data name="Post_ArchiveEmpty" xml:space="preserve">
+    <value>Chưa có thông báo nào hết hạn.</value>
+  </data>
+  <data name="Post_MyDrafts" xml:space="preserve">
+    <value>Bản nháp và thông báo đã lên lịch của bạn</value>
+  </data>
 </root>

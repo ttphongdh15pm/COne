@@ -4,8 +4,8 @@ using COne.Application.Posts;
 using COne.Contracts.Posts;
 using COne.Domain.Communities;
 using COne.Domain.Posts;
-using Microsoft.AspNetCore.Authorization;
 using COne.Infrastructure.Realtime;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace COne.Api.Realtime;

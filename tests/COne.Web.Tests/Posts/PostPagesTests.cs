@@ -327,4 +327,131 @@ public sealed class PostPagesTests : IDisposable
 
         _feed.Subscribed.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Moderators_schedule_a_draft_in_their_time_zone()
+    {
+        _api.Me = new COne.Contracts.Users.MeResponse(Guid.CreateVersion7(), "me@tma.com.vn", "Me", "en", "Asia/Ho_Chi_Minh");
+        var page = RenderComposer();
+        await TypeAsync(page, "Planned", "<p>later</p>");
+        var picker = page.FindComponents<Radzen.Blazor.RadzenDatePicker<DateTime?>>()[0];
+
+        await page.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(new DateTime(2026, 12, 1, 9, 0, 0)));
+        page.Find("#schedule").Click();
+
+        page.WaitForAssertion(() => page.Find("#scheduled-info"));
+        _api.ScheduledAt.ShouldBe(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero));
+        page.Find("#composer-message").TextContent.ShouldContain("goes out by itself");
+        page.Find("#publish").TextContent.ShouldContain("Publish now");
+
+        page.Find("#unschedule").Click();
+        page.WaitForAssertion(() => page.FindAll("#scheduled-info").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void Members_do_not_see_scheduling()
+    {
+        _api.Community = new ApiResult<CommunityResponse>(HttpStatusCode.OK, FakeConeApiClient.Sample("Team", MembershipRoles.Member));
+        _api.Channels.Add(new ChannelResponse(Guid.CreateVersion7(), "Open", false, true, 1, false));
+
+        var page = RenderComposer();
+
+        page.FindAll("#schedule").ShouldBeEmpty();
+        page.Find("#expires-at");
+    }
+
+    [Fact]
+    public async Task A_past_schedule_time_is_explained()
+    {
+        _api.ScheduleStatus = HttpStatusCode.BadRequest;
+        var page = RenderComposer();
+        await TypeAsync(page, "Planned", string.Empty);
+        var picker = page.FindComponents<Radzen.Blazor.RadzenDatePicker<DateTime?>>()[0];
+        await page.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(new DateTime(2020, 1, 1, 9, 0, 0)));
+
+        page.Find("#schedule").Click();
+
+        page.WaitForAssertion(() => page.Find("#composer-message").TextContent.ShouldContain("in the future"));
+    }
+
+    [Fact]
+    public async Task An_end_date_is_set_and_removed()
+    {
+        var page = RenderComposer();
+        await TypeAsync(page, "Seasonal", string.Empty);
+        var picker = page.FindComponents<Radzen.Blazor.RadzenDatePicker<DateTime?>>()[^1];
+        await page.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(new DateTime(2026, 12, 31, 18, 0, 0)));
+
+        page.Find("#set-expiry").Click();
+        page.WaitForAssertion(() => page.Find("#clear-expiry"));
+        page.Find("#clear-expiry").Click();
+
+        page.WaitForAssertion(() => _api.ExpirySet.Count.ShouldBe(2));
+        _api.ExpirySet[0].ShouldNotBeNull();
+        _api.ExpirySet[1].ShouldBeNull();
+    }
+
+    [Fact]
+    public void Pinned_posts_are_marked_and_moderators_pin_from_the_feed()
+    {
+        var pinned = FakeConeApiClient.SamplePost("Rules", PostStatuses.Published) with { IsPinned = true, CommunityId = _community.Id };
+        var other = FakeConeApiClient.SamplePost("News", PostStatuses.Published) with { CommunityId = _community.Id };
+        _api.Posts.AddRange([pinned, other]);
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id).Add(f => f.CanPin, true));
+        feed.WaitForAssertion(() => feed.FindAll(".post-pinned").Count.ShouldBe(1));
+
+        feed.FindAll(".post-pin")[1].Click();
+
+        feed.WaitForAssertion(() => _api.Calls.ShouldContain($"pin:{other.Id}"));
+        feed.WaitForAssertion(() => feed.FindAll(".post-pinned").Count.ShouldBe(2));
+    }
+
+    [Fact]
+    public void The_pin_limit_is_explained()
+    {
+        _api.PinStatus = HttpStatusCode.Conflict;
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Fourth", PostStatuses.Published) with { CommunityId = _community.Id });
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id).Add(f => f.CanPin, true));
+        feed.WaitForAssertion(() => feed.Find(".post-pin"));
+        feed.Find(".post-pin").Click();
+
+        feed.WaitForAssertion(() => feed.Find("#feed-message").TextContent.ShouldContain("at most 3 pinned"));
+    }
+
+    [Fact]
+    public void Readers_do_not_see_the_pin_button()
+    {
+        _api.Posts.Add(FakeConeApiClient.SamplePost("News", PostStatuses.Published) with { CommunityId = _community.Id });
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
+        feed.WaitForAssertion(() => feed.Find(".post-title"));
+
+        feed.FindAll(".post-pin").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_archive_shows_expired_posts()
+    {
+        _api.Archived.Add(FakeConeApiClient.SamplePost("Old news", PostStatuses.Published) with { ExpiresAt = DateTimeOffset.UnixEpoch });
+
+        var archive = _context.Render<PostArchive>(p => p.Add(a => a.CommunityId, _community.Id));
+
+        archive.WaitForAssertion(() => archive.Find(".post-title").TextContent.ShouldBe("Old news"));
+        archive.Find(".post-expires");
+    }
+
+    [Fact]
+    public void Authors_see_their_drafts_and_scheduled_posts_on_the_community_page()
+    {
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Half done", PostStatuses.Draft) with { CommunityId = _community.Id });
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Planned", PostStatuses.Scheduled) with { CommunityId = _community.Id, ScheduledFor = DateTimeOffset.UnixEpoch });
+
+        var page = _context.Render<CommunityDetail>(p => p.Add(c => c.CommunityId, _community.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".my-draft").Count.ShouldBe(2));
+        page.Find("#my-drafts").TextContent.ShouldContain("Scheduled for");
+        page.Find("#post-archive");
+    }
 }

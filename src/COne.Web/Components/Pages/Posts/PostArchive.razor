@@ -1,0 +1,17 @@
+@page "/communities/{CommunityId:guid}/posts/archive"
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Post_ArchiveTitle"] · @T["App_Title"]</PageTitle>
+
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+    <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Post_ArchiveTitle"]</RadzenText>
+    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_back" Text="@T["Channel_Back"]" Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+</RadzenStack>
+
+<PostFeed CommunityId="@CommunityId" Archive="true" />
+
+@code {
+    [Parameter]
+    public Guid CommunityId { get; set; }
+}

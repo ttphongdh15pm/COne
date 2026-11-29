@@ -84,6 +84,19 @@ public interface IConeApiClient
     /// <summary>Published posts, pinned first, newest first; <paramref name="channelId"/> null = whole community.</summary>
     Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken);
 
+    /// <summary>Posts whose end date has passed (FR-21: hidden from the feed, kept in the archive).</summary>
+    Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>400 when the time is not in the future, 403 without SchedulePost.</summary>
+    Task<ApiResult<PostResponse>> SchedulePostAsync(Guid communityId, Guid postId, DateTimeOffset publishAt, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> UnschedulePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> SetPostExpiryAsync(Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken);
+
+    /// <summary>409 when the channel already has three pinned posts.</summary>
+    Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken);
 
     Task<ApiResult<PostResponse>> GetPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
@@ -273,6 +286,21 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
                 : $"api/communities/{communityId}/posts?page={page}&pageSize={pageSize}",
             null,
             cancellationToken);
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken) =>
+        SendAsync<PagedResponse<PostResponse>>(HttpMethod.Get, $"api/communities/{communityId}/posts/archive?page={page}&pageSize={pageSize}", null, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> SchedulePostAsync(Guid communityId, Guid postId, DateTimeOffset publishAt, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/schedule", new SchedulePostRequest(publishAt), cancellationToken);
+
+    public Task<ApiResult<PostResponse>> UnschedulePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/unschedule", null, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> SetPostExpiryAsync(Guid communityId, Guid postId, DateTimeOffset? expiresAt, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/expiry", new SetPostExpiryRequest(expiresAt), cancellationToken);
+
+    public Task<ApiResult<PostResponse>> SetPostPinnedAsync(Guid communityId, Guid postId, bool pinned, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/{(pinned ? "pin" : "unpin")}", null, cancellationToken);
 
     public async Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken) =>
         (await SendAsync<List<PostResponse>>(HttpMethod.Get, $"api/communities/{communityId}/posts/drafts", null, cancellationToken)

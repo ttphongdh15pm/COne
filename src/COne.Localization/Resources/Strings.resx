@@ -498,4 +498,79 @@
   <data name="Post_Untitled" xml:space="preserve">
     <value>(no title)</value>
   </data>
+  <data name="Post_Timing" xml:space="preserve">
+    <value>Publishing and end date</value>
+  </data>
+  <data name="Post_ScheduleAt" xml:space="preserve">
+    <value>Publish at</value>
+  </data>
+  <data name="Post_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Post_ScheduledFor" xml:space="preserve">
+    <value>Scheduled for {0}</value>
+  </data>
+  <data name="Post_Unschedule" xml:space="preserve">
+    <value>Cancel schedule</value>
+  </data>
+  <data name="Post_PublishNow" xml:space="preserve">
+    <value>Publish now</value>
+  </data>
+  <data name="Post_ScheduledMessage" xml:space="preserve">
+    <value>Scheduled. The announcement goes out by itself at that time.</value>
+  </data>
+  <data name="Post_UnscheduledMessage" xml:space="preserve">
+    <value>Schedule cancelled. The announcement is a draft again.</value>
+  </data>
+  <data name="Post_ScheduleInvalid" xml:space="preserve">
+    <value>Choose a time in the future, before the end date.</value>
+  </data>
+  <data name="Post_ExpiresOn" xml:space="preserve">
+    <value>Hide from the feed after</value>
+  </data>
+  <data name="Post_SetExpiry" xml:space="preserve">
+    <value>Set end date</value>
+  </data>
+  <data name="Post_ClearExpiry" xml:space="preserve">
+    <value>Remove end date</value>
+  </data>
+  <data name="Post_ExpiryHelp" xml:space="preserve">
+    <value>After the end date the announcement leaves the feed but stays in the archive.</value>
+  </data>
+  <data name="Post_ExpirySet" xml:space="preserve">
+    <value>End date saved.</value>
+  </data>
+  <data name="Post_ExpiryCleared" xml:space="preserve">
+    <value>End date removed.</value>
+  </data>
+  <data name="Post_ExpiryInvalid" xml:space="preserve">
+    <value>The end date must be in the future and after the publishing time.</value>
+  </data>
+  <data name="Post_ExpiresAt" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Post_Pinned" xml:space="preserve">
+    <value>Pinned</value>
+  </data>
+  <data name="Post_Pin" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="Post_Unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="Post_PinLimit" xml:space="preserve">
+    <value>A channel has at most 3 pinned announcements. Unpin one first.</value>
+  </data>
+  <data name="Post_Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Post_ArchiveTitle" xml:space="preserve">
+    <value>Expired announcements</value>
+  </data>
+  <data name="Post_ArchiveEmpty" xml:space="preserve">
+    <value>No expired announcements.</value>
+  </data>
+  <data name="Post_MyDrafts" xml:space="preserve">
+    <value>Your drafts and scheduled announcements</value>
+  </data>
 </root>

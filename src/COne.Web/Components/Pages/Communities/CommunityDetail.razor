@@ -60,8 +60,15 @@ else
     }
     @if (_community.MyRole is not null)
     {
-        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Post_Feed"]</RadzenText>
-        <PostFeed CommunityId="@CommunityId" />
+        @if (CanPost)
+        {
+            <MyDrafts CommunityId="@CommunityId" />
+        }
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" class="rz-mt-6">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-m-0">@T["Post_Feed"]</RadzenText>
+            <RadzenLink id="post-archive" Path="@($"communities/{CommunityId}/posts/archive")" Text="@T["Post_Archive"]" />
+        </RadzenStack>
+        <PostFeed CommunityId="@CommunityId" CanPin="@(_community.MyRole is "Owner" or "Moderator")" />
     }
     @if (_community.MyRole is not null)
     {
