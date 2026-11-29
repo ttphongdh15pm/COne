@@ -731,6 +731,11 @@ namespace COne.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_notifications_user_inbox");
 
+                    b.HasIndex("UserId", "TargetId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notifications_post_announcement")
+                        .HasFilter("type IN ('post.published', 'post.important', 'post.urgent')");
+
                     b.HasIndex("UserId", "Type", "TargetId")
                         .HasDatabaseName("ix_notifications_user_type_target");
 
