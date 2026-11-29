@@ -317,12 +317,13 @@ public sealed class PostPagesTests : IDisposable
     }
 
     [Fact]
-    public void Leaving_the_page_stops_listening()
+    public async Task Leaving_the_page_stops_listening()
     {
         var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
         feed.WaitForAssertion(() => _feed.Subscribed.ShouldHaveSingleItem());
 
-        _context.DisposeComponents();
+        // What Blazor does when the page goes away.
+        await feed.InvokeAsync(() => feed.Instance.DisposeAsync().AsTask());
 
         _feed.Subscribed.ShouldBeEmpty();
     }
