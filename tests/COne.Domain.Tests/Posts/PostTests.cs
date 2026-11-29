@@ -262,4 +262,45 @@ public sealed class PostTests
         Should.Throw<ArgumentOutOfRangeException>(() => Draft("Odd", (Importance)7));
         Should.Throw<ArgumentOutOfRangeException>(() => Draft("Odd", Importance.Normal).SetImportance((Importance)7, Now));
     }
+
+    [Fact]
+    public void Comment_reply_to_a_reply_joins_the_top_level_thread()
+    {
+        var postId = Guid.CreateVersion7();
+        var top = Comment.Create(postId, null, Guid.CreateVersion7(), "<p>a</p>", Now);
+        var reply = Comment.Create(postId, top, Guid.CreateVersion7(), "<p>b</p>", Now);
+
+        var deep = Comment.Create(postId, reply, Guid.CreateVersion7(), "<p>c</p>", Now);
+
+        reply.ParentId.ShouldBe(top.Id);
+        deep.ParentId.ShouldBe(top.Id);
+        Should.Throw<ArgumentException>(() => Comment.Create(Guid.CreateVersion7(), top, Guid.CreateVersion7(), "<p>x</p>", Now));
+    }
+
+    [Fact]
+    public void Comment_Edit_marks_edited_only_when_the_text_changes()
+    {
+        var comment = Comment.Create(Guid.CreateVersion7(), null, Guid.CreateVersion7(), "<p>a</p>", Now);
+
+        comment.Edit("<p>a</p>", Now.AddMinutes(1));
+        comment.EditedAt.ShouldBeNull();
+        comment.Edit("<p>b</p>", Now.AddMinutes(2));
+
+        comment.EditedAt.ShouldBe(Now.AddMinutes(2));
+        comment.MarkDeleted(Now.AddMinutes(3));
+        comment.IsDeleted.ShouldBeTrue();
+        Should.Throw<InvalidOperationException>(() => comment.Edit("<p>c</p>", Now.AddMinutes(4)));
+    }
+
+    [Fact]
+    public void SetCommentsDisabled_turns_comments_off_and_on()
+    {
+        var post = Draft("Party", Importance.Normal);
+
+        post.SetCommentsDisabled(true, Now);
+        post.CommentsDisabled.ShouldBeTrue();
+        post.SetCommentsDisabled(false, Now);
+
+        post.CommentsDisabled.ShouldBeFalse();
+    }
 }

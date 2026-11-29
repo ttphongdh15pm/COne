@@ -46,6 +46,9 @@ public sealed class Post : Entity, ISoftDeletable
 
     public bool IsPinned { get; private set; }
 
+    /// <summary>FR-50: the author turned comments off; existing comments stay visible.</summary>
+    public bool CommentsDisabled { get; private set; }
+
     public PostStatus Status { get; private set; }
 
     public DateTimeOffset? PublishAt { get; private set; }
@@ -241,6 +244,12 @@ public sealed class Post : Entity, ISoftDeletable
     public void SetReadConfirmationRequired(bool required, DateTimeOffset now)
     {
         RequiresReadConfirmation = required || Importance == Importance.Urgent;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    public void SetCommentsDisabled(bool disabled, DateTimeOffset now)
+    {
+        CommentsDisabled = disabled;
         UpdatedAt = Guard.Utc(now, nameof(now));
     }
 

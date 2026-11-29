@@ -18,10 +18,13 @@ public sealed partial class HtmlRichText : IRichText
         "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col",
     ];
 
-    private static readonly string[] CommentTags = ["p", "br", "strong", "b", "em", "i", "code", "a"];
+    private static readonly string[] CommentTags = ["p", "br", "strong", "b", "em", "i", "code", "a", "span"];
+
+    public const string MentionClass = "mention";
+    public const string MentionAttribute = "data-user-id";
 
     private readonly HtmlSanitizer _full = Create(FullTags, ["href", "colspan", "rowspan", "style"], ["color", "background-color", "text-align"]);
-    private readonly HtmlSanitizer _comment = Create(CommentTags, ["href"], [], linkify: true);
+    private readonly HtmlSanitizer _comment = Create(CommentTags, ["href", "class", MentionAttribute], [], linkify: true);
 
     public string Sanitize(string? html, RichTextProfile profile)
     {
@@ -36,6 +39,74 @@ public sealed partial class HtmlRichText : IRichText
         var sanitizer = profile == RichTextProfile.Comment ? _comment : _full;
         var result = sanitizer.Sanitize(cleaned).Trim();
         return EmptyMarkup().IsMatch(result) ? string.Empty : result;
+    }
+
+    public IReadOnlyList<Guid> FindMentions(string html)
+    {
+        if (string.IsNullOrEmpty(html) || !html.Contains(MentionAttribute, StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        using var document = Parser.ParseDocument($"<body>{html}</body>");
+        return [.. Mentions(document).Select(m => m.UserId).Distinct()];
+    }
+
+    public string ApplyMentions(string html, IReadOnlyDictionary<Guid, string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        if (string.IsNullOrEmpty(html) || !html.Contains(MentionAttribute, StringComparison.Ordinal))
+        {
+            return html;
+        }
+
+        using var document = Parser.ParseDocument($"<body>{html}</body>");
+        foreach (var (span, userId) in Mentions(document))
+        {
+            if (names.TryGetValue(userId, out var name))
+            {
+                span.TextContent = "@" + name;
+            }
+            else
+            {
+                span.Replace(document.CreateTextNode(span.TextContent));
+            }
+        }
+
+        return document.Body?.InnerHtml ?? string.Empty;
+    }
+
+    private static readonly AngleSharp.Html.Parser.HtmlParser Parser = new();
+
+    private static IEnumerable<(IElement Span, Guid UserId)> Mentions(IDocument document) =>
+        document.QuerySelectorAll($"span.{MentionClass}[{MentionAttribute}]")
+            .Select(span => (span, Id: Guid.TryParse(span.GetAttribute(MentionAttribute), out var id) ? id : Guid.Empty))
+            .Where(m => m.Id != Guid.Empty)
+            .ToList();
+
+    // Comments may only use <span> for mentions: anything else, or a mention without a valid user id, keeps just its text.
+    private static void KeepOnlyMentionSpans(IDocument document)
+    {
+        foreach (var element in document.Body?.QuerySelectorAll("[class], [data-user-id], span").ToList() ?? [])
+        {
+            var isMention = element.LocalName == "span" && element.ClassList.Contains(MentionClass)
+                            && Guid.TryParse(element.GetAttribute(MentionAttribute), out _);
+            if (isMention)
+            {
+                element.ClassName = MentionClass;
+                continue;
+            }
+
+            if (element.LocalName == "span")
+            {
+                element.Replace([.. element.ChildNodes]);
+            }
+            else
+            {
+                element.RemoveAttribute("class");
+                element.RemoveAttribute(MentionAttribute);
+            }
+        }
     }
 
     public string ToPlainText(string? html)
@@ -74,7 +145,11 @@ public sealed partial class HtmlRichText : IRichText
 
         if (linkify)
         {
-            sanitizer.PostProcessDom += (_, args) => Linkify(args.Document);
+            sanitizer.PostProcessDom += (_, args) =>
+            {
+                KeepOnlyMentionSpans(args.Document);
+                Linkify(args.Document);
+            };
         }
 
         return sanitizer;

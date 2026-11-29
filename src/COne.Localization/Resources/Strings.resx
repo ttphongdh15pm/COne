@@ -729,4 +729,43 @@
   <data name="Emoji_Group9" xml:space="preserve">
     <value>Flags</value>
   </data>
+  <data name="Comment_Title" xml:space="preserve">
+    <value>Comments ({0})</value>
+  </data>
+  <data name="Comment_Allow" xml:space="preserve">
+    <value>Allow comments</value>
+  </data>
+  <data name="Comment_Off" xml:space="preserve">
+    <value>Comments are turned off for this announcement.</value>
+  </data>
+  <data name="Comment_Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Comment_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Comment_None" xml:space="preserve">
+    <value>No comments yet.</value>
+  </data>
+  <data name="Comment_Deleted" xml:space="preserve">
+    <value>This comment was deleted.</value>
+  </data>
+  <data name="Comment_Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Comment_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Comment_DeleteConfirm" xml:space="preserve">
+    <value>Delete this comment?</value>
+  </data>
+  <data name="Comment_Empty" xml:space="preserve">
+    <value>Write something first.</value>
+  </data>
+  <data name="Comment_Failed" xml:space="preserve">
+    <value>The comment could not be saved. Try again.</value>
+  </data>
+  <data name="Mention_Suggestions" xml:space="preserve">
+    <value>Members to mention</value>
+  </data>
 </root>

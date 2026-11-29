@@ -246,3 +246,21 @@ h1:focus {
     color: var(--rz-text-secondary-color);
     font-size: var(--rz-text-caption-font-size);
 }
+
+/* @mentions (CT-070). */
+.cone-rich-text .mention,
+.cone-rich-text-editor .rz-html-editor-content .mention {
+    color: var(--rz-primary);
+    font-weight: 600;
+}
+
+/* Comments (CT-070): replies are indented under their comment. */
+.comment-replies {
+    margin-left: 1.5rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--rz-base-200);
+}
+
+.comment {
+    padding: 0.5rem 0;
+}

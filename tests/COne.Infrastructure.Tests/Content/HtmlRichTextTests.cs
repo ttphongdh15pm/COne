@@ -170,4 +170,30 @@ public sealed class HtmlRichTextTests
     {
         Full("<p>https://a.test</p>").ShouldBe("<p>https://a.test</p>");
     }
+
+    [Fact]
+    public void Comment_keeps_mentions_and_drops_other_spans_and_classes()
+    {
+        var id = Guid.CreateVersion7();
+
+        var result = Comment($"<p><span class=\"mention x\" data-user-id=\"{id}\" style=\"color:red\">@A</span> "
+                             + "<span class=\"evil\">plain</span> <span class=\"mention\" data-user-id=\"not-a-guid\">@B</span> <b class=\"mention\">b</b></p>");
+
+        result.ShouldBe($"<p><span class=\"mention\" data-user-id=\"{id}\">@A</span> plain @B <b>b</b></p>");
+    }
+
+    [Fact]
+    public void Mentions_are_found_and_rewritten_with_current_names()
+    {
+        var known = Guid.CreateVersion7();
+        var unknown = Guid.CreateVersion7();
+        var html = Comment($"<p><span class=\"mention\" data-user-id=\"{known}\">@Fake</span> <span class=\"mention\" data-user-id=\"{unknown}\">@Who</span> "
+                           + $"<span class=\"mention\" data-user-id=\"{known}\">@again</span></p>");
+
+        _richText.FindMentions(html).ShouldBe([known, unknown]);
+        var applied = _richText.ApplyMentions(html, new Dictionary<Guid, string> { [known] = "Lan <Pham>" });
+
+        applied.ShouldBe($"<p><span class=\"mention\" data-user-id=\"{known}\">@Lan &lt;Pham&gt;</span> @Who <span class=\"mention\" data-user-id=\"{known}\">@Lan &lt;Pham&gt;</span></p>");
+        _richText.FindMentions("<p>none</p>").ShouldBeEmpty();
+    }
 }

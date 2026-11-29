@@ -110,7 +110,9 @@
     // New, changed or removed posts show up without a reload (CT-030). Events from other channels are ignored when the
     // feed shows one channel.
     private Task OnFeedEventAsync(FeedEvent feedEvent) =>
-        ChannelId is { } channel && feedEvent.ChannelId != channel ? Task.CompletedTask : InvokeAsync(RefreshAsync);
+        feedEvent.Kind == FeedEventKinds.Comments || (ChannelId is { } channel && feedEvent.ChannelId != channel)
+            ? Task.CompletedTask
+            : InvokeAsync(RefreshAsync);
 
     public async ValueTask DisposeAsync()
     {

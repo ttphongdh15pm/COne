@@ -1,0 +1,285 @@
+@* Comments under an announcement: one level of replies, @mentions, link previews, realtime (CT-070, FR-50). *@
+@using System.Net
+@using COne.Contracts.Content
+@using COne.Web.Components.Communities
+@implements IAsyncDisposable
+@inject IConeApiClient Api
+@inject IFeedEvents FeedEvents
+@inject NavigationManager Navigation
+
+<section id="comments" class="rz-mt-6" aria-labelledby="comments-title">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText id="comments-title" TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-m-0">
+            @T.Format("Comment_Title", _list?.Count ?? 0)
+        </RadzenText>
+        @if (_list is { CanToggle: true })
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                <RadzenSwitch id="comments-enabled" Name="CommentsEnabled" Value="@_list.CommentsEnabled" ValueChanged="@((bool value) => SetEnabledAsync(value))" />
+                <RadzenLabel Text="@T["Comment_Allow"]" Component="CommentsEnabled" />
+            </RadzenStack>
+        }
+    </RadzenStack>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="comment-message" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+    }
+
+    @if (_list is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    }
+    else
+    {
+        @if (!_list.CommentsEnabled)
+        {
+            <RadzenText id="comments-off" class="rz-color-base-600">@T["Comment_Off"]</RadzenText>
+        }
+        else if (_list.CanComment)
+        {
+            <div id="new-comment" class="rz-my-2">
+                <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_draft" ValueChanged="@((string v) => _draft = v)" Height="120px"
+                                MentionCommunityId="@CommunityId" />
+                <RadzenButton id="send-comment" class="rz-mt-2" Icon="send" Text="@T["Comment_Send"]" IsBusy="@_busy" Click="@(() => SendAsync(null))" />
+            </div>
+        }
+
+        @if (_list.Comments.Count == 0)
+        {
+            <RadzenText id="no-comments" class="rz-color-base-600">@T["Comment_None"]</RadzenText>
+        }
+
+        <RadzenStack Gap="1rem" class="rz-mt-2">
+            @foreach (var thread in _list.Comments)
+            {
+                <div class="comment-thread" id="@($"thread-{thread.Id}")">
+                    @Render(thread)
+                    <div class="comment-replies">
+                        @foreach (var reply in thread.Replies)
+                        {
+                            @Render(reply)
+                        }
+                        @if (_replyTo == thread.Id)
+                        {
+                            <div class="comment-reply-editor">
+                                <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_replyDraft" ValueChanged="@((string v) => _replyDraft = v)" Height="100px"
+                                                MentionCommunityId="@CommunityId" />
+                                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-2">
+                                    <RadzenButton class="send-reply" Size="ButtonSize.Small" Icon="send" Text="@T["Comment_Send"]" IsBusy="@_busy"
+                                                  Click="@(() => SendAsync(thread.Id))" />
+                                    <RadzenButton Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => _replyTo = null)" />
+                                </RadzenStack>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </RadzenStack>
+    }
+</section>
+
+@code {
+    private CommentListResponse? _list;
+    private IAsyncDisposable? _subscription;
+    private string _draft = string.Empty;
+    private string _replyDraft = string.Empty;
+    private string _editDraft = string.Empty;
+    private Guid? _replyTo;
+    private Guid? _editing;
+    private Guid? _confirmDelete;
+    private bool _busy;
+    private string? _message;
+
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid PostId { get; set; }
+
+    [Parameter]
+    public string? TimeZoneId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+        _subscription ??= await FeedEvents.SubscribeAsync(CommunityId, OnFeedEventAsync, CancellationToken.None);
+    }
+
+    private RenderFragment Render(CommentResponse comment) => __builder =>
+    {
+        <article class="@(comment.IsDeleted ? "comment comment-deleted" : "comment")" id="@($"comment-{comment.Id}")">
+            @if (comment.IsDeleted)
+            {
+                <RadzenText TextStyle="TextStyle.Body2" class="rz-color-base-600 rz-m-0">@T["Comment_Deleted"]</RadzenText>
+            }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 comment-meta">
+                    <strong>@comment.AuthorName</strong> · @LocalTime.Format(comment.CreatedAt, TimeZoneId, T.Culture)
+                    @if (comment.EditedAt is not null)
+                    {
+                        <span class="comment-edited"> · @T["Post_Edited"]</span>
+                    }
+                </RadzenText>
+                @if (_editing == comment.Id)
+                {
+                    <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_editDraft" ValueChanged="@((string v) => _editDraft = v)" Height="100px"
+                                    MentionCommunityId="@CommunityId" />
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-2">
+                        <RadzenButton class="save-comment" Size="ButtonSize.Small" Text="@T["Comment_Save"]" IsBusy="@_busy" Click="@(() => SaveEditAsync(comment.Id))" />
+                        <RadzenButton Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => _editing = null)" />
+                    </RadzenStack>
+                }
+                else
+                {
+                    <RichTextView Html="@comment.BodyHtml" ShowLinkPreviews="true" class="comment-body" />
+                }
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" class="comment-actions">
+                    @if (_list is { CanComment: true })
+                    {
+                        <RadzenButton class="comment-reply" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Comment_Reply"]"
+                                      Click="@(() => StartReply(comment))" />
+                    }
+                    @if (comment.CanEdit)
+                    {
+                        <RadzenButton class="comment-edit" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Post_Edit"]"
+                                      Click="@(() => StartEdit(comment))" />
+                    }
+                    @if (comment.CanDelete)
+                    {
+                        @if (_confirmDelete == comment.Id)
+                        {
+                            <RadzenButton class="comment-delete-confirm" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Danger" Text="@T["Comment_DeleteConfirm"]"
+                                          Click="@(() => DeleteAsync(comment.Id))" />
+                        }
+                        else
+                        {
+                            <RadzenButton class="comment-delete" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Comment_Delete"]"
+                                          Click="@(() => _confirmDelete = comment.Id)" />
+                        }
+                    }
+                </RadzenStack>
+            }
+        </article>
+    };
+
+    private void StartReply(CommentResponse comment)
+    {
+        _replyTo = comment.ParentId ?? comment.Id;
+        _replyDraft = string.Empty;
+    }
+
+    private void StartEdit(CommentResponse comment)
+    {
+        _editing = comment.Id;
+        _editDraft = comment.BodyHtml;
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListCommentsAsync(CommunityId, PostId, CancellationToken.None));
+        if (result?.Value is { } list)
+        {
+            _list = list;
+        }
+    }
+
+    private async Task SendAsync(Guid? parentId)
+    {
+        var html = parentId is null ? _draft : _replyDraft;
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            _message = "Comment_Empty";
+            return;
+        }
+
+        _busy = true;
+        var result = await SessionGuard.RunAsync(
+            Navigation, () => Api.CreateCommentAsync(CommunityId, PostId, new CreateCommentRequest(html, parentId), CancellationToken.None));
+        _busy = false;
+        if (Apply(result))
+        {
+            if (parentId is null)
+            {
+                _draft = string.Empty;
+            }
+            else
+            {
+                _replyTo = null;
+                _replyDraft = string.Empty;
+            }
+        }
+    }
+
+    private async Task SaveEditAsync(Guid commentId)
+    {
+        _busy = true;
+        var result = await SessionGuard.RunAsync(
+            Navigation, () => Api.UpdateCommentAsync(CommunityId, PostId, commentId, new UpdateCommentRequest(_editDraft), CancellationToken.None));
+        _busy = false;
+        if (Apply(result))
+        {
+            _editing = null;
+        }
+    }
+
+    private async Task DeleteAsync(Guid commentId)
+    {
+        _confirmDelete = null;
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.DeleteCommentAsync(CommunityId, PostId, commentId, CancellationToken.None));
+        if (status is { } code && (int)code < 300)
+        {
+            _message = null;
+            await LoadAsync();
+        }
+        else if (status is not null)
+        {
+            _message = "Comment_Failed";
+        }
+    }
+
+    private async Task SetEnabledAsync(bool enabled) =>
+        Apply(await SessionGuard.RunAsync(Navigation, () => Api.SetCommentsEnabledAsync(CommunityId, PostId, enabled, CancellationToken.None)));
+
+    private bool Apply(ApiResult<CommentListResponse>? result)
+    {
+        if (result is null)
+        {
+            return false;
+        }
+
+        if (result is { IsSuccess: true, Value: { } list })
+        {
+            _list = list;
+            _message = null;
+            return true;
+        }
+
+        _message = result.Status switch
+        {
+            HttpStatusCode.Conflict => "Comment_Off",
+            HttpStatusCode.BadRequest => "Comment_Empty",
+            _ => "Comment_Failed",
+        };
+        return false;
+    }
+
+    // Someone else commented, edited or deleted: reload this post's comments (events carry no content).
+    private Task OnFeedEventAsync(FeedEvent feedEvent) =>
+        feedEvent.Kind == FeedEventKinds.Comments && feedEvent.PostId == PostId
+            ? InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            })
+            : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_subscription is not null)
+        {
+            await _subscription.DisposeAsync();
+        }
+    }
+}

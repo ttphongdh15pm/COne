@@ -729,4 +729,43 @@
   <data name="Emoji_Group9" xml:space="preserve">
     <value>Cờ</value>
   </data>
+  <data name="Comment_Title" xml:space="preserve">
+    <value>Bình luận ({0})</value>
+  </data>
+  <data name="Comment_Allow" xml:space="preserve">
+    <value>Cho phép bình luận</value>
+  </data>
+  <data name="Comment_Off" xml:space="preserve">
+    <value>Bình luận đã bị tắt cho thông báo này.</value>
+  </data>
+  <data name="Comment_Send" xml:space="preserve">
+    <value>Gửi</value>
+  </data>
+  <data name="Comment_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Comment_None" xml:space="preserve">
+    <value>Chưa có bình luận.</value>
+  </data>
+  <data name="Comment_Deleted" xml:space="preserve">
+    <value>Bình luận này đã bị xóa.</value>
+  </data>
+  <data name="Comment_Reply" xml:space="preserve">
+    <value>Trả lời</value>
+  </data>
+  <data name="Comment_Delete" xml:space="preserve">
+    <value>Xóa</value>
+  </data>
+  <data name="Comment_DeleteConfirm" xml:space="preserve">
+    <value>Xóa bình luận này?</value>
+  </data>
+  <data name="Comment_Empty" xml:space="preserve">
+    <value>Hãy nhập nội dung bình luận.</value>
+  </data>
+  <data name="Comment_Failed" xml:space="preserve">
+    <value>Không lưu được bình luận. Hãy thử lại.</value>
+  </data>
+  <data name="Mention_Suggestions" xml:space="preserve">
+    <value>Thành viên để nhắc tên</value>
+  </data>
 </root>

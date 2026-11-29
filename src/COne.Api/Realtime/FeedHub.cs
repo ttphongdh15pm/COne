@@ -47,6 +47,8 @@ public sealed class HubPostNotifier(IHubContext<FeedHub> hub) : IPostNotifier
     public Task DeletedAsync(Post post, CancellationToken cancellationToken) =>
         post.IsPublished ? SendAsync(FeedEventKinds.Deleted, post, cancellationToken) : Task.CompletedTask;
 
+    public Task CommentsChangedAsync(Post post, CancellationToken cancellationToken) => SendAsync(FeedEventKinds.Comments, post, cancellationToken);
+
     private Task SendAsync(string kind, Post post, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(post);

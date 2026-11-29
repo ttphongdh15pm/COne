@@ -19,6 +19,9 @@ public static class FeedEventKinds
     public const string Published = "Published";
     public const string Updated = "Updated";
     public const string Deleted = "Deleted";
+
+    /// <summary>Comments of the post changed, or comments were turned on or off (CT-070); the feed itself is unchanged.</summary>
+    public const string Comments = "Comments";
 }
 
 /// <summary>Something changed in a community's feed; clients fetch the post again (events carry no content).</summary>

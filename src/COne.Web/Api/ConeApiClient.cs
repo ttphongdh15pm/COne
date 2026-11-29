@@ -81,6 +81,19 @@ public interface IConeApiClient
     /// <summary>Cleans pasted HTML with the server's whitelist; null when the Api refuses it.</summary>
     Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken);
 
+    /// <summary>Comments of a published post (CT-070); 404 when the post is not visible.</summary>
+    Task<ApiResult<CommentListResponse>> ListCommentsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    /// <summary>Returns the whole list again. 409 when comments are turned off, 400 when the text is empty.</summary>
+    Task<ApiResult<CommentListResponse>> CreateCommentAsync(Guid communityId, Guid postId, CreateCommentRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<CommentListResponse>> UpdateCommentAsync(
+        Guid communityId, Guid postId, Guid commentId, UpdateCommentRequest request, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> DeleteCommentAsync(Guid communityId, Guid postId, Guid commentId, CancellationToken cancellationToken);
+
+    Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken);
+
     /// <summary>Titles of linked pages (CT-042). Empty when previews are unavailable (for example, rate limited).</summary>
     Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken);
 
@@ -300,6 +313,24 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken) =>
         SendAsync<CommunityResponse>(HttpMethod.Delete, $"api/communities/{communityId}/cover", null, cancellationToken);
+
+    public Task<ApiResult<CommentListResponse>> ListCommentsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<CommentListResponse>(HttpMethod.Get, $"api/communities/{communityId}/posts/{postId}/comments", null, cancellationToken);
+
+    public Task<ApiResult<CommentListResponse>> CreateCommentAsync(
+        Guid communityId, Guid postId, CreateCommentRequest request, CancellationToken cancellationToken) =>
+        SendAsync<CommentListResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/comments", request, cancellationToken);
+
+    public Task<ApiResult<CommentListResponse>> UpdateCommentAsync(
+        Guid communityId, Guid postId, Guid commentId, UpdateCommentRequest request, CancellationToken cancellationToken) =>
+        SendAsync<CommentListResponse>(HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/comments/{commentId}", request, cancellationToken);
+
+    public Task<HttpStatusCode> DeleteCommentAsync(Guid communityId, Guid postId, Guid commentId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Delete, $"api/communities/{communityId}/posts/{postId}/comments/{commentId}", null, cancellationToken);
+
+    public Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken) =>
+        SendAsync<CommentListResponse>(
+            HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/comments/settings", new SetCommentsEnabledRequest(enabled), cancellationToken);
 
     public async Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken) =>
         (await SendAsync<List<LinkPreviewResponse>>(HttpMethod.Post, "api/content/link-previews", new LinkPreviewRequest(urls), cancellationToken)

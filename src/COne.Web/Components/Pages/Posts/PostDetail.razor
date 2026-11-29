@@ -23,6 +23,7 @@ else
 {
     <PostCard Post="@_post" TimeZoneId="@_me?.TimeZoneId" CurrentUserId="@_me?.Id" OnConfirm="ConfirmAsync"
               OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
+    <CommentSection CommunityId="@CommunityId" PostId="@PostId" TimeZoneId="@_me?.TimeZoneId" />
 }
 
 @code {

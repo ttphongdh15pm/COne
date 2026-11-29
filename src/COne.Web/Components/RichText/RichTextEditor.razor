@@ -52,6 +52,15 @@
     private ElementReference _root;
     private IJSObjectReference? _module;
     private IJSObjectReference? _emoji;
+    private IJSObjectReference? _mention;
+    private DotNetObjectReference<RichTextEditor>? _self;
+
+    /// <summary>Members of this community can be mentioned with "@" (comments, CT-070).</summary>
+    [Parameter]
+    public Guid? MentionCommunityId { get; set; }
+
+    /// <summary>Suggestions shown for "@…".</summary>
+    public const int MentionSuggestions = 8;
 
     [Parameter]
     public string? Value { get; set; }
@@ -89,7 +98,40 @@
         {
             await _emoji.InvokeVoidAsync("attach", _root, EmojiOptions());
         }
+
+        if (MentionCommunityId is not null)
+        {
+            _mention = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/cone-mention.js");
+            if (_mention is not null)
+            {
+                _self = DotNetObjectReference.Create(this);
+                await _mention.InvokeVoidAsync("attach", _root, _self, new { suggestions = T["Mention_Suggestions"] });
+            }
+        }
     }
+
+    /// <summary>Called by cone-mention.js while the user types "@…": active members whose name or email matches.</summary>
+    [JSInvokable]
+    public async Task<IReadOnlyList<MentionSuggestion>> SuggestMentionsAsync(string query)
+    {
+        if (MentionCommunityId is not { } communityId || string.IsNullOrWhiteSpace(query))
+        {
+            return [];
+        }
+
+        try
+        {
+            var result = await Api.ListMembersAsync(communityId, query, 1, MentionSuggestions, CancellationToken.None);
+            return result.Value is { } page ? [.. page.Items.Select(m => new MentionSuggestion(m.UserId.ToString(), m.DisplayName, m.Email))] : [];
+        }
+        catch (SessionExpiredException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Sent to the browser; names match cone-mention.js.</summary>
+    public sealed record MentionSuggestion(string UserId, string DisplayName, string Email);
 
     /// <summary>Texts for the picker, in the user's language; emoji names follow the same language (FR-52).</summary>
     private object EmojiOptions() => new
@@ -146,6 +188,12 @@
     {
         try
         {
+            if (_mention is not null)
+            {
+                await _mention.InvokeVoidAsync("detach", _root);
+                await _mention.DisposeAsync();
+            }
+
             if (_emoji is not null)
             {
                 await _emoji.InvokeVoidAsync("detach", _root);
@@ -161,5 +209,7 @@
         {
             // The browser tab is already gone.
         }
+
+        _self?.Dispose();
     }
 }

@@ -33,6 +33,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IPostRepository, PostRepository>();
         services.AddScoped<IPostReadRepository, PostReadRepository>();
+        services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<IRichText, HtmlRichText>();
         services.AddSingleton(LinkPreviewOptions.From(configuration));

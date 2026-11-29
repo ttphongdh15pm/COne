@@ -21,4 +21,13 @@ public interface IRichText
 
     /// <summary>Text without markup, blocks separated by new lines (search, previews, plain-text email).</summary>
     string ToPlainText(string? html);
+
+    /// <summary>Users mentioned in cleaned comment HTML (<c>&lt;span class="mention" data-user-id="…"&gt;</c>, FR-50), in order.</summary>
+    IReadOnlyList<Guid> FindMentions(string html);
+
+    /// <summary>
+    /// Gives every mention the user's current name ("@Name"); mentions of users not in <paramref name="names"/> become plain
+    /// text, so nobody can be mentioned outside the community and the shown name cannot be faked.
+    /// </summary>
+    string ApplyMentions(string html, IReadOnlyDictionary<Guid, string> names);
 }

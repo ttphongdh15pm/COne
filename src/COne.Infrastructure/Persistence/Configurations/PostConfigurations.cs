@@ -82,7 +82,8 @@ public sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
 
         builder.ToTable("comments");
         builder.HasKey(c => c.Id);
-        builder.Property(c => c.BodyMarkdown).HasMaxLength(Comment.MaxBodyLength);
+        builder.Property(c => c.BodyHtml).HasMaxLength(Comment.MaxBodyLength);
+        builder.Ignore(c => c.IsDeleted);
         builder.HasQueryFilter(c => c.DeletedAt == null);
 
         builder.HasOne<Post>().WithMany().HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);

@@ -177,6 +177,67 @@ internal sealed class FakeConeApiClient : IConeApiClient
 
     public List<(string Html, string Profile)> CleanRequests { get; } = [];
 
+    public CommentListResponse? CommentList { get; set; }
+
+    public HttpStatusCode CommentStatus { get; set; } = HttpStatusCode.Created;
+
+    public List<CreateCommentRequest> CreatedComments { get; } = [];
+
+    public List<Guid> DeletedComments { get; } = [];
+
+    public int CommentListCalls { get; private set; }
+
+    public Task<ApiResult<CommentListResponse>> ListCommentsAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        CommentListCalls++;
+        return Task.FromResult(CommentList is { } list
+            ? new ApiResult<CommentListResponse>(HttpStatusCode.OK, list)
+            : new ApiResult<CommentListResponse>(HttpStatusCode.NotFound, null));
+    }
+
+    public Task<ApiResult<CommentListResponse>> CreateCommentAsync(Guid communityId, Guid postId, CreateCommentRequest request, CancellationToken cancellationToken)
+    {
+        CreatedComments.Add(request);
+        if (CommentStatus != HttpStatusCode.Created || CommentList is not { } list)
+        {
+            return Task.FromResult(new ApiResult<CommentListResponse>(CommentStatus, null));
+        }
+
+        var comment = SampleComment("Me", request.BodyHtml) with { ParentId = request.ParentId };
+        CommentList = request.ParentId is { } parent
+            ? list with { Comments = [.. list.Comments.Select(c => c.Id == parent ? c with { Replies = [.. c.Replies, comment] } : c)], Count = list.Count + 1 }
+            : list with { Comments = [.. list.Comments, comment], Count = list.Count + 1 };
+        return Task.FromResult(new ApiResult<CommentListResponse>(HttpStatusCode.Created, CommentList));
+    }
+
+    public Task<ApiResult<CommentListResponse>> UpdateCommentAsync(
+        Guid communityId, Guid postId, Guid commentId, UpdateCommentRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(CommentList is { } list
+            ? new ApiResult<CommentListResponse>(HttpStatusCode.OK, CommentList = list with
+            {
+                Comments = [.. list.Comments.Select(c => c.Id == commentId ? c with { BodyHtml = request.BodyHtml, EditedAt = DateTimeOffset.UnixEpoch } : c)],
+            })
+            : new ApiResult<CommentListResponse>(HttpStatusCode.NotFound, null));
+
+    public Task<HttpStatusCode> DeleteCommentAsync(Guid communityId, Guid postId, Guid commentId, CancellationToken cancellationToken)
+    {
+        DeletedComments.Add(commentId);
+        if (CommentList is { } list)
+        {
+            CommentList = list with { Comments = [.. list.Comments.Where(c => c.Id != commentId)], Count = list.Count - 1 };
+        }
+
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken) =>
+        Task.FromResult(CommentList is { } list
+            ? new ApiResult<CommentListResponse>(HttpStatusCode.OK, CommentList = list with { CommentsEnabled = enabled, CanComment = enabled })
+            : new ApiResult<CommentListResponse>(HttpStatusCode.NotFound, null));
+
+    public static CommentResponse SampleComment(string author, string html, bool canEdit = true, bool canDelete = true) =>
+        new(Guid.CreateVersion7(), Guid.Empty, null, Guid.CreateVersion7(), author, html, DateTimeOffset.UnixEpoch, null, false, canEdit, canDelete, []);
+
     public Dictionary<string, string?> LinkTitles { get; } = [];
 
     public List<IReadOnlyList<string>> PreviewRequests { get; } = [];
