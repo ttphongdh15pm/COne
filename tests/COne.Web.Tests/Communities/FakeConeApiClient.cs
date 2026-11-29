@@ -1,5 +1,6 @@
 using System.Net;
 using COne.Contracts.Communities;
+using COne.Contracts.Content;
 using COne.Contracts.Files;
 using COne.Contracts.Posts;
 using COne.Contracts.Users;

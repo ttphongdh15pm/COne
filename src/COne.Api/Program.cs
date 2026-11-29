@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using COne.Api.Authentication;
 using COne.Api.Endpoints;
 using COne.Api.Jobs;
@@ -11,7 +12,6 @@ using COne.Infrastructure;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Realtime;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
