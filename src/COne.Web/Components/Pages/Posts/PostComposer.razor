@@ -1,0 +1,455 @@
+@page "/communities/{CommunityId:guid}/posts/new"
+@page "/communities/{CommunityId:guid}/posts/{PostId:guid}/edit"
+@using System.Net
+@using COne.Contracts.Content
+@using COne.Contracts.Users
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject TimeProvider Time
+
+<PageTitle>@T[PostId is null ? "Post_New" : "Post_Edit"] · @T["App_Title"]</PageTitle>
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_community is null || _channels.Count == 0 && _post is null)
+{
+    <RadzenAlert id="composer-unavailable" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Post_CannotPost"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T[_post is null ? "Post_New" : "Post_Edit"] · @_community.Name</RadzenText>
+        <RadzenText id="autosave-status" TextStyle="TextStyle.Caption" class="rz-m-0">@SaveStatus</RadzenText>
+    </RadzenStack>
+
+    @if (_message is not null)
+    {
+        <RadzenAlert id="composer-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Info)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+    }
+
+    <RadzenStack Gap="1rem" class="rz-mt-2">
+        @if (_post is null)
+        {
+            <RadzenFormField Text="@T["Post_Channel"]" Variant="Variant.Outlined">
+                <RadzenDropDown id="post-channel" TValue="Guid" @bind-Value="@_channelId" Data="@_channels" TextProperty="Name" ValueProperty="Id" Style="max-width: 24rem" />
+            </RadzenFormField>
+        }
+        <RadzenFormField Text="@T["Post_Title"]" Variant="Variant.Outlined">
+            <RadzenTextBox id="post-title" Value="@_title" ValueChanged="@((string value) => { _title = value; _dirty = true; })" MaxLength="200" />
+        </RadzenFormField>
+        <RichTextEditor Value="@_html" ValueChanged="@((string value) => { _html = value; _dirty = true; })" Height="360px" />
+
+        <RadzenCard Variant="Variant.Outlined">
+            <RadzenStack Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">@T["Post_Cover"]</RadzenText>
+                @if (_post?.CoverImageUrl is { } cover)
+                {
+                    <img id="post-cover-preview" src="@cover" alt="@T["Post_CoverAlt"]" class="community-cover" style="max-width: 32rem" />
+                    <RadzenButton id="remove-post-cover" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="delete" Text="@T["Cover_Remove"]" Click="RemoveCoverAsync" />
+                }
+                <input id="post-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @ref="_coverInput" @onchange="UploadCoverAsync" disabled="@_uploading" />
+            </RadzenStack>
+        </RadzenCard>
+
+        <RadzenCard Variant="Variant.Outlined">
+            <RadzenStack Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">@T.Format("Post_Attachments", _post?.Attachments.Count ?? 0, MaxAttachments)</RadzenText>
+                @if (_post is { } current)
+                {
+                    @for (var index = 0; index < current.Attachments.Count; index++)
+                    {
+                        var position = index;
+                        var attachment = current.Attachments[position];
+                        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" class="composer-attachment">
+                            <RadzenIcon Icon="attach_file" />
+                            <RadzenText class="rz-m-0">@attachment.FileName (@FileSizes.Format(attachment.SizeBytes))</RadzenText>
+                            <RadzenButton id="@($"remove-attachment-{position}")" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="close"
+                                          title="@T["Post_RemoveAttachment"]" Click="@(() => RemoveAttachmentAsync(attachment))" />
+                        </RadzenStack>
+                    }
+                }
+                <input id="attachment-file" type="file" multiple @ref="_attachmentInput" @onchange="UploadAttachmentsAsync"
+                       disabled="@(_uploading || (_post?.Attachments.Count ?? 0) >= MaxAttachments)" />
+                @if (_uploading)
+                {
+                    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+                }
+            </RadzenStack>
+        </RadzenCard>
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+            <RadzenButton id="preview" ButtonStyle="ButtonStyle.Light" Icon="visibility" Text="@T["Post_Preview"]" Click="PreviewAsync" />
+            <RadzenButton id="save" ButtonStyle="ButtonStyle.Light" Icon="save" Text="@T[IsPublished ? "Post_SaveChanges" : "Post_SaveDraft"]"
+                          IsBusy="@_saving" Click="@(() => SaveAsync(explicitSave: true))" />
+            @if (!IsPublished)
+            {
+                <RadzenButton id="publish" Icon="send" Text="@T["Post_Publish"]" Click="PublishAsync" Disabled="@_saving" />
+            }
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}"))" />
+        </RadzenStack>
+
+        @if (_preview is not null)
+        {
+            <section id="post-preview">
+                <RadzenText TextStyle="TextStyle.Subtitle2">@T["Post_Preview"]</RadzenText>
+                <PostCard Post="@_preview" TimeZoneId="@_me?.TimeZoneId" />
+            </section>
+        }
+    </RadzenStack>
+}
+
+@code {
+    public static readonly TimeSpan AutoSaveInterval = TimeSpan.FromSeconds(10);
+    private const int MaxAttachments = 10;
+
+    private CommunityResponse? _community;
+    private MeResponse? _me;
+    private List<ChannelResponse> _channels = [];
+    private PostResponse? _post;
+    private PostResponse? _preview;
+    private Guid _channelId;
+    private string _title = string.Empty;
+    private string _html = string.Empty;
+    private bool _dirty;
+    private bool _saving;
+    private bool _uploading;
+    private bool _loading = true;
+    private bool _failed;
+    private string? _message;
+    private DateTimeOffset? _savedAt;
+    private ITimer? _timer;
+    private IJSObjectReference? _uploadModule;
+    private ElementReference _coverInput;
+    private ElementReference _attachmentInput;
+
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    [Parameter]
+    public Guid? PostId { get; set; }
+
+    /// <summary>Preselected channel for a new post (?channel=...).</summary>
+    [SupplyParameterFromQuery(Name = "channel")]
+    public Guid? Channel { get; set; }
+
+    private bool IsPublished => _post?.Status == PostStatuses.Published;
+
+    private string SaveStatus => _saving
+        ? T["Post_Saving"]
+        : _savedAt is { } at ? T.Format("Post_SavedAt", LocalTime.Format(at, _me?.TimeZoneId, T.Culture)) : string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // After the first save the address changes to the draft's edit page; the page already holds that draft.
+        if (_post is not null && PostId == _post.Id)
+        {
+            return;
+        }
+
+        _loading = true;
+        _community = (await SessionGuard.RunAsync(Navigation, () => Api.GetCommunityAsync(CommunityId, CancellationToken.None)))?.Value;
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+        if (_community is not null)
+        {
+            if (PostId is { } postId)
+            {
+                _post = (await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(CommunityId, postId, CancellationToken.None)))?.Value;
+                if (_post is { CanEdit: false })
+                {
+                    _post = null;
+                    _community = null;
+                }
+                else if (_post is not null)
+                {
+                    _title = _post.Title;
+                    _html = _post.BodyHtml;
+                    _channelId = _post.ChannelId;
+                }
+                else
+                {
+                    _community = null;
+                }
+            }
+            else
+            {
+                var channels = await SessionGuard.RunAsync(Navigation, () => Api.ListChannelsAsync(CommunityId, CancellationToken.None)) ?? [];
+                _channels = [.. channels.Where(c => !c.IsArchived && CanPostIn(c))];
+                _channelId = Channel is { } wanted && _channels.Any(c => c.Id == wanted) ? wanted : _channels.FirstOrDefault()?.Id ?? Guid.Empty;
+            }
+        }
+
+        _loading = false;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Drafts are saved every 10 seconds while something changed. Published posts are saved on purpose only,
+        // so readers never see half-finished edits.
+        if (!_loading && _timer is null && !IsPublished && _community is not null)
+        {
+            _timer = Time.CreateTimer(_ => _ = InvokeAsync(() => SaveAsync(explicitSave: false)), null, AutoSaveInterval, AutoSaveInterval);
+        }
+    }
+
+    private bool CanPostIn(ChannelResponse channel) =>
+        _community?.MyRole is MembershipRoles.Owner or MembershipRoles.Moderator || (_community?.MyRole == MembershipRoles.Member && channel.MembersCanPost);
+
+    /// <summary>Saves the draft (creating it the first time). Auto-save skips quietly when nothing changed or the title is empty.</summary>
+    public async Task<bool> SaveAsync(bool explicitSave)
+    {
+        // Auto-save only saves drafts that changed.
+        if (_saving || (!explicitSave && (IsPublished || !_dirty)))
+        {
+            return _post is not null;
+        }
+
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            if (explicitSave)
+            {
+                Fail("Post_TitleRequired");
+            }
+
+            return false;
+        }
+
+        _saving = true;
+        StateHasChanged();
+        var result = _post is null
+            ? await SessionGuard.RunAsync(Navigation, () => Api.CreatePostAsync(CommunityId, _channelId, new CreatePostRequest(_title.Trim(), _html), CancellationToken.None))
+            : await SessionGuard.RunAsync(Navigation, () => Api.UpdatePostAsync(CommunityId, _post.Id, new UpdatePostRequest(_title.Trim(), _html), CancellationToken.None));
+        _saving = false;
+
+        if (result is { IsSuccess: true, Value: { } saved })
+        {
+            var created = _post is null;
+            _post = saved;
+            _dirty = false;
+            _savedAt = Time.GetUtcNow();
+            if (explicitSave)
+            {
+                _failed = false;
+                _message = IsPublished ? "Post_ChangesSaved" : "Post_DraftSaved";
+            }
+
+            if (created)
+            {
+                // Stay on the same page, but make the address point at the draft (reload keeps working).
+                Navigation.NavigateTo($"communities/{CommunityId}/posts/{saved.Id}/edit", new NavigationOptions { ReplaceHistoryEntry = true });
+            }
+
+            StateHasChanged();
+            return true;
+        }
+
+        if (result is not null)
+        {
+            Fail(result.Status switch
+            {
+                HttpStatusCode.Conflict => "Post_ChannelArchived",
+                HttpStatusCode.Forbidden => "Post_NotAllowed",
+                HttpStatusCode.BadRequest => "Post_TitleRequired",
+                _ => "Community_Error",
+            });
+        }
+
+        StateHasChanged();
+        return false;
+    }
+
+    private async Task PublishAsync()
+    {
+        if (!await SaveAsync(explicitSave: true) || _post is null)
+        {
+            return;
+        }
+
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.PublishPostAsync(CommunityId, _post.Id, CancellationToken.None));
+        if (result is { IsSuccess: true })
+        {
+            Navigation.NavigateTo($"communities/{CommunityId}");
+        }
+        else if (result is not null)
+        {
+            Fail(result.Status == HttpStatusCode.Conflict ? "Post_ChannelArchived" : result.Status == HttpStatusCode.Forbidden ? "Post_NotAllowed" : "Community_Error");
+        }
+    }
+
+    private async Task PreviewAsync()
+    {
+        var cleaned = await SessionGuard.RunAsync(Navigation, () => Api.CleanHtmlAsync(_html, RichTextProfiles.Full, CancellationToken.None)) ?? string.Empty;
+        var now = Time.GetUtcNow();
+        _preview = new PostResponse(
+            _post?.Id ?? Guid.Empty, CommunityId, _channelId, _me?.Id ?? Guid.Empty, _me?.DisplayName ?? string.Empty,
+            string.IsNullOrWhiteSpace(_title) ? T["Post_Untitled"] : _title.Trim(), cleaned, _post?.Status ?? PostStatuses.Draft, "Normal", false,
+            _post?.CreatedAt ?? now, now, now, null, _post?.CoverImageUrl, _post?.Attachments ?? [], false);
+    }
+
+    private async Task UploadAttachmentsAsync()
+    {
+        var module = await UploadModuleAsync();
+        var files = await module.InvokeAsync<List<SelectedFile>>("describeAll", _attachmentInput);
+        if (files.Count == 0 || !await EnsureDraftAsync() || _post is not { } draft)
+        {
+            return;
+        }
+
+        _uploading = true;
+        for (var index = 0; index < files.Count; index++)
+        {
+            if (!await UploadAsync(module, _attachmentInput, index, files[index], UploadPaths.PostAttachments(CommunityId, draft.Id), keepName: true))
+            {
+                break;
+            }
+        }
+
+        _uploading = false;
+        await module.InvokeVoidAsync("reset", _attachmentInput);
+    }
+
+    private async Task UploadCoverAsync()
+    {
+        var module = await UploadModuleAsync();
+        var file = await module.InvokeAsync<SelectedFile?>("describe", _coverInput);
+        if (file is null || !await EnsureDraftAsync() || _post is not { } draft)
+        {
+            return;
+        }
+
+        _uploading = true;
+        await UploadAsync(module, _coverInput, 0, file, UploadPaths.PostCover(CommunityId, draft.Id), keepName: false);
+        _uploading = false;
+        await module.InvokeVoidAsync("reset", _coverInput);
+    }
+
+    /// <summary>One file: ask the Api for a ticket, let the browser send the bytes to storage, then report it done.</summary>
+    private async Task<bool> UploadAsync(IJSObjectReference module, ElementReference input, int index, SelectedFile file, string path, bool keepName)
+    {
+        var start = await SessionGuard.RunAsync(Navigation, () => Api.StartUploadAsync(path, new StartUploadRequest(file.Name, file.Type, file.Size), CancellationToken.None));
+        if (start is not { IsSuccess: true, Value: { } ticket })
+        {
+            if (start is not null)
+            {
+                Fail(start.Status switch
+                {
+                    HttpStatusCode.RequestEntityTooLarge => "Post_FileTooLarge",
+                    HttpStatusCode.UnsupportedMediaType => "Post_FileTypeNotAllowed",
+                    _ => "Community_Error",
+                });
+            }
+
+            return false;
+        }
+
+        List<UploadedPartRequest> parts;
+        try
+        {
+            parts = await module.InvokeAsync<List<UploadedPartRequest>>("upload", input, ticket, index);
+        }
+        catch (JSException)
+        {
+            if (ticket.UploadId is { } uploadId)
+            {
+                await SessionGuard.RunAsync(Navigation, () => Api.AbortUploadAsync(path, new AbortUploadRequest(ticket.Key, uploadId), CancellationToken.None));
+            }
+
+            Fail("Cover_UploadFailed");
+            return false;
+        }
+
+        var request = new CompleteUploadRequest(ticket.Key, ticket.UploadId, ticket.UploadId is null ? null : parts, keepName ? file.Name : null);
+        var done = await SessionGuard.RunAsync(Navigation, () => Api.CompleteUploadAsync<PostResponse>(path, request, CancellationToken.None));
+        if (done is { IsSuccess: true, Value: { } post })
+        {
+            _post = post;
+            return true;
+        }
+
+        if (done is not null)
+        {
+            Fail(done.Status == HttpStatusCode.Conflict ? "Post_TooManyAttachments" : done.Status == HttpStatusCode.RequestEntityTooLarge ? "Post_FileTooLarge" : "Community_Error");
+        }
+
+        return false;
+    }
+
+    private async Task RemoveAttachmentAsync(AttachmentResponse attachment)
+    {
+        if (_post is null)
+        {
+            return;
+        }
+
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.RemoveAttachmentAsync(CommunityId, _post.Id, attachment.Id, CancellationToken.None));
+        if (result?.Value is { } post)
+        {
+            _post = post;
+        }
+    }
+
+    private async Task RemoveCoverAsync()
+    {
+        if (_post is null)
+        {
+            return;
+        }
+
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.RemovePostCoverAsync(CommunityId, _post.Id, CancellationToken.None));
+        if (result?.Value is { } post)
+        {
+            _post = post;
+        }
+    }
+
+    // Files belong to a post, so a new post is saved as a draft first (that needs a title).
+    private async Task<bool> EnsureDraftAsync()
+    {
+        if (_post is not null)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            Fail("Post_TitleBeforeFiles");
+            return false;
+        }
+
+        _dirty = true;
+        return await SaveAsync(explicitSave: false);
+    }
+
+    private async Task<IJSObjectReference> UploadModuleAsync() =>
+        _uploadModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/cone-upload.js");
+
+    private void Fail(string key)
+    {
+        _failed = true;
+        _message = key;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_timer is not null)
+        {
+            await _timer.DisposeAsync();
+        }
+
+        if (_uploadModule is not null)
+        {
+            try
+            {
+                await _uploadModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser tab is already gone.
+            }
+        }
+    }
+}

@@ -411,4 +411,91 @@
   <data name="Editor_ClearFormat" xml:space="preserve">
     <value>Xóa định dạng</value>
   </data>
+  <data name="Post_New" xml:space="preserve">
+    <value>Viết thông báo</value>
+  </data>
+  <data name="Post_Edit" xml:space="preserve">
+    <value>Sửa</value>
+  </data>
+  <data name="Post_Feed" xml:space="preserve">
+    <value>Thông báo</value>
+  </data>
+  <data name="Post_None" xml:space="preserve">
+    <value>Chưa có thông báo nào.</value>
+  </data>
+  <data name="Post_LoadMore" xml:space="preserve">
+    <value>Xem thêm</value>
+  </data>
+  <data name="Post_Edited" xml:space="preserve">
+    <value>Đã chỉnh sửa</value>
+  </data>
+  <data name="Post_CoverAlt" xml:space="preserve">
+    <value>Ảnh bìa của thông báo</value>
+  </data>
+  <data name="Post_Channel" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="Post_Title" xml:space="preserve">
+    <value>Tiêu đề</value>
+  </data>
+  <data name="Post_Cover" xml:space="preserve">
+    <value>Ảnh bìa (PNG, JPEG, WebP hoặc GIF, tối đa 5 MB)</value>
+  </data>
+  <data name="Post_Attachments" xml:space="preserve">
+    <value>File đính kèm ({0}/{1})</value>
+  </data>
+  <data name="Post_RemoveAttachment" xml:space="preserve">
+    <value>Bỏ file đính kèm</value>
+  </data>
+  <data name="Post_Preview" xml:space="preserve">
+    <value>Xem trước</value>
+  </data>
+  <data name="Post_SaveDraft" xml:space="preserve">
+    <value>Lưu nháp</value>
+  </data>
+  <data name="Post_SaveChanges" xml:space="preserve">
+    <value>Lưu thay đổi</value>
+  </data>
+  <data name="Post_Publish" xml:space="preserve">
+    <value>Đăng</value>
+  </data>
+  <data name="Post_Saving" xml:space="preserve">
+    <value>Đang lưu…</value>
+  </data>
+  <data name="Post_SavedAt" xml:space="preserve">
+    <value>Đã lưu lúc {0}</value>
+  </data>
+  <data name="Post_DraftSaved" xml:space="preserve">
+    <value>Đã lưu nháp.</value>
+  </data>
+  <data name="Post_ChangesSaved" xml:space="preserve">
+    <value>Đã lưu thay đổi. Người đọc thấy bài có nhãn "Đã chỉnh sửa".</value>
+  </data>
+  <data name="Post_TitleRequired" xml:space="preserve">
+    <value>Hãy nhập tiêu đề (tối đa 200 ký tự).</value>
+  </data>
+  <data name="Post_TitleBeforeFiles" xml:space="preserve">
+    <value>Hãy nhập tiêu đề trước: file được đính vào bản nháp đã lưu.</value>
+  </data>
+  <data name="Post_ChannelArchived" xml:space="preserve">
+    <value>Kênh này đã lưu trữ, không nhận thông báo mới.</value>
+  </data>
+  <data name="Post_NotAllowed" xml:space="preserve">
+    <value>Bạn không được đăng vào kênh này.</value>
+  </data>
+  <data name="Post_CannotPost" xml:space="preserve">
+    <value>Bạn không đăng được trong community này, hoặc thông báo không tồn tại.</value>
+  </data>
+  <data name="Post_FileTooLarge" xml:space="preserve">
+    <value>File quá lớn.</value>
+  </data>
+  <data name="Post_FileTypeNotAllowed" xml:space="preserve">
+    <value>Loại file này không được phép.</value>
+  </data>
+  <data name="Post_TooManyAttachments" xml:space="preserve">
+    <value>Mỗi thông báo có tối đa 10 file đính kèm.</value>
+  </data>
+  <data name="Post_Untitled" xml:space="preserve">
+    <value>(chưa có tiêu đề)</value>
+  </data>
 </root>

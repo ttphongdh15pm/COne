@@ -1,0 +1,78 @@
+@* Published announcements of a community or one channel, newest first, with "load more" (CT-030). *@
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<section id="post-feed">
+    @if (_posts is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    }
+    else if (_posts.Count == 0)
+    {
+        <RadzenText id="no-posts" class="rz-color-base-600">@T["Post_None"]</RadzenText>
+    }
+    else
+    {
+        <RadzenStack Gap="1rem">
+            @foreach (var post in _posts)
+            {
+                <PostCard Post="@post" TimeZoneId="@TimeZoneId" OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
+            }
+        </RadzenStack>
+        @if (_posts.Count < _total)
+        {
+            <RadzenButton id="load-more" class="rz-mt-4" ButtonStyle="ButtonStyle.Light" Text="@T["Post_LoadMore"]" IsBusy="@_loading" Click="LoadMoreAsync" />
+        }
+    }
+</section>
+
+@code {
+    public const int PageSize = 20;
+
+    private List<PostResponse>? _posts;
+    private int _total;
+    private int _page;
+    private bool _loading;
+
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter]
+    public Guid? ChannelId { get; set; }
+
+    [Parameter]
+    public string? TimeZoneId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _posts = null;
+        _page = 0;
+        await LoadMoreAsync();
+    }
+
+    /// <summary>Reloads from the first page (for example when a new post arrives).</summary>
+    public async Task RefreshAsync()
+    {
+        _posts = null;
+        _page = 0;
+        await LoadMoreAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListPostsAsync(CommunityId, ChannelId, _page + 1, PageSize, CancellationToken.None));
+        _loading = false;
+        if (result?.Value is not { } page)
+        {
+            _posts ??= [];
+            return;
+        }
+
+        _page = page.Page;
+        _total = page.Total;
+        _posts = [.. (_posts ?? []).Concat(page.Items).DistinctBy(p => p.Id)];
+    }
+}

@@ -1,4 +1,5 @@
 @page "/communities/{CommunityId:guid}"
+@using COne.Web.Components.Posts
 @inject IConeApiClient Api
 @inject NavigationManager Navigation
 
@@ -20,6 +21,11 @@ else
             @if (CanJoin)
             {
                 <RadzenButton id="join-community" Icon="group_add" Text="@T["Community_Join"]" IsBusy="@_busy" Click="JoinAsync" />
+            }
+            @if (CanPost)
+            {
+                <RadzenButton id="new-post" Icon="edit_note" Text="@T["Post_New"]"
+                              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/posts/new"))" />
             }
             @if (_community.MyRole is not null)
             {
@@ -51,6 +57,11 @@ else
     {
         <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Channel_Title"]</RadzenText>
         <ChannelList Channels="@_channels" />
+    }
+    @if (_community.MyRole is not null)
+    {
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T["Post_Feed"]</RadzenText>
+        <PostFeed CommunityId="@CommunityId" />
     }
     @if (_community.MyRole is not null)
     {
@@ -92,6 +103,10 @@ else
 
     [Parameter]
     public Guid CommunityId { get; set; }
+
+    // Display only; the Api checks CreatePost per channel.
+    private bool CanPost => _community is { IsArchived: false, MyRole: "Owner" or "Moderator" }
+                            || (_community is { IsArchived: false, MyRole: "Member" } && _channels.Any(c => c.MembersCanPost && !c.IsArchived));
 
     private bool CanJoin => _community is { MyRole: null, IsArchived: false, Visibility: CommunityVisibilities.Public };
 

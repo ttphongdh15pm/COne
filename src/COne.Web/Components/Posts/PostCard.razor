@@ -1,0 +1,59 @@
+@* One announcement in a feed or a preview (CT-030). The body is HTML cleaned by the Api (ADR-0006). *@
+
+<RadzenCard Variant="Variant.Outlined" class="post-card" id="@($"post-{Post.Id}")">
+    <RadzenStack Gap="0.5rem">
+        @if (Post.CoverImageUrl is { } cover)
+        {
+            <img src="@cover" alt="@T["Post_CoverAlt"]" class="community-cover" loading="lazy" />
+        }
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Start" Wrap="FlexWrap.Wrap">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">@Post.Title</RadzenText>
+            @if (Post.CanEdit && OnEdit.HasDelegate)
+            {
+                <RadzenButton class="post-edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="edit" Text="@T["Post_Edit"]"
+                              Click="@(() => OnEdit.InvokeAsync(Post))" />
+            }
+        </RadzenStack>
+        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 post-meta">
+            @Post.AuthorName · @When
+            @if (Post.EditedAt is not null)
+            {
+                <span class="post-edited"> · @T["Post_Edited"]</span>
+            }
+        </RadzenText>
+        <RichTextView Html="@Post.BodyHtml" class="post-body" />
+        @if (Post.Attachments.Count > 0)
+        {
+            <RadzenStack Gap="0.25rem" class="post-attachments">
+                @foreach (var attachment in Post.Attachments)
+                {
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" AlignItems="AlignItems.Center">
+                        <RadzenIcon Icon="attach_file" />
+                        @if (attachment.DownloadUrl is { } url)
+                        {
+                            <RadzenLink Path="@url" Text="@attachment.FileName" Target="_blank" />
+                        }
+                        else
+                        {
+                            <RadzenText class="rz-m-0">@attachment.FileName</RadzenText>
+                        }
+                        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">(@FileSizes.Format(attachment.SizeBytes))</RadzenText>
+                    </RadzenStack>
+                }
+            </RadzenStack>
+        }
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public PostResponse Post { get; set; } = default!; // Set by the parent; EditorRequired enforces it.
+
+    [Parameter]
+    public string? TimeZoneId { get; set; }
+
+    [Parameter]
+    public EventCallback<PostResponse> OnEdit { get; set; }
+
+    private string When => LocalTime.Format(Post.PublishedAt ?? Post.UpdatedAt, TimeZoneId, T.Culture);
+}

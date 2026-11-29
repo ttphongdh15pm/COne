@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using COne.Contracts.Communities;
 using COne.Contracts.Content;
 using COne.Contracts.Files;
+using COne.Contracts.Posts;
 using COne.Contracts.Users;
 using COne.Web.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -79,6 +80,42 @@ public interface IConeApiClient
 
     /// <summary>Cleans pasted HTML with the server's whitelist; null when the Api refuses it.</summary>
     Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken);
+
+    /// <summary>Published posts, pinned first, newest first; <paramref name="channelId"/> null = whole community.</summary>
+    Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> GetPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> CreatePostAsync(Guid communityId, Guid channelId, CreatePostRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> UpdatePostAsync(Guid communityId, Guid postId, UpdatePostRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> PublishPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> DeletePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> RemoveAttachmentAsync(Guid communityId, Guid postId, Guid attachmentId, CancellationToken cancellationToken);
+
+    Task<ApiResult<PostResponse>> RemovePostCoverAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
+
+    /// <summary>Starts a direct upload under an upload route (see <see cref="UploadPaths"/>). 413/415 explain refusals.</summary>
+    Task<ApiResult<UploadTicketResponse>> StartUploadAsync(string uploadPath, StartUploadRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Finishes a direct upload; the feature answers with what it changed (for posts, the post).</summary>
+    Task<ApiResult<TResult>> CompleteUploadAsync<TResult>(string uploadPath, CompleteUploadRequest request, CancellationToken cancellationToken)
+        where TResult : class;
+
+    Task<HttpStatusCode> AbortUploadAsync(string uploadPath, AbortUploadRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>Upload routes of the Api (CT-005): pass to the generic upload calls.</summary>
+public static class UploadPaths
+{
+    public static string PostAttachments(Guid communityId, Guid postId) => $"api/communities/{communityId}/posts/{postId}/attachments";
+
+    public static string PostCover(Guid communityId, Guid postId) => $"api/communities/{communityId}/posts/{postId}/cover";
 }
 
 /// <summary>Thrown when the user's tokens are gone (expired session, web app restarted): the page should sign in again.</summary>
@@ -226,6 +263,51 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
     public async Task<string?> CleanHtmlAsync(string html, string profile, CancellationToken cancellationToken) =>
         (await SendAsync<CleanHtmlResponse>(HttpMethod.Post, "api/content/clean", new CleanHtmlRequest(html, profile), cancellationToken)
             .ConfigureAwait(false)).Value?.Html;
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken) =>
+        SendAsync<PagedResponse<PostResponse>>(
+            HttpMethod.Get,
+            channelId is { } channel
+                ? $"api/communities/{communityId}/channels/{channel}/posts?page={page}&pageSize={pageSize}"
+                : $"api/communities/{communityId}/posts?page={page}&pageSize={pageSize}",
+            null,
+            cancellationToken);
+
+    public async Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        (await SendAsync<List<PostResponse>>(HttpMethod.Get, $"api/communities/{communityId}/posts/drafts", null, cancellationToken)
+            .ConfigureAwait(false)).Value ?? [];
+
+    public Task<ApiResult<PostResponse>> GetPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Get, $"api/communities/{communityId}/posts/{postId}", null, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> CreatePostAsync(Guid communityId, Guid channelId, CreatePostRequest request, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/channels/{channelId}/posts", request, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> UpdatePostAsync(Guid communityId, Guid postId, UpdatePostRequest request, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}", request, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> PublishPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/publish", null, cancellationToken);
+
+    public Task<HttpStatusCode> DeletePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Delete, $"api/communities/{communityId}/posts/{postId}", null, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> RemoveAttachmentAsync(Guid communityId, Guid postId, Guid attachmentId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Delete, $"api/communities/{communityId}/posts/{postId}/attachments/{attachmentId}", null, cancellationToken);
+
+    public Task<ApiResult<PostResponse>> RemovePostCoverAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        SendAsync<PostResponse>(HttpMethod.Delete, $"api/communities/{communityId}/posts/{postId}/cover", null, cancellationToken);
+
+    public Task<ApiResult<UploadTicketResponse>> StartUploadAsync(string uploadPath, StartUploadRequest request, CancellationToken cancellationToken) =>
+        SendAsync<UploadTicketResponse>(HttpMethod.Post, $"{uploadPath}/uploads", request, cancellationToken);
+
+    public Task<ApiResult<TResult>> CompleteUploadAsync<TResult>(string uploadPath, CompleteUploadRequest request, CancellationToken cancellationToken)
+        where TResult : class =>
+        SendAsync<TResult>(HttpMethod.Post, $"{uploadPath}/uploads/complete", request, cancellationToken);
+
+    public Task<HttpStatusCode> AbortUploadAsync(string uploadPath, AbortUploadRequest request, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"{uploadPath}/uploads/abort", request, cancellationToken);
 
     /// <summary>For calls answered with 204 No Content: the status tells the outcome; 401 and 5xx throw.</summary>
     private async Task<HttpStatusCode> SendForStatusAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)

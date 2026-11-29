@@ -411,4 +411,91 @@
   <data name="Editor_ClearFormat" xml:space="preserve">
     <value>Clear formatting</value>
   </data>
+  <data name="Post_New" xml:space="preserve">
+    <value>New announcement</value>
+  </data>
+  <data name="Post_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Post_Feed" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="Post_None" xml:space="preserve">
+    <value>No announcements yet.</value>
+  </data>
+  <data name="Post_LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Post_Edited" xml:space="preserve">
+    <value>Edited</value>
+  </data>
+  <data name="Post_CoverAlt" xml:space="preserve">
+    <value>Announcement cover image</value>
+  </data>
+  <data name="Post_Channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Post_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Post_Cover" xml:space="preserve">
+    <value>Cover image (PNG, JPEG, WebP or GIF, up to 5 MB)</value>
+  </data>
+  <data name="Post_Attachments" xml:space="preserve">
+    <value>Attachments ({0}/{1})</value>
+  </data>
+  <data name="Post_RemoveAttachment" xml:space="preserve">
+    <value>Remove attachment</value>
+  </data>
+  <data name="Post_Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Post_SaveDraft" xml:space="preserve">
+    <value>Save draft</value>
+  </data>
+  <data name="Post_SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Post_Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Post_Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Post_SavedAt" xml:space="preserve">
+    <value>Saved at {0}</value>
+  </data>
+  <data name="Post_DraftSaved" xml:space="preserve">
+    <value>Draft saved.</value>
+  </data>
+  <data name="Post_ChangesSaved" xml:space="preserve">
+    <value>Changes saved. Readers see the post as edited.</value>
+  </data>
+  <data name="Post_TitleRequired" xml:space="preserve">
+    <value>Enter a title (at most 200 characters).</value>
+  </data>
+  <data name="Post_TitleBeforeFiles" xml:space="preserve">
+    <value>Enter a title first: files are attached to the saved draft.</value>
+  </data>
+  <data name="Post_ChannelArchived" xml:space="preserve">
+    <value>This channel is archived and takes no new announcements.</value>
+  </data>
+  <data name="Post_NotAllowed" xml:space="preserve">
+    <value>You may not post in this channel.</value>
+  </data>
+  <data name="Post_CannotPost" xml:space="preserve">
+    <value>You cannot post in this community, or the announcement does not exist.</value>
+  </data>
+  <data name="Post_FileTooLarge" xml:space="preserve">
+    <value>The file is too large.</value>
+  </data>
+  <data name="Post_FileTypeNotAllowed" xml:space="preserve">
+    <value>This type of file is not allowed.</value>
+  </data>
+  <data name="Post_TooManyAttachments" xml:space="preserve">
+    <value>An announcement has at most 10 attachments.</value>
+  </data>
+  <data name="Post_Untitled" xml:space="preserve">
+    <value>(no title)</value>
+  </data>
 </root>

@@ -1,6 +1,7 @@
 using System.Net;
 using COne.Contracts.Communities;
 using COne.Contracts.Files;
+using COne.Contracts.Posts;
 using COne.Contracts.Users;
 using COne.Web.Api;
 
@@ -180,6 +181,134 @@ internal sealed class FakeConeApiClient : IConeApiClient
         CleanRequests.Add((html, profile));
         return Task.FromResult(CleanedHtml);
     }
+
+    public List<PostResponse> Posts { get; } = [];
+
+    public List<CreatePostRequest> CreatedPosts { get; } = [];
+
+    public List<UpdatePostRequest> UpdatedPosts { get; } = [];
+
+    public List<StartUploadRequest> StartedUploads { get; } = [];
+
+    public List<CompleteUploadRequest> CompletedUploads { get; } = [];
+
+    public HttpStatusCode PostStatusToReturn { get; set; } = HttpStatusCode.OK;
+
+    public HttpStatusCode CompleteUploadStatus { get; set; } = HttpStatusCode.OK;
+
+    private PostResponse? Find(Guid postId) => Posts.FirstOrDefault(p => p.Id == postId);
+
+    private void Store(PostResponse post)
+    {
+        Posts.RemoveAll(p => p.Id == post.Id);
+        Posts.Add(post);
+    }
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListPostsAsync(
+        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var published = Posts.Where(p => p.Status == PostStatuses.Published && (channelId is null || p.ChannelId == channelId))
+            .OrderByDescending(p => p.PublishedAt).ToList();
+        var items = published.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>(items, published.Count, page, pageSize)));
+    }
+
+    public Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PostResponse>>([.. Posts.Where(p => p.Status == PostStatuses.Draft)]);
+
+    public Task<ApiResult<PostResponse>> GetPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
+        Task.FromResult(Find(postId) is { } post ? new ApiResult<PostResponse>(HttpStatusCode.OK, post) : new ApiResult<PostResponse>(HttpStatusCode.NotFound, null));
+
+    public Task<ApiResult<PostResponse>> CreatePostAsync(Guid communityId, Guid channelId, CreatePostRequest request, CancellationToken cancellationToken)
+    {
+        CreatedPosts.Add(request);
+        if (PostStatusToReturn != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<PostResponse>(PostStatusToReturn, null));
+        }
+
+        var post = SamplePost(request.Title, PostStatuses.Draft) with { CommunityId = communityId, ChannelId = channelId, BodyHtml = request.BodyHtml ?? string.Empty };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.Created, post));
+    }
+
+    public Task<ApiResult<PostResponse>> UpdatePostAsync(Guid communityId, Guid postId, UpdatePostRequest request, CancellationToken cancellationToken)
+    {
+        UpdatedPosts.Add(request);
+        var current = Find(postId) ?? SamplePost(request.Title, PostStatuses.Draft) with { Id = postId };
+        var post = current with
+        {
+            Title = request.Title,
+            BodyHtml = request.BodyHtml ?? string.Empty,
+            EditedAt = current.Status == PostStatuses.Published ? DateTimeOffset.UnixEpoch : null,
+        };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<PostResponse>> PublishPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"publish:{postId}");
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Draft)) with { Status = PostStatuses.Published, PublishedAt = DateTimeOffset.UnixEpoch };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<HttpStatusCode> DeletePostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        Posts.RemoveAll(p => p.Id == postId);
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<ApiResult<PostResponse>> RemoveAttachmentAsync(Guid communityId, Guid postId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var post = Find(postId) ?? SamplePost("x", PostStatuses.Draft);
+        post = post with { Attachments = [.. post.Attachments.Where(a => a.Id != attachmentId)] };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<PostResponse>> RemovePostCoverAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    {
+        var post = (Find(postId) ?? SamplePost("x", PostStatuses.Draft)) with { CoverImageUrl = null };
+        Store(post);
+        return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));
+    }
+
+    public Task<ApiResult<UploadTicketResponse>> StartUploadAsync(string uploadPath, StartUploadRequest request, CancellationToken cancellationToken)
+    {
+        StartedUploads.Add(request);
+        return Task.FromResult(new ApiResult<UploadTicketResponse>(HttpStatusCode.OK, new UploadTicketResponse(
+            $"attachments/{Guid.NewGuid():N}", request.ContentType, new Uri("https://site.test/cone-uploads/x"), null, request.SizeBytes, [], DateTimeOffset.UnixEpoch)));
+    }
+
+    public Task<ApiResult<TResult>> CompleteUploadAsync<TResult>(string uploadPath, CompleteUploadRequest request, CancellationToken cancellationToken)
+        where TResult : class
+    {
+        CompletedUploads.Add(request);
+        if (CompleteUploadStatus != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<TResult>(CompleteUploadStatus, null));
+        }
+
+        var postId = Guid.Parse(uploadPath.Split('/')[4]);
+        var post = Find(postId) ?? SamplePost("x", PostStatuses.Draft) with { Id = postId };
+        post = uploadPath.EndsWith("/cover", StringComparison.Ordinal)
+            ? post with { CoverImageUrl = "https://site.test/cone-uploads/cover.png?sig" }
+            : post with { Attachments = [.. post.Attachments, new AttachmentResponse(Guid.CreateVersion7(), request.FileName ?? "file", "text/plain", 5, "https://site.test/f?sig")] };
+        Store(post);
+        return Task.FromResult(new ApiResult<TResult>(HttpStatusCode.OK, post as TResult));
+    }
+
+    public Task<HttpStatusCode> AbortUploadAsync(string uploadPath, AbortUploadRequest request, CancellationToken cancellationToken)
+    {
+        Calls.Add($"abort-upload:{request.UploadId}");
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public static PostResponse SamplePost(string title, string status, bool canEdit = true) =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "Lan Pham", title, $"<p>{title} body</p>", status, "Normal",
+            false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, status == PostStatuses.Published ? DateTimeOffset.UnixEpoch : null, null, null, [], canEdit);
 
     public static MemberResponse SampleMember(string name, string role) =>
         new(Guid.CreateVersion7(), name, name.ToLowerInvariant().Replace(' ', '.') + "@tma.com.vn", role, null, DateTimeOffset.UnixEpoch);
