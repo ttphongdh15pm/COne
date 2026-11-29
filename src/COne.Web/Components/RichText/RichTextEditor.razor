@@ -104,7 +104,7 @@
     /// <summary>Content pasted from Word or a web page keeps basic formatting only (same whitelist as the server).</summary>
     private async Task OnPasteAsync(HtmlEditorPasteEventArgs args)
     {
-        var cleaned = await Api.CleanHtmlAsync(args.Html, Profile, CancellationToken.None);
+        var cleaned = string.IsNullOrEmpty(args.Html) ? string.Empty : await Api.CleanHtmlAsync(args.Html, Profile, CancellationToken.None);
         args.Html = cleaned ?? string.Empty;
     }
 
