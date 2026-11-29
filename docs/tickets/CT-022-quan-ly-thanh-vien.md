@@ -48,4 +48,4 @@ sprint: 2
 
 ## Câu hỏi mở
 
-- Moderator hiện chỉ mời (Member/Guest) và xóa Member/Guest; đổi vai trò vẫn chỉ Owner theo ma trận TS-6.3. Nếu muốn Moderator đổi vai trò Member ↔ Guest thì cần sửa ma trận.
+_Không có._ (Đã chốt 2026-11-29: chỉ Owner được đổi vai trò; Moderator mời Member/Guest và xóa Member/Guest, đúng ma trận TS-6.3.)
