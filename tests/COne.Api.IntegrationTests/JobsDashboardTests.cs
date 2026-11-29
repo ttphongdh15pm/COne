@@ -29,11 +29,15 @@ public sealed class JobsDashboardTests(ApiFactory factory) : IClassFixture<ApiFa
     [Fact]
     public async Task A_bearer_token_does_not_open_the_dashboard_even_for_an_admin()
     {
-        using var admin = factory.CreateNewUserClient("cone-admin");
+        using var admin = Browser();
+        admin.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", TestTokens.Create($"sub-{Guid.NewGuid():N}", "admin@tma.com.vn", "Admin", "cone-admin"));
 
         using var response = await admin.GetAsync(new Uri(JobsDashboard.Path, UriKind.Relative));
 
+        // The dashboard only reads its own cookie: the admin is sent to sign in instead.
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().ToString().ShouldStartWith(ApiFactory.OpsAuthorizationEndpoint);
     }
 
     [Fact]
