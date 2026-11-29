@@ -1001,6 +1001,24 @@ namespace COne.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("COne.Infrastructure.Jobs.JobIdempotencyKey", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("job_idempotency_keys", (string)null);
+                });
+
             modelBuilder.Entity("COne.Domain.Communities.Channel", b =>
                 {
                     b.HasOne("COne.Domain.Communities.Community", null)
