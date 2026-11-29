@@ -1,32 +1,32 @@
-# ADR-0005: Bản web dùng Blazor + Radzen, làm trước app desktop
+# ADR-0005: The web version uses Blazor + Radzen and comes before the desktop app
 
-- **Trạng thái:** Accepted (Blazor + Radzen, ưu tiên web: người dùng chốt ngày 2026-11-28). Chế độ render Interactive Server: Proposed
-- **Ngày:** 2026-11-28
+- **Status:** Accepted (Blazor + Radzen, web first: decided by the user on 2026-11-28). Interactive Server render mode: Proposed
+- **Date:** 2026-11-28
 - **Ticket:** CT-016, CT-017
 
-## Bối cảnh
+## Context
 
-Người dùng bổ sung yêu cầu có bản web, viết bằng Blazor và bộ component Radzen, và làm **web trước, desktop sau** (NFR-05). ADR-0002 (Avalonia cho desktop) vẫn giữ, nhưng desktop chuyển xuống ưu tiên 2.
+The user added a requirement for a web version, written in Blazor with the Radzen component library, built **web first, desktop later** (NFR-05). ADR-0002 (Avalonia for the desktop) still stands, but the desktop moves to priority 2.
 
-## Các phương án chế độ render
+## Render mode options
 
-| Phương án | Ưu điểm | Nhược điểm |
+| Option | Pros | Cons |
 | --- | --- | --- |
-| **Interactive Server** | Trang mở nhanh, không tải .NET xuống trình duyệt; code chạy trên server nên dễ bảo mật; hợp với mạng nội bộ | Mỗi tab giữ một kết nối SignalR; mất mạng thì phải kết nối lại; chạy nhiều bản cần sticky session |
-| Interactive WebAssembly | Chạy được khi mạng chập chờn; server nhẹ hơn | Lần đầu tải nặng; code ở trình duyệt, phải chặn kỹ ở Api |
-| Interactive Auto | Kết hợp cả hai | Phức tạp hơn, hai nơi chạy code |
+| **Interactive Server** | Pages open fast, no .NET download to the browser; code runs on the server, so easier to secure; suits an internal network | Each tab keeps a SignalR connection; a lost network means reconnecting; several instances need sticky sessions |
+| Interactive WebAssembly | Works on a flaky network; lighter server | Heavy first load; code in the browser, so the Api must guard everything |
+| Interactive Auto | Combines both | More complex, code runs in two places |
 
-## Quyết định
+## Decision
 
-- Project `COne.Web` (Blazor Web App, .NET 10), render **Interactive Server** cho toàn app ở MVP.
-- Component giao diện dùng **Radzen.Blazor** (MIT, miễn phí, mã nguồn mở).
-- Web nói chuyện với `COne.Api` qua HTTP và DTO trong `COne.Contracts`, giống app desktop; không tham chiếu Domain, Application hay Infrastructure (có test kiến trúc kiểm tra).
-- Bản dịch dùng chung project `COne.Localization` cho web và desktop.
-- Caddy phục vụ web ở `/`; Api vẫn ở `/api`, `/hubs`.
+- Project `COne.Web` (Blazor Web App, .NET 10), rendering **Interactive Server** for the whole app in the MVP.
+- UI components from **Radzen.Blazor** (MIT, free, open source).
+- The web talks to `COne.Api` over HTTP with the DTOs in `COne.Contracts`, like the desktop app; it does not reference Domain, Application or Infrastructure (an architecture test checks this).
+- Translations come from the shared `COne.Localization` project for web and desktop.
+- Caddy serves the web at `/`; the Api stays at `/api`, `/hubs`.
 
-## Hệ quả
+## Consequences
 
-- Đăng nhập web theo mô hình BFF: `COne.Web` dùng OIDC với Keycloak, giữ token phía server, gắn token khi gọi Api (CT-017).
-- Chạy nhiều bản `web` cần sticky session ở Caddy (`lb_policy cookie`).
-- Thông báo realtime: web nhận qua SignalR của Api; thông báo của trình duyệt (Notification API) làm ở CT-081.
-- Có thể chuyển trang nào cần chạy được khi mạng yếu sang WebAssembly sau mà không đổi Api.
+- Web sign-in follows the BFF model: `COne.Web` uses OIDC with Keycloak, keeps tokens on the server and attaches them when calling the Api (CT-017).
+- Several `web` instances need sticky sessions in Caddy (`lb_policy cookie`).
+- Realtime notifications: the web receives them through the Api's SignalR; browser notifications (Notification API) come in CT-081.
+- Pages that must work on a weak network can move to WebAssembly later without changing the Api.

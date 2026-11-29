@@ -217,7 +217,7 @@ public static class PostEndpoints
             stats.Post.NextReminderAllowedAt(now)));
     }
 
-    /// <summary>Everyone who should read the post, one row each (FR-23 "xuất CSV"). UTF-8 with BOM so Excel shows Vietnamese names.</summary>
+    /// <summary>Everyone who should read the post, one row each (FR-23 "export to CSV"). UTF-8 with BOM so Excel shows Vietnamese names.</summary>
     private static async Task<IResult> ReadStatsCsvAsync(Guid communityId, Guid postId, ReadService reads, HttpContext http, CancellationToken ct)
     {
         var outcome = await reads.GetStatsAsync(http.GetCurrentUser(), communityId, postId, ct);

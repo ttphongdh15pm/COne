@@ -61,7 +61,7 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
         return reads.ListConfirmedAsync(user.UserId, postIds, cancellationToken);
     }
 
-    /// <summary>"Đã đọc": once per reader; a second press changes nothing.</summary>
+    /// <summary>"I have read this": once per reader; a second press changes nothing.</summary>
     public async Task<PostStatusCode> ConfirmAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);

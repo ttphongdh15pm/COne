@@ -1,70 +1,72 @@
 # COne
 
-**COne** là app quản lý thông báo, tài liệu và nhắc lịch cho từng cộng đồng (community), tương tự MS Teams Community.
+**COne** is an app for announcements, documents and reminders per community, similar to MS Teams Community.
 
 - **Backend:** .NET 10 (ASP.NET Core, EF Core, PostgreSQL)
-- **Client:** app desktop Avalonia UI, ưu tiên Windows
-- **Triển khai:** tự host bằng container trên Docker hoặc Podman, không dùng cloud service
+- **Clients:** web app (Blazor + Radzen) first, then an Avalonia UI desktop app (Windows first)
+- **Deployment:** self-hosted containers on Docker or Podman, no cloud services
 
-Repo được thiết kế để phát triển bằng **Claude Code**: luật làm việc nằm trong [`CLAUDE.md`](CLAUDE.md), yêu cầu và kế hoạch nằm trong [`docs/`](docs/).
+The repository is built to be developed with **Claude Code**: the working rules are in [`CLAUDE.md`](CLAUDE.md), requirements and plans in [`docs/`](docs/).
 
-## Tài liệu
+## Documents
 
-| Tài liệu | Nội dung |
+| Document | Content |
 | --- | --- |
-| [`docs/URS.md`](docs/URS.md) | Yêu cầu nghiệp vụ |
-| [`docs/TECH_SPEC.md`](docs/TECH_SPEC.md) | Đặc tả kỹ thuật |
-| [`docs/adr/`](docs/adr/) | Các quyết định kiến trúc |
-| [`docs/tickets/`](docs/tickets/README.md) | Ticket, mỗi ticket một file, trạng thái trong frontmatter |
+| [`docs/URS.md`](docs/URS.md) | Business requirements |
+| [`docs/TECH_SPEC.md`](docs/TECH_SPEC.md) | Technical specification |
+| [`docs/adr/`](docs/adr/) | Architecture decisions |
+| [`docs/runbook.md`](docs/runbook.md) | Operations |
+| [`docs/tickets/`](docs/tickets/README.md) | Tickets, one file each, status in the frontmatter |
 
-## Cần cài
+## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Docker Desktop **hoặc** Podman / Podman Desktop
+- Docker Desktop **or** Podman / Podman Desktop
 - Git, [GitHub CLI](https://cli.github.com/) (`gh`)
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
 
-## Chạy lần đầu
+## First run
 
 ```bash
-# 1. Tạo secret cho môi trường local (Windows: .\scripts\init-secrets.ps1)
+# 1. Create secrets for the local environment (Windows: .\scripts\init-secrets.ps1)
 ./scripts/init-secrets.sh
 
-# 2. Dựng stack container
+# 2. Start the container stack
 cd deploy
-docker compose -f compose.yaml -f compose.dev.yaml up -d      # hoặc: podman compose ...
+docker compose -f compose.yaml -f compose.dev.yaml up -d      # or: podman compose ...
 cd ..
 
-# 3. Build, test, chạy
+# 3. Build, test, run
 dotnet build
 dotnet test
 dotnet run --project src/COne.Api
+dotnet run --project src/COne.Web
 dotnet run --project src/COne.Desktop
 ```
 
-Mailpit (email thử nghiệm): http://localhost:8025 · Keycloak: https://localhost:8443/auth
+Mailpit (test email): http://localhost:8025 · Keycloak: https://localhost:8443/auth
 
-## Làm việc với Claude Code
+## Working with Claude Code
 
 ```bash
-claude                      # mở Claude Code ở thư mục gốc repo
+claude                      # open Claude Code at the repository root
 ```
 
-| Lệnh | Việc làm |
+| Command | What it does |
 | --- | --- |
-| `/next-ticket` | Gợi ý ticket nên làm tiếp (dựa vào `depends_on`, sprint, ưu tiên) |
-| `/implement CT-000` | Làm trọn một ticket: nhánh, test, code, review, cập nhật ticket, PR |
-| `/review` | Review nhánh hiện tại bằng subagent `code-reviewer` |
-| `/adr <tiêu đề>` | Ghi một quyết định kiến trúc |
-| `/new-ticket <mô tả>` | Soạn ticket mới |
+| `/next-ticket` | Suggests the next ticket (from `depends_on`, sprint, priority) |
+| `/implement CT-000` | Does a whole ticket: branch, tests, code, review, ticket update, PR |
+| `/review` | Reviews the current branch with the `code-reviewer` subagent |
+| `/adr <title>` | Records an architecture decision |
+| `/new-ticket <description>` | Drafts a new ticket |
 
-**Bắt đầu bằng `/implement CT-000`**: khung repo được dựng khi chưa chạy được `dotnet`, nên ticket này chạy build và test thật lần đầu rồi sửa cho xanh.
+**Start with `/implement CT-000`**: the repository skeleton was written without a working `dotnet`, so this ticket runs the real build and tests for the first time and makes them green.
 
-### Các lớp bảo vệ cho code do AI viết
+### Safeguards for AI-written code
 
-- `TreatWarningsAsErrors` + analyzer + `dotnet format --verify-no-changes` trong CI
-- Test kiến trúc (`COne.Architecture.Tests`) chặn vi phạm phân lớp
-- Test giao diện headless cho app desktop, chạy được trong CI
-- Hai subagent kiểm tra độc lập: `code-reviewer` và `acceptance-checker`
-- `.claude/settings.json`: tự cho phép lệnh build/test, hỏi trước khi push/tạo PR/thêm package/sửa URS, cấm force push, cấm đọc secret, cấm xóa volume
-- Nên bật **branch protection** cho `main` trên GitHub: bắt buộc PR, CI xanh, ít nhất 1 người duyệt
+- `TreatWarningsAsErrors` + analyzers + `dotnet format --verify-no-changes` in CI
+- Architecture tests (`COne.Architecture.Tests`) block layering violations
+- Headless UI tests for the desktop app, runnable in CI
+- Two independent checking subagents: `code-reviewer` and `acceptance-checker`
+- `.claude/settings.json`: allows build/test commands, asks before push/creating PRs/adding packages/editing the URS, forbids force push, reading secrets and deleting volumes
+- Turn on **branch protection** for `main` on GitHub: require PRs, green CI, at least one approval

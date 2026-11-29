@@ -1,6 +1,6 @@
 ---
 id: CT-XXX
-title: "Tiêu đề ngắn, dạng mệnh lệnh"
+title: "Short title, in the imperative"
 epic: EP-XX
 type: Story
 priority: P1
@@ -12,25 +12,25 @@ spec: []
 sprint: null
 ---
 
-# CT-XXX · Tiêu đề
+# CT-XXX · Title
 
-## Mô tả
+## Description
 
-Là <vai trò>, tôi muốn <việc cần làm> để <lợi ích>.
+As a <role>, I want <what to do> so that <benefit>.
 
-## Tiêu chí nghiệm thu
+## Acceptance criteria
 
-- [ ] Hành vi kiểm chứng được, có con số khi có thể
+- [ ] Verifiable behavior, with numbers where possible
 - [ ] ...
 
-## Ghi chú kỹ thuật
+## Technical notes
 
-Dẫn chiếu mục `TS-x` trong `docs/TECH_SPEC.md`; chỉ ghi ở đây điều riêng của ticket.
+Cite the `TS-x` sections in `docs/TECH_SPEC.md`; write here only what is specific to this ticket.
 
-## Ghi chú thực hiện
+## Implementation notes
 
-_Claude ghi kế hoạch, quyết định, file đã đổi và link PR tại đây._
+_Claude writes the plan, decisions, changed files and PR link here._
 
-## Câu hỏi mở
+## Open questions
 
-_Không có._
+_None._

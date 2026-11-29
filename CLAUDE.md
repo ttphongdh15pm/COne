@@ -1,169 +1,171 @@
 # CLAUDE.md
 
-Repo này được phát triển **chủ yếu bằng Claude Code**. File này là luật làm việc: đọc hết trước khi sửa code.
+This repository is developed **mainly with Claude Code**. This file holds the working rules: read all of it before changing code.
 
-## Dự án
+## Project
 
-**COne**: app quản lý thông báo, tài liệu và nhắc lịch cho từng cộng đồng (giống MS Teams Community). Tên sản phẩm và tiền tố namespace là `COne`; "community" là khái niệm nghiệp vụ (cộng đồng), không phải tên sản phẩm.
+**COne**: an app for announcements, documents and reminders per community (similar to MS Teams Community). The product name and namespace prefix is `COne`; "community" is a business concept, not the product name.
 
 - Backend: **.NET 10**, ASP.NET Core, EF Core + PostgreSQL
-- Client: **(1) Web: Blazor + Radzen, làm trước**; (2) app desktop Avalonia UI (ưu tiên Windows), làm sau (ADR-0005); chưa có mobile
-- Triển khai: **tự host bằng container** (Docker hoặc Podman), **không dùng cloud service**
-- Mã nguồn và CI: GitHub, GitHub Actions
+- Clients: **(1) Web: Blazor + Radzen, built first**; (2) Avalonia UI desktop app (Windows first), built later (ADR-0005); no mobile yet
+- Deployment: **self-hosted containers** (Docker or Podman), **no cloud services**
+- Source and CI: GitHub, GitHub Actions
 
-## Nguồn sự thật
+## Sources of truth
 
-| Câu hỏi | Tài liệu | Ai được sửa |
+| Question | Document | Who may edit |
 | --- | --- | --- |
-| Cần làm **cái gì**? | `docs/URS.md` | Chỉ người dùng. Claude không tự sửa |
-| Làm **thế nào**? | `docs/TECH_SPEC.md` (mục `TS-x`), `docs/adr/` | Claude sửa khi có quyết định kỹ thuật mới, ghi rõ trong PR |
-| Làm **gì tiếp**? | `docs/tickets/CT-*.md` | Claude cập nhật `status`, tick tiêu chí, ghi "Ghi chú thực hiện" |
-| Hạ tầng chạy thế nào? | `deploy/compose*.yaml` | File trong repo là chuẩn nếu lệch với spec |
+| **What** to build? | `docs/URS.md` | The user only. Claude does not edit it |
+| **How** to build it? | `docs/TECH_SPEC.md` (sections `TS-x`), `docs/adr/` | Claude, when there is a new technical decision; say so in the PR |
+| What **next**? | `docs/tickets/CT-*.md` | Claude updates `status`, ticks criteria, writes "Implementation notes" |
+| How does the infrastructure run? | `deploy/compose*.yaml` | The files in the repo win if they differ from the spec |
 
-**Khi các tài liệu mâu thuẫn nhau, hoặc ticket thiếu thông tin để làm đúng: dừng lại, ghi vào mục "Câu hỏi mở" của ticket, chuyển `status: blocked` và hỏi người dùng.** Không tự đoán yêu cầu nghiệp vụ.
+**When documents contradict each other, or a ticket lacks the information to do it right: stop, write it under "Open questions" in the ticket, set `status: blocked` and ask the user.** Do not guess business requirements.
 
-## Lệnh
+## Commands
 
 ```bash
-# Build, format, test (chạy từ thư mục gốc)
+# Build, format, test (from the repository root)
 dotnet restore
 dotnet build
-dotnet format --verify-no-changes           # CI chạy lệnh này; sửa lỗi bằng: dotnet format
-dotnet test --filter "Category!=Integration"  # nhanh, không cần Docker
-dotnet test                                    # đầy đủ, cần Docker/Podman cho Testcontainers
+dotnet format --verify-no-changes           # CI runs this; fix with: dotnet format
+dotnet test --filter "Category!=Integration"  # fast, no Docker needed
+dotnet test                                    # full, needs Docker/Podman for Testcontainers
+node --experimental-detect-module --test tests/js/*.test.js   # browser helper logic (CI runs this)
 
-# Chạy local
+# Run locally
 dotnet run --project src/COne.Api        # http://localhost:5080
 dotnet run --project src/COne.Web        # http://localhost:5090
 dotnet run --project src/COne.Desktop
 
-# Stack container (chạy trong deploy/). Lần đầu: ../scripts/init-secrets.sh (hoặc .ps1 trên Windows)
+# Container stack (run in deploy/). First time: ../scripts/init-secrets.sh (or .ps1 on Windows)
 docker compose -f compose.yaml -f compose.dev.yaml up -d
 podman compose -f compose.yaml -f compose.dev.yaml up -d
-docker compose -f compose.yaml -f compose.dev.yaml config -q   # kiểm tra file compose
+docker compose -f compose.yaml -f compose.dev.yaml config -q   # validate the compose files
 
-# EF Core migration (tên PascalCase, EF tự thêm tiền tố thời gian; ví dụ AddBookmarks)
+# EF Core migration (PascalCase name, EF adds a timestamp prefix; e.g. AddBookmarks)
 dotnet ef migrations add <Name> --project src/COne.Infrastructure --startup-project src/COne.Api --output-dir Persistence/Migrations
-# Không có .NET SDK local: ghi tên vào .github/requests/ef-migration.txt rồi push lên main;
-# workflow "EF migration" sinh migration và tự commit (sau đó git pull).
+# Without a local .NET SDK: write the name in .github/requests/ef-migration.txt and push to main;
+# the "EF migration" workflow generates the migration and commits it (then git pull).
 ```
 
-## Cấu trúc và quy tắc phụ thuộc
+## Structure and dependency rules
 
 ```
 src/
-  COne.Domain/          Entity, value object, quy tắc nghiệp vụ. Không phụ thuộc gì.
-  COne.Application/     Use case, interface (port). Chỉ phụ thuộc Domain.
-  COne.Infrastructure/  EF Core, kho S3, search, email... Hiện thực port của Application.
-  COne.Contracts/       DTO dùng chung giữa Api, Web và Desktop. Không phụ thuộc gì.
-  COne.Localization/    Bản dịch dùng chung (Strings.resx, Strings.vi.resx). Không phụ thuộc gì.
-  COne.Api/             ASP.NET Core: endpoint, SignalR hub, auth.
-  COne.Worker/          Job nền (Hangfire, CT-006).
-  COne.Web/             Blazor Web App + Radzen (ưu tiên 1). Chỉ nói chuyện với Api qua HTTP + Contracts.
-  COne.Desktop/         Avalonia (ưu tiên 2). Chỉ nói chuyện với server qua HTTP/SignalR + Contracts.
+  COne.Domain/          Entities, value objects, business rules. Depends on nothing.
+  COne.Application/     Use cases, interfaces (ports). Depends on Domain only.
+  COne.Infrastructure/  EF Core, S3 storage, search, email... Implements Application's ports.
+  COne.Contracts/       DTOs shared by Api, Web and Desktop. Depends on nothing.
+  COne.Localization/    Shared translations (Strings.resx, Strings.vi.resx). Depends on nothing.
+  COne.Api/             ASP.NET Core: endpoints, SignalR hub, auth.
+  COne.Worker/          Background jobs (Hangfire, CT-006).
+  COne.Web/             Blazor Web App + Radzen (priority 1). Talks to the Api only over HTTP + Contracts.
+  COne.Desktop/         Avalonia (priority 2). Talks to the server only over HTTP/SignalR + Contracts.
 tests/
-  COne.Domain.Tests/          Unit test cho Domain
-  COne.Architecture.Tests/    Kiểm tra quy tắc phụ thuộc ở trên (NetArchTest)
-  COne.Api.IntegrationTests/  WebApplicationFactory + Testcontainers (PostgreSQL thật)
-  COne.Web.Tests/             Component test (bUnit) + test HTTP (WebApplicationFactory)
-  COne.Localization.Tests/    Chặn thiếu bản dịch
-  COne.Desktop.Tests/         ViewModel test + UI test headless (Avalonia.Headless.XUnit)
-deploy/   compose, Caddyfile, script khởi tạo DB
-docs/     URS, spec, ADR, ticket
+  COne.Domain.Tests/          Domain unit tests
+  COne.Architecture.Tests/    Checks the dependency rules above (NetArchTest)
+  COne.Api.IntegrationTests/  WebApplicationFactory + Testcontainers (real PostgreSQL)
+  COne.Web.Tests/             Component tests (bUnit) + HTTP tests (WebApplicationFactory)
+  COne.Localization.Tests/    Blocks missing translations
+  COne.Desktop.Tests/         ViewModel tests + headless UI tests (Avalonia.Headless.XUnit)
+  js/                         node --test for browser helpers in src/COne.Web/wwwroot/js
+deploy/   compose, Caddyfile, database init scripts
+docs/     URS, spec, ADRs, tickets
 ```
 
-`COne.Architecture.Tests` chặn vi phạm quy tắc phụ thuộc. **Không sửa hay xóa rule để test qua; sửa thiết kế.**
+`COne.Architecture.Tests` blocks dependency rule violations. **Never change or delete a rule to make a test pass; fix the design.**
 
-## Quy trình làm một ticket
+## Working on a ticket
 
-Dùng `/implement CT-xxx`. Các bước:
+Use `/implement CT-xxx`. Steps:
 
-1. **Đọc** file ticket, các mục `spec` và `urs` nó dẫn chiếu, và code liên quan.
-2. **Kiểm tra** mọi ticket trong `depends_on` đã `done`. Chưa xong thì dừng và báo.
-3. **Tạo nhánh** từ `main` theo quy tắc ở mục "Git và PR". Đặt `status: in-progress`.
-4. **Lập kế hoạch** ngắn (file sẽ sửa, test sẽ viết, rủi ro), ghi vào mục "Ghi chú thực hiện". Ticket 8 điểm trở lên: đề xuất cách chia nhỏ trước.
-5. **Viết test trước** từ tiêu chí nghiệm thu: mỗi tiêu chí có ít nhất một test, hoặc ghi rõ vì sao chỉ kiểm tra thủ công được.
-6. **Viết code** đến khi test xanh. Thay đổi nhỏ, từng bước.
-7. **Kiểm tra**: `dotnet format`, `dotnet build` (0 warning), `dotnet test`. Đổi `deploy/` thì chạy thêm `compose config -q`.
-8. **Tự review** bằng subagent `code-reviewer`, rồi `acceptance-checker`. Sửa hết lỗi mức Blocker/Major.
-9. **Cập nhật tài liệu**: tick tiêu chí đã đạt, `status: review`, ghi file đã đổi. Có quyết định kỹ thuật mới thì cập nhật `TECH_SPEC.md` hoặc thêm ADR (`/adr`).
-10. **Commit và mở PR** (xem bên dưới). Người dùng merge xong mới đổi `status: done`.
+1. **Read** the ticket file, the `spec` and `urs` sections it references, and the related code.
+2. **Check** that every ticket in `depends_on` is `done`. If not, stop and report.
+3. **Create a branch** from `main` following "Git and PRs" below. Set `status: in-progress`.
+4. **Plan** briefly (files to change, tests to write, risks) under "Implementation notes". Tickets of 8 points or more: propose a split first.
+5. **Write tests first** from the acceptance criteria: each criterion has at least one test, or a note on why it can only be checked by hand.
+6. **Write code** until the tests pass. Small changes, step by step.
+7. **Verify**: `dotnet format`, `dotnet build` (0 warnings), `dotnet test`. When `deploy/` changes, also run `compose config -q`.
+8. **Self-review** with the `code-reviewer` subagent, then `acceptance-checker`. Fix every Blocker/Major finding.
+9. **Update docs**: tick the criteria met, set `status: review`, list changed files. For a new technical decision, update `TECH_SPEC.md` or add an ADR (`/adr`).
+10. **Commit and open a PR** (see below). Set `status: done` only after the user merges.
 
-## Quy ước code
+## Code conventions
 
-**Chung**
-- Code, tên biến, comment, dữ liệu test, commit message: **chỉ tiếng Anh, không dùng tiếng Việt**. Tài liệu trong `docs/`: tiếng Việt.
-- Chữ hiển thị cho người dùng: **chỉ nằm trong file bản dịch** (`src/COne.Localization/Resources/Strings.resx` tiếng Anh, `Strings.vi.resx` tiếng Việt), dùng chung cho web và desktop. Mọi khóa mới phải có ở tất cả file, nếu thiếu thì `COne.Localization.Tests` sẽ đỏ. Xem TS-22.
-- Nullable bật, warning là lỗi. Không dùng `#pragma warning disable` hay `!` (null-forgiving) để lấp lỗi, trừ khi có comment giải thích.
-- File-scoped namespace, `_camelCase` cho field private, `PascalCase` cho static readonly và const.
-- Mọi hàm I/O là `async` và nhận `CancellationToken`.
-- **Thời gian**: inject `TimeProvider`, không gọi `DateTime.Now`/`UtcNow`. Lưu UTC (`timestamptz`), đổi múi giờ ở client.
-- Id: `Guid.CreateVersion7()` (đã có sẵn trong `Entity`).
-- Log: dùng `[LoggerMessage]` (source generator). Không log token, mật khẩu, nội dung file.
-- Package mới: thêm version vào `Directory.Packages.props`, ghi lý do trong PR. Ưu tiên thư viện mã nguồn mở có người bảo trì.
+**General**
+- **Everything is written in English**: code, identifiers, comments, test data, commit messages, and all documents (`docs/`, tickets, ADRs, `README.md`, `.claude/`). The only Vietnamese is in `Strings.vi.resx`, in `docs/URS.md` until the user translates it, and in test data that is about Vietnamese text (diacritics, file names, translations).
+- User-facing text: **only in the translation files** (`src/COne.Localization/Resources/Strings.resx` English, `Strings.vi.resx` Vietnamese), shared by web and desktop. Every new key must exist in every file, or `COne.Localization.Tests` fails. See TS-22.
+- Nullable enabled, warnings are errors. No `#pragma warning disable` or `!` (null-forgiving) to hide errors, unless a comment explains why.
+- File-scoped namespaces, `_camelCase` for private fields, `PascalCase` for static readonly fields and constants.
+- Every I/O method is `async` and takes a `CancellationToken`.
+- **Time**: inject `TimeProvider`; never call `DateTime.Now`/`UtcNow`. Store UTC (`timestamptz`), convert time zones in the client.
+- Ids: `Guid.CreateVersion7()` (already built into `Entity`).
+- Logging: `[LoggerMessage]` (source generator). Never log tokens, passwords or file contents.
+- New packages: add the version to `Directory.Packages.props` and give the reason in the PR. Prefer maintained open-source libraries.
 
 **Domain**
-- Entity có setter `private`, tạo qua factory method kiểm tra bất biến. Quy tắc nghiệp vụ ghi mã URS trong comment (ví dụ `// FR-26`).
+- Entities have `private` setters and are created through factory methods that check invariants. Business rules cite the URS code in a comment (for example `// FR-26`).
 
 **Api**
-- Mỗi tính năng một file `Endpoints/<Feature>Endpoints.cs` với `Map<Feature>Endpoints()` và `MapGroup`, theo mẫu `MetaEndpoints`.
-- Lỗi trả `ProblemDetails`. Mọi endpoint phải có authorization rõ ràng; `AllowAnonymous` chỉ cho health/meta.
-- Endpoint trong một community: route có `{communityId:guid}` và gắn `.RequireCommunityPermission(CommunityPermission.X)`; lấy người dùng bằng `HttpContext.GetCurrentUser()`. Không tự kiểm vai trò trong handler (TS-6.3).
-- Request/response là record trong `COne.Contracts`.
+- One file per feature, `Endpoints/<Feature>Endpoints.cs`, with `Map<Feature>Endpoints()` and `MapGroup`, following `MetaEndpoints`.
+- Errors return `ProblemDetails`. Every endpoint has explicit authorization; `AllowAnonymous` only for health/meta.
+- Endpoints inside a community: the route has `{communityId:guid}` and `.RequireCommunityPermission(CommunityPermission.X)`; get the user with `HttpContext.GetCurrentUser()`. Never check roles by hand in a handler (TS-6.3).
+- Requests and responses are records in `COne.Contracts`.
 
-**Dữ liệu**
-- Cấu hình EF bằng `IEntityTypeConfiguration<T>` trong `Infrastructure/Persistence/Configurations`. Tên bảng/cột `snake_case`.
-- **Không sửa migration đã merge vào `main`**; tạo migration mới.
-- Soft delete (`deleted_at`) cho post, document, event, comment (TS-7.2).
+**Data**
+- EF configuration with `IEntityTypeConfiguration<T>` in `Infrastructure/Persistence/Configurations`. Table and column names in `snake_case`.
+- **Never change a migration that is merged into `main`**; add a new migration.
+- Soft delete (`deleted_at`) for posts, documents, events and comments (TS-7.2).
 
 **Web** (TS-23)
-- Dùng component Radzen trước khi tự viết; chỉnh giao diện bằng class `rz-*` và biến theme.
-- Component chỉ lo hiển thị; logic nghiệp vụ ở Api. Gọi Api qua typed `HttpClient` + DTO trong `COne.Contracts`.
-- Chữ hiển thị: `@T["Khoa"]`. Mỗi component hay trang mới có test bUnit.
+- Use Radzen components before writing your own; style with `rz-*` classes and theme variables.
+- Components only display; business logic lives in the Api. Call the Api through the typed `HttpClient` + DTOs in `COne.Contracts`.
+- Display text: `@T["Key"]`. Every new component or page has a bUnit test.
 
-**Desktop** (làm sau web)
-- MVVM với CommunityToolkit.Mvvm. ViewModel không tham chiếu `Avalonia.Controls` (có test kiến trúc chặn).
-- Dùng compiled binding: mọi view khai báo `x:DataType`.
-- Code-behind chỉ có `InitializeComponent` và xử lý thuần giao diện (focus, animation).
-- Chữ trong XAML dùng `{l:Tr Khoa}`; ViewModel dùng `Localizer["Khoa"]` và nghe `CultureChanged`. Không viết chữ hiển thị thẳng trong code.
-- Mỗi màn hình mới có ít nhất một test headless (`[AvaloniaFact]`).
+**Desktop** (after web)
+- MVVM with CommunityToolkit.Mvvm. ViewModels never reference `Avalonia.Controls` (an architecture test blocks it).
+- Compiled bindings: every view declares `x:DataType`.
+- Code-behind only has `InitializeComponent` and pure UI handling (focus, animation).
+- Text in XAML uses `{l:Tr Key}`; ViewModels use `Localizer["Key"]` and listen to `CultureChanged`. Never write display text directly in code.
+- Every new screen has at least one headless test (`[AvaloniaFact]`).
 
-**Test**
-- Tên test: `Method_or_behavior_condition_result`, dùng Shouldly.
-- Test cần Docker gắn `[Trait("Category", "Integration")]`.
-- Không xóa, bỏ qua (`Skip`) hay nới lỏng test để qua build.
+**Tests**
+- Test names: `Method_or_behavior_condition_result`, with Shouldly.
+- Tests that need Docker get `[Trait("Category", "Integration")]`.
+- Never delete, skip (`Skip`) or loosen a test to get a green build.
 
-## Git và PR
+## Git and PRs
 
-- Tên nhánh: `<Loại>/CT-xxx-<slug-ngan>`, ví dụ `Features/CT-030-announcement-composer`. Loại là một trong ba:
+- Branch name: `<Type>/CT-xxx-<short-slug>`, for example `Features/CT-030-announcement-composer`. Type is one of:
 
-  | Loại | Dùng khi |
+  | Type | When |
   | --- | --- |
-  | `Features/` | Thêm tính năng mới cho người dùng (thường là ticket `type: Story`) |
-  | `Bugfixes/` | Sửa lỗi |
-  | `Improvements/` | Cải tiến không thêm tính năng: kỹ thuật, hạ tầng, hiệu năng, refactor, CI, tài liệu (thường là `Tech`, `NFR`) |
+  | `Features/` | A new feature for users (usually a `type: Story` ticket) |
+  | `Bugfixes/` | A bug fix |
+  | `Improvements/` | Improvements without new features: technical, infrastructure, performance, refactoring, CI, docs (usually `Tech`, `NFR`) |
 
-  Viết hoa đúng như bảng (`Features`, không phải `features`): Windows và macOS không phân biệt hoa thường, hai cách viết sẽ đụng nhau. `<slug-ngan>` là chữ thường, nối bằng `-`. Sửa lỗi không có ticket: `Bugfixes/<slug-ngan>`, và nêu lỗi trong mô tả PR.
-- Không commit thẳng vào `main`, không `push --force` lên `main`.
-- Commit theo Conventional Commits, có mã ticket: `feat(CT-030): add announcement composer`.
-- PR: tiêu đề `CT-xxx: <tiêu đề ticket>`, điền đủ `.github/pull_request_template.md`.
-- Mỗi PR chỉ làm một ticket. Thấy việc khác cần làm thì ghi vào mục "Câu hỏi mở" hoặc đề xuất ticket mới, không làm luôn.
+  Capitalize exactly as in the table (`Features`, not `features`): Windows and macOS are case-insensitive and the two spellings would collide. `<short-slug>` is lower case, joined with `-`. A bug fix without a ticket: `Bugfixes/<short-slug>`, describing the bug in the PR.
+- Never commit straight to `main`, never `push --force` to `main`.
+- Conventional Commits with the ticket code: `feat(CT-030): add announcement composer`.
+- PR title `CT-xxx: <ticket title>`; fill in `.github/pull_request_template.md` completely.
+- One ticket per PR. Other work you notice goes under "Open questions" or into a proposed new ticket, not into the same PR.
 
-## Không bao giờ
+## Never
 
-- Thêm dịch vụ hoặc SDK cloud (Azure, AWS, Google, Firebase, SaaS...). Client giao thức chuẩn trỏ vào dịch vụ nội bộ thì được (xem ADR-0001).
-- Commit secret, file trong `deploy/secrets/`, `deploy/.env`, chứng thư.
-- Tắt analyzer, test kiến trúc, hay sửa `Directory.Build.props` để lấp lỗi.
-- Sửa `docs/URS.md`.
-- Đánh dấu ticket `Non-tech` là `done` (con người làm).
-- Chạy lệnh xóa dữ liệu (`docker volume rm`, `DROP DATABASE`...) khi chưa được người dùng đồng ý.
+- Add cloud services or SDKs (Azure, AWS, Google, Firebase, SaaS...). Clients for standard protocols pointed at internal services are fine (see ADR-0001).
+- Commit secrets, files in `deploy/secrets/`, `deploy/.env`, certificates.
+- Disable analyzers or architecture tests, or change `Directory.Build.props`, to hide errors.
+- Edit `docs/URS.md`.
+- Mark a `Non-tech` ticket `done` (people do those).
+- Run data-deleting commands (`docker volume rm`, `DROP DATABASE`...) without the user's consent.
 
-## Trạng thái hiện tại
+## Current status
 
-Cập nhật 2026-11-28:
+Updated 2026-11-29:
 
-- **Ưu tiên: web trước, desktop sau** (ADR-0005). Ticket desktop CT-014, CT-015 chuyển xuống sprint 9.
-- CSDL lõi (CT-004) và migration `InitialSchema` đã có; còn chờ người dùng duyệt ERD (TS-7.1b).
-- Đa ngôn ngữ: dùng chung `COne.Localization`; web đổi ngôn ngữ qua cookie, desktop đổi ngay khi đang chạy.
-- Xong: CT-005 (kho file S3), CT-006 (job nền Hangfire), CT-011 (phân quyền), CT-020 (community), CT-021 (kênh), CT-022 (thành viên), CT-030 (soạn và đăng thông báo), CT-031 (hẹn giờ, ghim, hết hạn), CT-032 (xác nhận đã đọc, thống kê), CT-033 (Quan trọng/Khẩn; toast chuyển sang CT-080), CT-034 (lọc Quan trọng, badge chưa đọc; feed tổng tách thành CT-035), CT-041 (emoji picker, `:ten:`, font emoji đóng gói; còn kiểm tay trên trình duyệt), CT-042 (định dạng bình luận, tự nhận link, preview tiêu đề có chặn SSRF), CT-070 (bình luận theo thread, @mention, tắt bình luận, realtime). Gần xong: CT-040 (editor; còn kiểm tay phím tắt). Đang làm dở: CT-000, CT-001, CT-002, CT-004 (duyệt ERD), CT-009, CT-010, CT-016, CT-017, CT-108 (phần lớn chỉ còn kiểm tra tay với `compose up`).
-- Đọc kết quả CI: lỗi được `scripts/ci-run.sh` in ra annotation trên trang run.
+- **Priority: web first, desktop later** (ADR-0005). Desktop tickets CT-014, CT-015 moved to sprint 9.
+- Core database (CT-004) and the `InitialSchema` migration exist; the ERD still awaits the user's review (TS-7.1b).
+- Localization: shared `COne.Localization`; the web switches language by cookie, the desktop switches while running.
+- Done: CT-005 (S3 file storage), CT-006 (Hangfire background jobs), CT-011 (permissions), CT-020 (communities), CT-021 (channels), CT-022 (members), CT-030 (compose and publish announcements), CT-031 (scheduling, pinning, expiry), CT-032 (read confirmation, statistics), CT-033 (Important/Urgent; the toast moved to CT-080), CT-034 (Important filter, unread badge; the home feed split off as CT-035), CT-041 (emoji picker, `:name:`, bundled emoji font; browser checks by hand remain), CT-042 (comment formatting, automatic links, title previews with SSRF protection), CT-070 (threaded comments, @mentions, turning comments off, realtime). Nearly done: CT-040 (editor; keyboard shortcuts still to check by hand). In progress: CT-000, CT-001, CT-002, CT-004 (ERD review), CT-009, CT-010, CT-016, CT-017, CT-108 (mostly only manual checks with `compose up` remain).
+- Reading CI results: `scripts/ci-run.sh` prints errors as annotations on the run page.

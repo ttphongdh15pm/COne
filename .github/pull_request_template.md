@@ -1,28 +1,28 @@
 ## Ticket
 
-CT-xxx · <tiêu đề> — `docs/tickets/CT-xxx-....md`
+CT-xxx · <title> — `docs/tickets/CT-xxx-....md`
 
-## Đã làm
+## Done
 
 -
 
-## Tiêu chí nghiệm thu
+## Acceptance criteria
 
-| # | Tiêu chí | Kết quả | Bằng chứng |
+| # | Criterion | Result | Evidence |
 | --- | --- | --- | --- |
-| 1 | | PASS / MANUAL | test hoặc các bước kiểm tra |
+| 1 | | PASS / MANUAL | test or manual steps |
 
-## Quyết định kỹ thuật
+## Technical decisions
 
-Không có / Đã cập nhật `TECH_SPEC.md` mục TS-x / ADR-NNNN
+None / Updated `TECH_SPEC.md` section TS-x / ADR-NNNN
 
-## Kiểm tra
+## Checks
 
 - [ ] `dotnet format --verify-no-changes`
-- [ ] `dotnet build` không warning
-- [ ] `dotnet test` (ghi rõ nếu bỏ qua test Integration)
-- [ ] `compose config -q` (nếu đổi `deploy/`)
-- [ ] Subagent `code-reviewer`: APPROVE
-- [ ] Subagent `acceptance-checker`: mọi tiêu chí PASS hoặc MANUAL có lý do
-- [ ] Không thêm dịch vụ cloud, không commit secret
-- [ ] Ticket đã cập nhật `status: review` và "Ghi chú thực hiện"
+- [ ] `dotnet build` without warnings
+- [ ] `dotnet test` (say so if Integration tests were skipped)
+- [ ] `compose config -q` (if `deploy/` changed)
+- [ ] `code-reviewer` subagent: APPROVE
+- [ ] `acceptance-checker` subagent: every criterion PASS, or MANUAL with a reason
+- [ ] No cloud services added, no secrets committed
+- [ ] Ticket updated with `status: review` and "Implementation notes"

@@ -1,46 +1,45 @@
-# Runbook vận hành COne
+# COne operations runbook
 
-Tài liệu cho người vận hành máy chủ. Thiết kế chi tiết: `docs/TECH_SPEC.md`.
+For the people who run the server. Detailed design: `docs/TECH_SPEC.md`.
 
-## 1. Kho file (SeaweedFS)
+## 1. File storage (SeaweedFS)
 
-- Container `objectstore`, dữ liệu trong named volume `seaweed_data`. Không xóa volume này khi chưa sao lưu.
-- Khóa truy cập S3 nằm ở `deploy/secrets/seaweedfs_s3.json` (tạo bởi `scripts/init-secrets.sh`). Không commit file này.
-- Api tự tạo các bucket `cone-uploads`, `cone-previews`, `cone-quarantine` khi khởi động. Nếu log Api có cảnh báo
-  "File storage is not ready yet", kiểm tra `docker compose ps objectstore` và log của container đó.
-- Trình duyệt upload và tải file qua `https://<site>/cone-uploads/...` (Caddy chuyển tiếp). Nếu đổi `CONE_SITE_URL`
-  thì phải khởi động lại Api để URL được ký theo địa chỉ mới.
-- Đổi sang kho S3 khác (Garage, S3 nội bộ): đặt `Storage__ServiceUrl`, khóa truy cập, tên bucket, và route tương ứng trong Caddyfile. Không phải sửa code.
+- Container `objectstore`, data in the named volume `seaweed_data`. Do not delete this volume without a backup.
+- The S3 access keys are in `deploy/secrets/seaweedfs_s3.json` (created by `scripts/init-secrets.sh`). Never commit this file.
+- The Api creates the buckets `cone-uploads`, `cone-previews`, `cone-quarantine` on startup. If the Api log warns
+  "File storage is not ready yet", check `docker compose ps objectstore` and that container's log.
+- Browsers upload and download files through `https://<site>/cone-uploads/...` (forwarded by Caddy). If you change `CONE_SITE_URL`,
+  restart the Api so URLs are signed for the new address.
+- Switching to another S3 store (Garage, internal S3): set `Storage__ServiceUrl`, the access keys, the bucket names and the matching route in the Caddyfile. No code changes.
 
-### Mã hóa dữ liệu khi lưu (at-rest)
+### Encryption at rest
 
-COne không tự mã hóa file trong kho. Dữ liệu được bảo vệ bằng **mã hóa ổ đĩa của máy chủ**:
+COne does not encrypt files in the store itself. Data is protected by **disk encryption on the server**:
 
-| Máy chủ | Cách làm |
+| Server | How |
 | --- | --- |
-| Linux (Podman/Docker) | Đặt thư mục dữ liệu của container engine (`/var/lib/containers` hoặc `/var/lib/docker`, hoặc thư mục chứa volume) trên phân vùng **LUKS** (`cryptsetup luksFormat`, mở khi khởi động bằng `/etc/crypttab`) |
-| Windows (Docker Desktop / Podman Desktop) | Bật **BitLocker** cho ổ chứa dữ liệu WSL2 (mặc định ổ hệ thống, file `ext4.vhdx`) |
-| macOS (Docker Desktop) | Bật **FileVault** |
+| Linux (Podman/Docker) | Put the container engine's data directory (`/var/lib/containers` or `/var/lib/docker`, or the directory holding the volumes) on a **LUKS** partition (`cryptsetup luksFormat`, unlocked at boot through `/etc/crypttab`) |
+| Windows (Docker Desktop / Podman Desktop) | Turn on **BitLocker** for the drive holding the WSL2 data (the system drive by default, file `ext4.vhdx`) |
+| macOS (Docker Desktop) | Turn on **FileVault** |
 
-Kiểm tra sau khi cài: `lsblk -f` (Linux, thấy `crypto_LUKS`), `manage-bde -status` (Windows), `fdesetup status` (macOS).
-Ghi lại ai giữ khóa khôi phục. Cùng biện pháp này áp dụng cho volume PostgreSQL (`pg_data`) và bản sao lưu.
+Check after installing: `lsblk -f` (Linux, shows `crypto_LUKS`), `manage-bde -status` (Windows), `fdesetup status` (macOS).
+Write down who holds the recovery key. The same applies to the PostgreSQL volume (`pg_data`) and to backups.
 
-### Sao lưu
+### Backups
 
-Theo bảng sao lưu ở TECH_SPEC (TS-15): sao chép volume `seaweed_data` sang ổ hoặc máy chủ thứ hai hằng ngày, giữ 30 ngày.
+Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` volume to a second drive or server every day, keep 30 days.
 
-## 2. Job nền (Hangfire)
+## 2. Background jobs (Hangfire)
 
-- Container `worker` chạy job; có thể chạy nhiều bản (`docker compose up -d --scale worker=2`), mỗi job chỉ một bản xử lý.
-- Dashboard: `https://<site>/ops/jobs`, đăng nhập bằng tài khoản có realm role `cone-admin`. Ở đây xem job đang chờ, đang chạy, đã xong, bị lỗi, và bấm chạy lại job lỗi.
-- Job lỗi sau 3 lần thử (1, 5, 15 phút) chuyển Failed và ghi log mức Error với EventId 6001. Cấu hình giám sát cảnh báo theo log này.
-- **Cài đặt đã có từ trước CT-006:** Keycloak chỉ đọc `cone-realm.json` khi tạo realm lần đầu. Vào Keycloak Admin → realm `cone` → Clients → `cone-web` → Valid redirect URIs, thêm `https://<site>/ops/signin-oidc`.
+- Container `worker` runs the jobs; several instances can run (`docker compose up -d --scale worker=2`), and each job is handled by only one.
+- Dashboard: `https://<site>/ops/jobs`, signed in with an account that has the realm role `cone-admin`. It shows waiting, running, finished and failed jobs, and lets you retry failed ones.
+- A job that fails after 3 attempts (1, 5, 15 minutes) becomes Failed and is logged at Error level with EventId 6001. Set up monitoring alerts on this log.
+- **Installations from before CT-006:** Keycloak reads `cone-realm.json` only when the realm is first created. Go to Keycloak Admin → realm `cone` → Clients → `cone-web` → Valid redirect URIs and add `https://<site>/ops/signin-oidc`.
 
-## 3. Preview link trong bình luận (CT-042)
+## 3. Link previews in comments (CT-042)
 
-- Api tự mở link trong bình luận để lấy tiêu đề trang (thẻ `og:title` hoặc `<title>`), tối đa 256 KB, 5 giây, 3 lần chuyển hướng, chỉ cổng 80/443. Kết quả lưu tạm trong bộ nhớ Api (6 giờ nếu lấy được, 30 phút nếu không).
-- **Trang Internet công khai**: luôn được lấy. Máy chủ Api cần ra được Internet trực tiếp; proxy HTTP **không** được dùng (proxy che mất địa chỉ thật nên không kiểm tra SSRF được). Không ra được Internet thì link vẫn bấm được, chỉ không có tiêu đề.
-- **Địa chỉ nội bộ** (10.x, 172.16–31.x, 192.168.x, 100.64.x, IPv6 `fc00::/7`): chỉ lấy khi tên miền nằm trong `LINK_PREVIEW_INTERNAL_HOSTS` của `deploy/.env`, ví dụ `*.tma.com.vn,wiki`. `*.tma.com.vn` khớp `wiki.tma.com.vn` nhưng không khớp `tma.com.vn`.
-- **Không bao giờ** gọi: localhost/loopback, `169.254.x` (metadata), multicast, `0.0.0.0`, kể cả khi tên miền nằm trong danh sách.
-- Mỗi người tối đa 30 lần gọi/phút (`429` khi vượt). Tắt hẳn: đặt `LinkPreview__Enabled=false` cho service `api`.
-
+- The Api opens links in comments to read the page title (the `og:title` tag or `<title>`): at most 256 KB, 5 seconds, 3 redirects, ports 80/443 only. Results are cached in the Api's memory (6 hours when found, 30 minutes when not).
+- **Public internet pages**: always fetched. The Api server needs direct internet access; an HTTP proxy is **not** used (a proxy hides the real address, so SSRF could not be checked). Without internet access, links still work, just without a title.
+- **Internal addresses** (10.x, 172.16–31.x, 192.168.x, 100.64.x, IPv6 `fc00::/7`): only fetched when the host name is listed in `LINK_PREVIEW_INTERNAL_HOSTS` in `deploy/.env`, for example `*.tma.com.vn,wiki`. `*.tma.com.vn` matches `wiki.tma.com.vn` but not `tma.com.vn`.
+- **Never** contacted: localhost/loopback, `169.254.x` (metadata), multicast, `0.0.0.0`, even when the host name is listed.
+- At most 30 requests per user per minute (`429` above that). To turn it off completely: set `LinkPreview__Enabled=false` for the `api` service.

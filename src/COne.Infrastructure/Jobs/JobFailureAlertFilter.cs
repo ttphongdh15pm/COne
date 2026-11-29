@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace COne.Infrastructure.Jobs;
 
 /// <summary>
-/// Raises an error-level log entry when a job ends in Failed after its retries (TS-10 "cảnh báo"); monitoring
+/// Raises an error-level log entry when a job ends in Failed after its retries (TS-10 "alerts"); monitoring
 /// alerts on error logs (TS-14). The job stays visible on the dashboard, where an admin can retry it.
 /// </summary>
 public sealed partial class JobFailureAlertFilter(ILogger<JobFailureAlertFilter> logger) : IApplyStateFilter

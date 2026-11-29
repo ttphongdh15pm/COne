@@ -1,17 +1,17 @@
 ---
-description: Gợi ý ticket nên làm tiếp theo (không viết code)
+description: Suggest the next ticket to work on (no code)
 ---
 
-Tìm ticket nên làm tiếp trong `docs/tickets/`. **Không sửa file, không viết code.**
+Find the next ticket to work on in `docs/tickets/`. **Change no files, write no code.**
 
-1. Đọc frontmatter của mọi file `docs/tickets/CT-*.md`.
-2. Liệt kê ticket đang `in-progress`, `review` hoặc `blocked` (kèm lý do blocked ở mục "Câu hỏi mở").
-3. Chọn ứng viên: `status: todo`, `type` khác `Non-tech`, mọi ticket trong `depends_on` đã `done`.
-4. Sắp xếp theo: `sprint` nhỏ trước, rồi `priority` (P0 trước P1), rồi mã ticket.
-5. Trả lời ngắn gọn:
-   - Bảng 3–5 ứng viên đầu: mã, tiêu đề, điểm, lý do sẵn sàng
-   - Đề xuất **một** ticket và một câu vì sao
-   - Ticket `Non-tech` đang chặn ticket kỹ thuật (nếu có), để người dùng xử lý
-   - Câu lệnh để bắt đầu: `/implement CT-xxx`
+1. Read the frontmatter of every `docs/tickets/CT-*.md` file.
+2. List the tickets that are `in-progress`, `review` or `blocked` (with the reason for blocked from "Open questions").
+3. Pick candidates: `status: todo`, `type` other than `Non-tech`, every ticket in `depends_on` is `done`.
+4. Sort by: lower `sprint` first, then `priority` (P0 before P1), then ticket code.
+5. Answer briefly:
+   - A table of the first 3–5 candidates: code, title, points, why it is ready
+   - Recommend **one** ticket and say why in one sentence
+   - `Non-tech` tickets that block technical tickets (if any), for the user to handle
+   - The command to start: `/implement CT-xxx`
 
-Nếu chưa ticket nào `done` và CT-000 còn `todo`, đề xuất CT-000.
+If no ticket is `done` yet and CT-000 is still `todo`, recommend CT-000.

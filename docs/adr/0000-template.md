@@ -1,25 +1,25 @@
-# ADR-NNNN: Tiêu đề quyết định
+# ADR-NNNN: Decision title
 
-- **Trạng thái:** Proposed | Accepted | Superseded by ADR-XXXX
-- **Ngày:** YYYY-MM-DD
+- **Status:** Proposed | Accepted | Superseded by ADR-XXXX
+- **Date:** YYYY-MM-DD
 - **Ticket:** CT-XXX
 
-## Bối cảnh
+## Context
 
-Vấn đề cần quyết định và các ràng buộc (dẫn chiếu `TS-x`, `NFR-x`).
+The problem to decide and its constraints (cite `TS-x`, `NFR-x`).
 
-## Các phương án
+## Options
 
-| Phương án | Ưu điểm | Nhược điểm |
+| Option | Pros | Cons |
 | --- | --- | --- |
 | A | | |
 | B | | |
 
-## Quyết định
+## Decision
 
-Chọn phương án ..., vì ...
+Choose option ..., because ...
 
-## Hệ quả
+## Consequences
 
-- Việc phải làm theo
-- Rủi ro và cách theo dõi
+- Follow-up work
+- Risks and how to watch them

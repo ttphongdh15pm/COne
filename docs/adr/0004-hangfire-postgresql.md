@@ -1,25 +1,25 @@
-# ADR-0004: Job hẹn giờ và hàng đợi dùng Hangfire với PostgreSQL
+# ADR-0004: Scheduled jobs and queues with Hangfire on PostgreSQL
 
-- **Trạng thái:** Accepted (2026-11-29, CT-006)
-- **Ngày:** 2026-11-28
+- **Status:** Accepted (2026-11-29, CT-006)
+- **Date:** 2026-11-28
 - **Ticket:** CT-006
 
-## Bối cảnh
+## Context
 
-Cần job hẹn giờ (đăng bài, nhắc lịch) và gửi hàng loạt (NFR-03), muốn ít container nhất có thể.
+We need scheduled jobs (publishing posts, reminders) and bulk sending (NFR-03), with as few containers as possible.
 
-## Các phương án
+## Options
 
-| Phương án | Ưu điểm | Nhược điểm |
+| Option | Pros | Cons |
 | --- | --- | --- |
-| **Hangfire + PostgreSQL** | Không thêm container; có dashboard; retry sẵn | Thông lượng thấp hơn broker chuyên dụng |
-| Quartz.NET + RabbitMQ | Mạnh, linh hoạt | Thêm container, phức tạp hơn |
+| **Hangfire + PostgreSQL** | No extra container; dashboard; built-in retries | Lower throughput than a dedicated broker |
+| Quartz.NET + RabbitMQ | Powerful, flexible | Extra container, more complex |
 
-## Quyết định
+## Decision
 
-Dùng Hangfire, lưu job trong PostgreSQL, chạy server Hangfire trong `COne.Worker`. Xem lại nếu kiểm thử tải (CT-107) không đạt.
+Use Hangfire, store jobs in PostgreSQL, run the Hangfire server in `COne.Worker`. Revisit if load testing (CT-107) fails.
 
-## Hệ quả
+## Consequences
 
-- Dashboard Hangfire chỉ cho Admin, đặt sau reverse proxy
-- Job phải idempotent (TS-10)
+- The Hangfire dashboard is for admins only, behind the reverse proxy
+- Jobs must be idempotent (TS-10)
