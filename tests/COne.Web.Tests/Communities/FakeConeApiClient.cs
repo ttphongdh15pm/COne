@@ -216,7 +216,7 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public Task<IReadOnlyList<PostResponse>> ListDraftsAsync(Guid communityId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PostResponse>>([.. Posts.Where(p => p.Status != PostStatuses.Published)]);
 
-    public List<PostResponse> Archived { get; } = [];
+    public List<PostResponse> ArchivedPosts { get; } = [];
 
     public HttpStatusCode ScheduleStatus { get; set; } = HttpStatusCode.OK;
 
@@ -227,7 +227,7 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public List<DateTimeOffset?> ExpirySet { get; } = [];
 
     public Task<ApiResult<PagedResponse<PostResponse>>> ListArchivedPostsAsync(Guid communityId, int page, int pageSize, CancellationToken cancellationToken) =>
-        Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>([.. Archived], Archived.Count, page, pageSize)));
+        Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>([.. ArchivedPosts], ArchivedPosts.Count, page, pageSize)));
 
     public Task<ApiResult<PostResponse>> SchedulePostAsync(Guid communityId, Guid postId, DateTimeOffset publishAt, CancellationToken cancellationToken)
     {

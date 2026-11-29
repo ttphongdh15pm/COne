@@ -434,7 +434,7 @@ public sealed class PostPagesTests : IDisposable
     [Fact]
     public void The_archive_shows_expired_posts()
     {
-        _api.Archived.Add(FakeConeApiClient.SamplePost("Old news", PostStatuses.Published) with { ExpiresAt = DateTimeOffset.UnixEpoch });
+        _api.ArchivedPosts.Add(FakeConeApiClient.SamplePost("Old news", PostStatuses.Published) with { ExpiresAt = DateTimeOffset.UnixEpoch });
 
         var archive = _context.Render<PostArchive>(p => p.Add(a => a.CommunityId, _community.Id));
 
