@@ -74,6 +74,10 @@ flowchart LR
 | `db` | `postgres:17` | 5432 | `pg_data` | Dữ liệu app + kho job Hangfire |
 | `objectstore` | `chrislusf/seaweedfs` | 8333 (S3) | `seaweed_data` | API tương thích S3. Không dùng MinIO: bản community ngừng phát hành image từ 10/2025 và repo bị archive từ 2/2026 |
 | `redis` (khi chạy > 1 bản `api`) | `redis:7` | 6379 | – | Backplane cho SignalR; bản 1 máy không cần |
+
+**Realtime feed (CT-030):** hub `/hubs/feed` trên Api (`FeedHub`). Client gọi `JoinCommunity(communityId)` (kiểm `ReadPosts` như REST) rồi nhận `PostEvent` (`Published`/`Updated`/`Deleted`, chỉ có id, không có nội dung; client tải lại bài qua Api). Bài nháp không phát sự kiện.
+Web chạy Blazor Server nên **server web** mở kết nối SignalR tới Api bằng access token của người dùng (mỗi phiên một kết nối, tự nối lại và vào lại nhóm), rồi cập nhật giao diện qua circuit sẵn có; trình duyệt không gọi Api trực tiếp. Desktop sẽ nối thẳng tới hub.
+Job nền (Worker) chưa phát sự kiện realtime: khi có đăng bài hẹn giờ (CT-031) cần cho Worker báo qua Api hoặc dùng backplane.
 | `search` | `getmeili/meilisearch` | 7700 | `search_data` | Đổi sang OpenSearch nếu quy mô lớn |
 | `auth` | `quay.io/keycloak/keycloak` | 8080 | dùng `db` (schema riêng) | |
 | `antivirus` | `clamav/clamav` | 3310 | `clamav_db` | Tự cập nhật chữ ký virus |

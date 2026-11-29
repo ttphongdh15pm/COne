@@ -5,7 +5,7 @@ epic: EP-03
 type: Story
 priority: P0
 points: 8
-status: in-progress
+status: done
 depends_on: [CT-021, CT-040, CT-005]
 urs: [FR-20]
 spec: [TS-8]
@@ -20,11 +20,11 @@ Là Moderator, tôi muốn đăng thông báo có tiêu đề, nội dung địn
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Trường: tiêu đề (bắt buộc, ≤ 200 ký tự), nội dung rich text, ảnh bìa, tối đa 10 file đính kèm
-- [ ] Lưu nháp tự động mỗi 10 giây
-- [ ] Xem trước trước khi đăng
-- [ ] Sửa sau khi đăng hiển thị nhãn "Đã chỉnh sửa"
-- [ ] Bài mới xuất hiện realtime trên feed của thành viên
+- [x] Trường: tiêu đề (bắt buộc, ≤ 200 ký tự), nội dung rich text, ảnh bìa, tối đa 10 file đính kèm
+- [x] Lưu nháp tự động mỗi 10 giây
+- [x] Xem trước trước khi đăng
+- [x] Sửa sau khi đăng hiển thị nhãn "Đã chỉnh sửa"
+- [x] Bài mới xuất hiện realtime trên feed của thành viên
 
 ## Ghi chú thực hiện
 
@@ -37,6 +37,20 @@ Là Moderator, tôi muốn đăng thông báo có tiêu đề, nội dung địn
 - Api: `POST|GET /api/communities/{id}/channels/{channelId}/posts`, `GET /api/communities/{id}/posts` (feed cả community, ghim trước, mới trước, phân trang), `GET .../posts/drafts`, `GET|PUT|DELETE .../posts/{postId}`, `POST .../posts/{postId}/publish`,
   upload file đính kèm `.../posts/{postId}/attachments/uploads` (+ `complete`, `abort`, giữ tên file gốc), `DELETE .../attachments/{id}`, ảnh bìa `.../posts/{postId}/cover/uploads`, `DELETE .../cover`.
 - Mức độ quan trọng và xác nhận đã đọc để CT-032/CT-033; ghim, hẹn giờ, hết hạn để CT-031.
+
+**Phần 2, web**
+
+- Trang soạn `/communities/{id}/posts/new` và `/communities/{id}/posts/{postId}/edit`: chọn kênh (chỉ kênh được đăng), tiêu đề, `RichTextEditor`, ảnh bìa, tối đa 10 file đính kèm (chọn nhiều file, upload thẳng lên kho; bài mới được lưu nháp trước khi đính file), xem trước (nội dung đã được Api lọc), lưu nháp, đăng.
+- Tự lưu nháp mỗi 10 giây khi có thay đổi và đã có tiêu đề. Bài đã đăng chỉ lưu khi bấm "Lưu thay đổi" (người đọc không thấy bản sửa dở), và hiện nhãn "Đã chỉnh sửa".
+- Trang community có feed thông báo (`PostFeed`, "Xem thêm" theo trang) và nút "Viết thông báo" cho người được đăng.
+
+**Phần 3, realtime**: hub `/hubs/feed` trên Api; server web giữ kết nối SignalR theo phiên và cập nhật feed khi có bài mới, sửa hay xóa (xem TS-3).
+
+**Package mới**: `Microsoft.AspNetCore.SignalR.Client` 10.0.15 (web nối tới hub của Api; test tích hợp).
+
+**Test**: `PostTests` (Domain), `PostEndpointTests` (Integration: nháp riêng tư, đăng, quyền theo kênh, kênh lưu trữ, nhãn đã sửa, sửa/xóa bài người khác, tiêu đề, 10 file đính kèm, ảnh bìa), `FeedHubTests` (Integration: nhận sự kiện đăng/sửa/xóa, người ngoài không theo dõi được, cần đăng nhập), `PostPagesTests` (bUnit: tự lưu 10 giây, đăng, xem trước, đính file, giới hạn 10 file, bài đã đăng chỉ lưu khi bấm, feed, realtime). CI xanh ở run 46219998154.
+
+**Kiểm tay với `compose up`**: upload file và ảnh bìa qua Caddy, feed tự cập nhật giữa hai trình duyệt.
 
 ## Câu hỏi mở
 
