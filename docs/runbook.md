@@ -35,3 +35,12 @@ Theo bảng sao lưu ở TECH_SPEC (TS-15): sao chép volume `seaweed_data` sang
 - Dashboard: `https://<site>/ops/jobs`, đăng nhập bằng tài khoản có realm role `cone-admin`. Ở đây xem job đang chờ, đang chạy, đã xong, bị lỗi, và bấm chạy lại job lỗi.
 - Job lỗi sau 3 lần thử (1, 5, 15 phút) chuyển Failed và ghi log mức Error với EventId 6001. Cấu hình giám sát cảnh báo theo log này.
 - **Cài đặt đã có từ trước CT-006:** Keycloak chỉ đọc `cone-realm.json` khi tạo realm lần đầu. Vào Keycloak Admin → realm `cone` → Clients → `cone-web` → Valid redirect URIs, thêm `https://<site>/ops/signin-oidc`.
+
+## 3. Preview link trong bình luận (CT-042)
+
+- Api tự mở link trong bình luận để lấy tiêu đề trang (thẻ `og:title` hoặc `<title>`), tối đa 256 KB, 5 giây, 3 lần chuyển hướng, chỉ cổng 80/443. Kết quả lưu tạm trong bộ nhớ Api (6 giờ nếu lấy được, 30 phút nếu không).
+- **Trang Internet công khai**: luôn được lấy. Máy chủ Api cần ra được Internet trực tiếp; proxy HTTP **không** được dùng (proxy che mất địa chỉ thật nên không kiểm tra SSRF được). Không ra được Internet thì link vẫn bấm được, chỉ không có tiêu đề.
+- **Địa chỉ nội bộ** (10.x, 172.16–31.x, 192.168.x, 100.64.x, IPv6 `fc00::/7`): chỉ lấy khi tên miền nằm trong `LINK_PREVIEW_INTERNAL_HOSTS` của `deploy/.env`, ví dụ `*.tma.com.vn,wiki`. `*.tma.com.vn` khớp `wiki.tma.com.vn` nhưng không khớp `tma.com.vn`.
+- **Không bao giờ** gọi: localhost/loopback, `169.254.x` (metadata), multicast, `0.0.0.0`, kể cả khi tên miền nằm trong danh sách.
+- Mỗi người tối đa 30 lần gọi/phút (`429` khi vượt). Tắt hẳn: đặt `LinkPreview__Enabled=false` cho service `api`.
+

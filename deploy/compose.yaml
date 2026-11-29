@@ -79,6 +79,8 @@ services:
       Storage__CredentialsFile: /run/secrets/seaweedfs_s3_config
       # Hangfire dashboard at /ops/jobs signs admins in with the cone-web client (CT-006).
       Operations__ClientSecret: ${CONE_WEB_CLIENT_SECRET:?set CONE_WEB_CLIENT_SECRET in deploy/.env}
+      # Internal host names whose pages may be previewed under comments, e.g. "*.tma.com.vn,wiki" (CT-042).
+      LinkPreview__InternalHostList: ${LINK_PREVIEW_INTERNAL_HOSTS:-}
     secrets: [db_password, seaweedfs_s3_config]
     depends_on:
       db:
