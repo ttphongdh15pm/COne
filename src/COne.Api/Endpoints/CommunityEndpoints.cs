@@ -23,11 +23,11 @@ public static class CommunityEndpoints
             .RequireCommunityPermission(CommunityPermission.EditCommunity)
             .WithName("UpdateCommunity");
         group.MapPost("/{communityId:guid}/archive", (Guid communityId, CommunityService service, CoverImages covers, HttpContext http, CancellationToken ct) =>
-                SetArchivedAsync(communityId, archived: true, service, http, ct))
+                SetArchivedAsync(communityId, archived: true, service, covers, http, ct))
             .RequireCommunityPermission(CommunityPermission.EditCommunity)
             .WithName("ArchiveCommunity");
         group.MapPost("/{communityId:guid}/restore", (Guid communityId, CommunityService service, CoverImages covers, HttpContext http, CancellationToken ct) =>
-                SetArchivedAsync(communityId, archived: false, service, http, ct))
+                SetArchivedAsync(communityId, archived: false, service, covers, http, ct))
             .RequireCommunityPermission(CommunityPermission.EditCommunity)
             .WithName("RestoreCommunity");
         group.MapPost("/{communityId:guid}/join", JoinAsync)
