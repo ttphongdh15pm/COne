@@ -1,5 +1,6 @@
 using COne.Application.Content;
 using COne.Application.Files;
+using COne.Application.Notifications;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -54,6 +55,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Link previews never reach the internet in tests; titles are set per URL.</summary>
     public FakeLinkPreviewer LinkPreviews { get; } = new();
 
+    /// <summary>The Api has no Hangfire schema in tests: published posts are recorded here and tests run the job themselves.</summary>
+    public RecordingPostNotificationScheduler Announcements { get; } = new();
+
+    public string DatabaseConnectionString => _database.GetConnectionString();
+
     public async Task<StoredObject?> FindStoredAsync(string key)
     {
         using var scope = Services.CreateScope();
@@ -96,6 +102,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ILinkPreviewer>(LinkPreviews);
+            services.AddSingleton<IPostNotificationScheduler>(Announcements);
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
@@ -128,4 +135,11 @@ public sealed class FakeLinkPreviewer : ILinkPreviewer
 
     public Task<string?> GetTitleAsync(Uri url, CancellationToken cancellationToken) =>
         Task.FromResult(Titles.TryGetValue(url.AbsoluteUri, out var title) ? title : null);
+}
+
+public sealed class RecordingPostNotificationScheduler : IPostNotificationScheduler
+{
+    public System.Collections.Concurrent.ConcurrentQueue<Guid> Published { get; } = new();
+
+    public void PostPublished(Guid postId) => Published.Enqueue(postId);
 }

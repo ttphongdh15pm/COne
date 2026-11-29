@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\COne.Application\COne.Application.csproj" />
+    <ProjectReference Include="..\..\src\COne.Localization\COne.Localization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,10 +4,12 @@ using COne.Application.Communities;
 using COne.Application.Content;
 using COne.Application.Files;
 using COne.Application.Jobs;
+using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
 using COne.Infrastructure.Content;
 using COne.Infrastructure.Jobs;
+using COne.Infrastructure.Notifications;
 using COne.Infrastructure.Persistence;
 using COne.Infrastructure.Persistence.Repositories;
 using COne.Infrastructure.Storage;
@@ -26,7 +28,12 @@ public static class InfrastructureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         var connectionString = BuildConnectionString(configuration);
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        // Every saved notification goes through the push pipeline (CT-080).
+        services.AddScoped<NotificationPushInterceptor>();
+        services.AddDbContext<AppDbContext>((provider, options) => options
+            .UseNpgsql(connectionString)
+            .AddInterceptors(provider.GetRequiredService<NotificationPushInterceptor>()));
+        services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();

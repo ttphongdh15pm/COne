@@ -432,6 +432,14 @@ The MVP only has the desktop app, so this decision is **not needed yet**. When b
 - `urgent` posts: high-priority push that is **always sent, even when the user has muted notifications or is in quiet hours** (the user settled the URS's open question 1 on 2026-11-29; implemented in CT-080)
 - Quiet hours follow each person's time zone
 
+### TS-11.5 Pipeline (CT-080)
+
+- A use case only writes `notifications` rows (type, title, optional context, priority, target). Every row starts with a pending **in-app** delivery in `notification_deliveries` (one row per channel: status `Pending` / `Sent` / `Failed` / `Opened`, attempts, last error without content).
+- An EF `SaveChanges` interceptor hands the ids of newly saved notifications to `INotificationPush`, so there is one path whoever writes them. In the `api` it sends the hub event `Notification` (`NotificationEvent`) to the user's own group `user:{id}` on `/hubs/feed` and marks the in-app delivery sent or failed. In the `worker` it sends the ids to the `api` over PostgreSQL `NOTIFY cone_notifications` (chunks of 100), like the feed signals of CT-031. Pushing is best effort; a notification that was not pushed stays in the person's list.
+- New posts: publishing (now or scheduled) queues `PostNotificationJob` in Hangfire, which fans out in batches of 500 to the active members except the author. Each batch leaves out who already has the notification, so a retry never notifies anyone twice. Types: `post.published`, `post.important`, `post.urgent` (high priority, TS-11.4).
+- Texts: one template per type in `Strings*.resx`, filled by `COne.Localization.NotificationTexts` (`{0}` title, `{1}` context). Clients render in their own language; email renders in the recipient's `Locale`.
+- Email defaults (the user, 2026-11-29): urgent and important posts, @mentions, invitations and read reminders; normal posts stay in-app. Non-urgent email goes out as a digest every 15 minutes; urgent email is sent at once.
+
 ---
 
 ## TS-12. Calendar and reminders

@@ -12,6 +12,12 @@ public static class FeedHubContract
 
     /// <summary>Client method receiving a <see cref="FeedEvent"/>.</summary>
     public const string PostEvent = "PostEvent";
+
+    /// <summary>
+    /// Client method receiving a <c>COne.Contracts.Notifications.NotificationEvent</c> (CT-080). Every connection gets
+    /// its own user's notifications without joining anything.
+    /// </summary>
+    public const string Notification = "Notification";
 }
 
 public static class FeedEventKinds

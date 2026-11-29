@@ -819,4 +819,43 @@
   <data name="Bookmark_Remove" xml:space="preserve">
     <value>Bỏ lưu</value>
   </data>
+  <data name="Notification_Generic" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Notification_PostPublished" xml:space="preserve">
+    <value>Bài mới trong {1}: {0}</value>
+  </data>
+  <data name="Notification_PostImportant" xml:space="preserve">
+    <value>Bài quan trọng trong {1}: {0}</value>
+  </data>
+  <data name="Notification_PostUrgent" xml:space="preserve">
+    <value>Bài khẩn trong {1}: {0}</value>
+  </data>
+  <data name="Notification_PostReadReminder" xml:space="preserve">
+    <value>Vui lòng xác nhận bạn đã đọc bài "{0}"</value>
+  </data>
+  <data name="Notification_CommentMention" xml:space="preserve">
+    <value>Bạn được nhắc đến trong một bình luận ở bài "{0}"</value>
+  </data>
+  <data name="Notification_CommunityInvitation" xml:space="preserve">
+    <value>Bạn được mời tham gia {0}</value>
+  </data>
+  <data name="Notification_CommunityInvitationAccepted" xml:space="preserve">
+    <value>Lời mời tham gia {0} đã được chấp nhận</value>
+  </data>
+  <data name="Notification_CommunityInvitationDeclined" xml:space="preserve">
+    <value>Lời mời tham gia {0} đã bị từ chối</value>
+  </data>
+  <data name="Notification_CommunityJoinRequested" xml:space="preserve">
+    <value>Có người xin tham gia {0}</value>
+  </data>
+  <data name="Notification_CommunityJoinApproved" xml:space="preserve">
+    <value>Yêu cầu tham gia {0} của bạn đã được duyệt</value>
+  </data>
+  <data name="Notification_CommunityJoinRejected" xml:space="preserve">
+    <value>Yêu cầu tham gia {0} của bạn đã bị từ chối</value>
+  </data>
+  <data name="Notification_CommunityMemberRemoved" xml:space="preserve">
+    <value>Bạn đã bị xóa khỏi {0}</value>
+  </data>
 </root>

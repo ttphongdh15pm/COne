@@ -13,11 +13,25 @@ namespace COne.Api.Realtime;
 /// <summary>
 /// Realtime feed (CT-030). A client joins the communities it shows; joining checks ReadPosts like the REST endpoints.
 /// Events only say what changed; clients reload through the Api, which checks permissions again.
+/// Every connection also joins its user's own group and receives that user's new notifications (CT-080).
 /// </summary>
 [Authorize]
 public sealed class FeedHub(CurrentUserResolver users, CommunityAuthorizer authorizer) : Hub
 {
     public static string Group(Guid communityId) => $"community:{communityId:N}";
+
+    public static string UserGroup(Guid userId) => $"user:{userId:N}";
+
+    public override async Task OnConnectedAsync()
+    {
+        var user = await users.ResolveAsync(Context.User ?? new(), Context.ConnectionAborted);
+        if (user is not null)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(user.UserId), Context.ConnectionAborted);
+        }
+
+        await base.OnConnectedAsync();
+    }
 
     public async Task JoinCommunity(Guid communityId)
     {

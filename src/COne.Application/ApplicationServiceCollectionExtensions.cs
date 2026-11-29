@@ -3,6 +3,7 @@ using COne.Application.Bookmarks;
 using COne.Application.Communities;
 using COne.Application.Files;
 using COne.Application.Jobs;
+using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,9 +29,12 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<CommentService>();
         services.AddScoped<ReactionService>();
         services.AddScoped<BookmarkService>();
+        services.AddScoped<PostNotificationJob>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();
+        services.AddSingleton<INotificationPush, NullNotificationPush>();
+        services.AddSingleton<IPostNotificationScheduler, NullPostNotificationScheduler>();
         services.AddScoped<CleanupJobKeysJob>();
 
         return services;

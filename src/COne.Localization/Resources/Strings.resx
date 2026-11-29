@@ -819,4 +819,43 @@
   <data name="Bookmark_Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Notification_Generic" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Notification_PostPublished" xml:space="preserve">
+    <value>New post in {1}: {0}</value>
+  </data>
+  <data name="Notification_PostImportant" xml:space="preserve">
+    <value>Important post in {1}: {0}</value>
+  </data>
+  <data name="Notification_PostUrgent" xml:space="preserve">
+    <value>Urgent post in {1}: {0}</value>
+  </data>
+  <data name="Notification_PostReadReminder" xml:space="preserve">
+    <value>Please confirm that you have read "{0}"</value>
+  </data>
+  <data name="Notification_CommentMention" xml:space="preserve">
+    <value>You were mentioned in a comment on "{0}"</value>
+  </data>
+  <data name="Notification_CommunityInvitation" xml:space="preserve">
+    <value>You were invited to join {0}</value>
+  </data>
+  <data name="Notification_CommunityInvitationAccepted" xml:space="preserve">
+    <value>Your invitation to {0} was accepted</value>
+  </data>
+  <data name="Notification_CommunityInvitationDeclined" xml:space="preserve">
+    <value>Your invitation to {0} was declined</value>
+  </data>
+  <data name="Notification_CommunityJoinRequested" xml:space="preserve">
+    <value>Someone asked to join {0}</value>
+  </data>
+  <data name="Notification_CommunityJoinApproved" xml:space="preserve">
+    <value>Your request to join {0} was approved</value>
+  </data>
+  <data name="Notification_CommunityJoinRejected" xml:space="preserve">
+    <value>Your request to join {0} was declined</value>
+  </data>
+  <data name="Notification_CommunityMemberRemoved" xml:space="preserve">
+    <value>You were removed from {0}</value>
+  </data>
 </root>

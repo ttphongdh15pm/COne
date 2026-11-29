@@ -1,5 +1,6 @@
 using COne.Application.Authorization;
 using COne.Application.Content;
+using COne.Application.Notifications;
 using COne.Domain.Communities;
 using COne.Domain.Posts;
 
@@ -22,7 +23,8 @@ public sealed record PostOutcome(PostStatusCode Status, Post? Post = null, strin
 /// CreatePost in the post's channel (so the channel's "members can post" flag counts), archived channels take no posts.
 /// </summary>
 public sealed class PostService(
-    IPostRepository posts, IRichText richText, CommunityAuthorizer authorizer, IPostNotifier notifier, TimeProvider timeProvider)
+    IPostRepository posts, IRichText richText, CommunityAuthorizer authorizer, IPostNotifier notifier, TimeProvider timeProvider,
+    IPostNotificationScheduler announcements)
 {
     public const int MaxPageSize = 50;
 
@@ -144,6 +146,7 @@ public sealed class PostService(
         post.Publish(timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
+        announcements.PostPublished(post.Id);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -386,6 +389,7 @@ public sealed class PostService(
             foreach (var post in due)
             {
                 await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
+                announcements.PostPublished(post.Id);
             }
 
             published += due.Count;

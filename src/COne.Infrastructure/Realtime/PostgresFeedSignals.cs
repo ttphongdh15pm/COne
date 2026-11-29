@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Domain.Posts;
 using COne.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -44,16 +46,50 @@ public sealed class PostgresFeedNotifier(AppDbContext context) : IPostNotifier
     }
 }
 
-/// <summary>LISTENs for Worker notifications in the Api and hands them to the <see cref="IPostFeedSignalHandler"/>.</summary>
+/// <summary>
+/// Notifications saved in the Worker (the post fan-out, CT-080) reach their online readers through the Api: the ids go
+/// over PostgreSQL NOTIFY on channel <see cref="Channel"/>, in chunks that stay well below the 8000-byte payload limit.
+/// </summary>
+public sealed class PostgresNotificationPush(IServiceScopeFactory scopes) : INotificationPush
+{
+    public const string Channel = "cone_notifications";
+
+    private const int ChunkSize = 100;
+
+    public async Task PushAsync(IReadOnlyList<Guid> notificationIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notificationIds);
+
+        // A context of its own: this runs while the context that saved the notifications finishes its save.
+        await using var scope = scopes.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        foreach (var chunk in notificationIds.Chunk(ChunkSize))
+        {
+            var payload = JsonSerializer.Serialize(chunk);
+            await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({Channel}, {payload})", cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// LISTENs for Worker signals in the Api: feed changes go to the <see cref="IPostFeedSignalHandler"/>, new notification ids
+/// to the Api's <see cref="INotificationPush"/>.
+/// </summary>
 public sealed partial class PostgresFeedListener(
-    IConfiguration configuration, IPostFeedSignalHandler handler, ILogger<PostgresFeedListener> logger, TimeProvider timeProvider)
+    IConfiguration configuration,
+    IPostFeedSignalHandler handler,
+    INotificationPush notifications,
+    ILogger<PostgresFeedListener> logger,
+    TimeProvider timeProvider)
     : BackgroundService
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
+    private sealed record Signal(PostFeedSignal? Feed, Guid[]? NotificationIds);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var signals = System.Threading.Channels.Channel.CreateUnbounded<PostFeedSignal>(new UnboundedChannelOptions { SingleReader = true });
+        var signals = System.Threading.Channels.Channel.CreateUnbounded<Signal>(new UnboundedChannelOptions { SingleReader = true });
         var forwarding = ForwardAsync(signals.Reader, stoppingToken);
         var connectionString = InfrastructureServiceCollectionExtensions.BuildConnectionString(configuration);
 
@@ -65,12 +101,13 @@ public sealed partial class PostgresFeedListener(
                 await connection.OpenAsync(stoppingToken);
                 connection.Notification += (_, args) =>
                 {
-                    if (TryRead(args.Payload) is { } signal)
+                    if (TryRead(args.Channel, args.Payload) is { } signal)
                     {
                         signals.Writer.TryWrite(signal);
                     }
                 };
-                await using (var listen = new NpgsqlCommand($"LISTEN {PostgresFeedNotifier.Channel}", connection))
+                await using (var listen = new NpgsqlCommand(
+                    $"LISTEN {PostgresFeedNotifier.Channel}; LISTEN {PostgresNotificationPush.Channel}", connection))
                 {
                     await listen.ExecuteNonQueryAsync(stoppingToken);
                 }
@@ -96,13 +133,20 @@ public sealed partial class PostgresFeedListener(
         await forwarding.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    private async Task ForwardAsync(ChannelReader<PostFeedSignal> reader, CancellationToken cancellationToken)
+    private async Task ForwardAsync(ChannelReader<Signal> reader, CancellationToken cancellationToken)
     {
         await foreach (var signal in reader.ReadAllAsync(cancellationToken))
         {
             try
             {
-                await handler.HandleAsync(signal, cancellationToken);
+                if (signal.Feed is { } feed)
+                {
+                    await handler.HandleAsync(feed, cancellationToken);
+                }
+                else if (signal.NotificationIds is { Length: > 0 } ids)
+                {
+                    await notifications.PushAsync(ids, cancellationToken);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -111,11 +155,13 @@ public sealed partial class PostgresFeedListener(
         }
     }
 
-    private static PostFeedSignal? TryRead(string payload)
+    private static Signal? TryRead(string channel, string payload)
     {
         try
         {
-            return JsonSerializer.Deserialize<PostFeedSignal>(payload);
+            return channel == PostgresNotificationPush.Channel
+                ? new Signal(null, JsonSerializer.Deserialize<Guid[]>(payload))
+                : new Signal(JsonSerializer.Deserialize<PostFeedSignal>(payload), null);
         }
         catch (JsonException)
         {
