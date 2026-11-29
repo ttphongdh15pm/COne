@@ -165,5 +165,5 @@ Cập nhật 2026-11-28:
 - **Ưu tiên: web trước, desktop sau** (ADR-0005). Ticket desktop CT-014, CT-015 chuyển xuống sprint 9.
 - CSDL lõi (CT-004) và migration `InitialSchema` đã có; còn chờ người dùng duyệt ERD (TS-7.1b).
 - Đa ngôn ngữ: dùng chung `COne.Localization`; web đổi ngôn ngữ qua cookie, desktop đổi ngay khi đang chạy.
-- Xong: CT-011 (phân quyền), CT-021 (kênh), CT-022 (thành viên). Gần xong: CT-020 (community; còn ảnh bìa, chờ CT-005). Đang làm dở: CT-000, CT-001, CT-002, CT-004 (duyệt ERD), CT-009, CT-010, CT-016, CT-017, CT-108 (phần lớn chỉ còn kiểm tra tay với `compose up`).
+- Xong: CT-005 (kho file S3), CT-011 (phân quyền), CT-020 (community), CT-021 (kênh), CT-022 (thành viên). Đang làm dở: CT-000, CT-001, CT-002, CT-004 (duyệt ERD), CT-009, CT-010, CT-016, CT-017, CT-108 (phần lớn chỉ còn kiểm tra tay với `compose up`).
 - Đọc kết quả CI: lỗi được `scripts/ci-run.sh` in ra annotation trên trang run.

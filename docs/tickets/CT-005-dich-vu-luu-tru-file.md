@@ -5,7 +5,7 @@ epic: EP-00
 type: Tech
 priority: P0
 points: 5
-status: in-progress
+status: done
 depends_on: [CT-003]
 urs: [FR-30, NFR-01]
 spec: [TS-9]
@@ -16,13 +16,13 @@ sprint: 1
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Kho file S3 (SeaweedFS) chạy trong container, dữ liệu trên named volume
-- [ ] Code chỉ dùng API S3, đổi kho (Garage, S3 nội bộ khác) không phải sửa code
-- [ ] Upload trực tiếp lên kho qua pre-signed URL
-- [ ] Hỗ trợ upload nhiều phần (multipart) cho file lớn
-- [ ] Mã hóa at-rest ở tầng ổ đĩa máy chủ, ghi trong runbook
-- [ ] File chỉ tải được qua URL có thời hạn, đã kiểm quyền
-- [ ] Giới hạn dung lượng file cấu hình được (giá trị mặc định chờ chốt ở CT-101)
+- [x] Kho file S3 (SeaweedFS) chạy trong container, dữ liệu trên named volume
+- [x] Code chỉ dùng API S3, đổi kho (Garage, S3 nội bộ khác) không phải sửa code
+- [x] Upload trực tiếp lên kho qua pre-signed URL
+- [x] Hỗ trợ upload nhiều phần (multipart) cho file lớn
+- [x] Mã hóa at-rest ở tầng ổ đĩa máy chủ, ghi trong runbook
+- [x] File chỉ tải được qua URL có thời hạn, đã kiểm quyền
+- [x] Giới hạn dung lượng file cấu hình được (giá trị mặc định chờ chốt ở CT-101; hiện tạm 100 MB)
 
 ## Ghi chú thực hiện
 
@@ -39,8 +39,11 @@ sprint: 1
 **File chính**: `src/COne.Application/Files/*`, `src/COne.Infrastructure/Storage/*`, `src/COne.Api/Endpoints/UploadEndpoints.cs`, `src/COne.Api/Storage/*`,
 `src/COne.Contracts/Files/UploadContracts.cs`, `src/COne.Web/wwwroot/js/cone-upload.js`, `deploy/compose.yaml`, `deploy/Caddyfile`, `docs/runbook.md`, TS-9.
 
+**Kiểm tra**: CI xanh ở run 46205814531 (gồm 8 test `S3FileStorageTests` và 5 test `CommunityCoverTests` chạy với SeaweedFS thật). Mã hóa at-rest là việc cấu hình máy chủ, ghi trong `docs/runbook.md`; route qua Caddy cần kiểm tay với `compose up`.
+
 **Test**: `UploadServiceTests`; `S3FileStorageTests` (Integration, SeaweedFS thật: upload/tải bằng pre-signed URL, sai Content-Type bị từ chối, URL hết hạn và URL không ký bị từ chối, multipart, hủy multipart, xóa); `CommunityCoverTests` (Integration, qua Api).
 
 ## Câu hỏi mở
 
-_Không có._
+- Giá trị chính thức của dung lượng tối đa và đuôi file bị chặn: chốt ở CT-101.
+- Quét virus (ClamAV) và preview (Gotenberg) sau upload chạy bằng job nền: làm cùng CT-006 và ticket tài liệu.

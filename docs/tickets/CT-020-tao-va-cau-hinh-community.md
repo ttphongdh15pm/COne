@@ -5,7 +5,7 @@ epic: EP-02
 type: Story
 priority: P0
 points: 5
-status: in-progress
+status: done
 depends_on: [CT-011]
 urs: [FR-10]
 spec: [TS-6.3]
@@ -20,7 +20,7 @@ Là Owner, tôi muốn tạo community với chế độ hiển thị phù hợp
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Nhập tên, mô tả, ảnh bìa, chế độ: Công khai / Riêng tư / Chỉ mời (đã có tên, mô tả, chế độ; **còn ảnh bìa**, chờ CT-005)
+- [x] Nhập tên, mô tả, ảnh bìa, chế độ: Công khai / Riêng tư / Chỉ mời (ảnh bìa: PNG/JPEG/WebP/GIF, tối đa 5 MB, upload thẳng lên kho qua CT-005)
 - [x] Công khai: ai cũng thấy và tự tham gia; Riêng tư: thấy tên, phải xin vào; Chỉ mời: không hiển thị trong danh mục
 - [x] Người tạo tự động là Owner
 - [x] Owner sửa thông tin, lưu trữ (archive) community
@@ -51,4 +51,4 @@ Là Owner, tôi muốn tạo community với chế độ hiển thị phù hợp
 
 ## Câu hỏi mở
 
-- Ảnh bìa: chờ CT-005 (kho file).
+_Không có._ (Ảnh bìa xong 2026-11-29 cùng CT-005: `CommunityCoverTests`, `CoverImageUploadTests`; ảnh mới thay ảnh cũ và xóa file cũ.)

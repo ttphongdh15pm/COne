@@ -5,21 +5,20 @@ using COne.Infrastructure.Storage;
 
 namespace COne.Infrastructure.Tests.Storage;
 
-/// <summary>Real SeaweedFS (Testcontainers): the S3 calls and pre-signed URLs a browser would use (CT-005).</summary>
-[Trait("Category", "Integration")]
-public sealed class S3FileStorageTests : IAsyncLifetime
+/// <summary>One SeaweedFS for all storage tests: starting a container per test is slow.</summary>
+public sealed class SeaweedFsStorageFixture : IAsyncLifetime
 {
-    private readonly SeaweedFsContainer _seaweed = new();
-    private readonly HttpClient _browser = new();
     private S3FileStorage? _storage;
 
-    private S3FileStorage Storage => _storage ?? throw new InvalidOperationException("Not started.");
+    public SeaweedFsContainer Seaweed { get; } = new();
+
+    public S3FileStorage Storage => _storage ?? throw new InvalidOperationException("Not started.");
 
     public async Task InitializeAsync()
     {
-        await _seaweed.StartAsync();
+        await Seaweed.StartAsync();
         _storage = new S3FileStorage(
-            new StorageOptions { ServiceUrl = _seaweed.Url, PublicUrl = _seaweed.Url, AccessKey = SeaweedFsContainer.AccessKey, SecretKey = SeaweedFsContainer.SecretKey },
+            new StorageOptions { ServiceUrl = Seaweed.Url, PublicUrl = Seaweed.Url, AccessKey = SeaweedFsContainer.AccessKey, SecretKey = SeaweedFsContainer.SecretKey },
             TimeProvider.System);
 
         // The S3 gateway may need a moment after its port opens.
@@ -40,9 +39,19 @@ public sealed class S3FileStorageTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         _storage?.Dispose();
-        _browser.Dispose();
-        await _seaweed.DisposeAsync();
+        await Seaweed.DisposeAsync();
     }
+}
+
+/// <summary>Real SeaweedFS (Testcontainers): the S3 calls and pre-signed URLs a browser would use (CT-005).</summary>
+[Trait("Category", "Integration")]
+public sealed class S3FileStorageTests(SeaweedFsStorageFixture fixture) : IClassFixture<SeaweedFsStorageFixture>, IDisposable
+{
+    private readonly HttpClient _browser = new();
+
+    private S3FileStorage Storage => fixture.Storage;
+
+    public void Dispose() => _browser.Dispose();
 
     private static string NewKey() => $"tests/{Guid.NewGuid():N}.txt";
 
@@ -105,7 +114,7 @@ public sealed class S3FileStorageTests : IAsyncLifetime
         await Task.Delay(TimeSpan.FromSeconds(3));
 
         using var expired = await _browser.GetAsync(expiring);
-        using var unsigned = await _browser.GetAsync(new Uri(_seaweed.Url, $"cone-uploads/{key}"));
+        using var unsigned = await _browser.GetAsync(new Uri(fixture.Seaweed.Url, $"cone-uploads/{key}"));
 
         expired.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         unsigned.IsSuccessStatusCode.ShouldBeFalse();
