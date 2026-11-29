@@ -1,6 +1,9 @@
 @* Published announcements of a community or one channel, newest first, with "load more" (CT-030). *@
 @using COne.Web.Components.Communities
+@using COne.Contracts.Posts
+@implements IAsyncDisposable
 @inject IConeApiClient Api
+@inject IFeedEvents FeedEvents
 @inject NavigationManager Navigation
 
 <section id="post-feed">
@@ -34,6 +37,8 @@
     private int _total;
     private int _page;
     private bool _loading;
+    private IAsyncDisposable? _subscription;
+    private Guid _subscribedTo;
 
     [Parameter, EditorRequired]
     public Guid CommunityId { get; set; }
@@ -49,6 +54,29 @@
         _posts = null;
         _page = 0;
         await LoadMoreAsync();
+        if (_subscribedTo != CommunityId)
+        {
+            if (_subscription is not null)
+            {
+                await _subscription.DisposeAsync();
+            }
+
+            _subscription = await FeedEvents.SubscribeAsync(CommunityId, OnFeedEventAsync, CancellationToken.None);
+            _subscribedTo = CommunityId;
+        }
+    }
+
+    // New, changed or removed posts show up without a reload (CT-030). Events from other channels are ignored when the
+    // feed shows one channel.
+    private Task OnFeedEventAsync(FeedEvent feedEvent) =>
+        ChannelId is { } channel && feedEvent.ChannelId != channel ? Task.CompletedTask : InvokeAsync(RefreshAsync);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_subscription is not null)
+        {
+            await _subscription.DisposeAsync();
+        }
     }
 
     /// <summary>Reloads from the first page (for example when a new post arrives).</summary>

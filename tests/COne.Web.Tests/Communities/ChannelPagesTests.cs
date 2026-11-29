@@ -13,6 +13,7 @@ public sealed class ChannelPagesTests : IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly FakeConeApiClient _api = new();
+    private readonly COne.Web.Tests.Support.FakeFeedEvents _feed = new();
     private readonly TestCulture _culture;
 
     public ChannelPagesTests()
@@ -22,6 +23,7 @@ public sealed class ChannelPagesTests : IDisposable
         _context.Services.AddRadzenComponents();
         _context.Services.AddScoped<Translator>();
         _context.Services.AddSingleton<IConeApiClient>(_api);
+        _context.Services.AddSingleton<IFeedEvents>(_feed);
     }
 
     public void Dispose()

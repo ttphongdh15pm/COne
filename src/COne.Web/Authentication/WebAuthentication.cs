@@ -39,6 +39,7 @@ public static class WebAuthentication
         services.AddHttpClient<ITokenRefresher, KeycloakTokenRefresher>();
         services.AddHttpClient(SignInCompletion.HttpClientName, client => client.BaseAddress = apiBaseAddress);
         services.AddHttpClient<IConeApiClient, ConeApiClient>(client => client.BaseAddress = apiBaseAddress);
+        services.AddScoped<IFeedEvents, FeedEvents>();
 
         services
             .AddAuthentication(options =>

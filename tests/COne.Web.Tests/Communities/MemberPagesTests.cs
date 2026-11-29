@@ -17,6 +17,7 @@ public sealed class MemberPagesTests : IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly FakeConeApiClient _api = new();
+    private readonly COne.Web.Tests.Support.FakeFeedEvents _feed = new();
     private readonly TestCulture _culture;
     private readonly MeResponse _me = new(Guid.CreateVersion7(), "me@tma.com.vn", "Me", "en", "Asia/Ho_Chi_Minh");
 
@@ -27,6 +28,7 @@ public sealed class MemberPagesTests : IDisposable
         _context.Services.AddRadzenComponents();
         _context.Services.AddScoped<Translator>();
         _context.Services.AddSingleton<IConeApiClient>(_api);
+        _context.Services.AddSingleton<IFeedEvents>(_feed);
         _api.Me = _me;
     }
 

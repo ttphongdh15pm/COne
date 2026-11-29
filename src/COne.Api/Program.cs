@@ -1,9 +1,12 @@
 using COne.Api.Authentication;
 using COne.Api.Endpoints;
 using COne.Api.Jobs;
+using COne.Api.Realtime;
 using COne.Api.Storage;
 using COne.Application;
 using COne.Application.Communities;
+using COne.Application.Posts;
+using COne.Contracts.Posts;
 using COne.Infrastructure;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Persistence;
@@ -21,6 +24,8 @@ builder.Services.AddConeJobs(builder.Configuration, prepareSchema: false);
 builder.Services.AddJobsDashboard(builder.Configuration);
 builder.Services.AddSingleton<CoverImages>();
 builder.Services.AddSingleton<PostFiles>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IPostNotifier, HubPostNotifier>();
 builder.Services.AddSingleton(new CommunityLimits(builder.Configuration.GetValue("Communities:MaxPerUser", 5)));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
@@ -52,6 +57,7 @@ app.MapChannelEndpoints();
 app.MapMemberEndpoints();
 app.MapContentEndpoints();
 app.MapPostEndpoints();
+app.MapHub<FeedHub>(FeedHubContract.Path);
 
 app.Run();
 

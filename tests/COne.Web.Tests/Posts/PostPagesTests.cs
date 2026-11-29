@@ -21,6 +21,7 @@ public sealed class PostPagesTests : IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly FakeConeApiClient _api = new();
+    private readonly COne.Web.Tests.Support.FakeFeedEvents _feed = new();
     private readonly TestCulture _culture = new("en");
     private readonly ManualTimeProvider _time = new(new DateTimeOffset(2026, 11, 29, 3, 0, 0, TimeSpan.Zero));
     private readonly BunitJSModuleInterop _upload;
@@ -33,6 +34,7 @@ public sealed class PostPagesTests : IDisposable
         _context.Services.AddRadzenComponents();
         _context.Services.AddScoped<Translator>();
         _context.Services.AddSingleton<IConeApiClient>(_api);
+        _context.Services.AddSingleton<IFeedEvents>(_feed);
         _context.Services.AddSingleton<TimeProvider>(_time);
         var editor = _context.JSInterop.SetupModule("./js/cone-editor.js");
         editor.SetupVoid("attach", _ => true);
@@ -283,5 +285,45 @@ public sealed class PostPagesTests : IDisposable
         _api.Channels.Add(new ChannelResponse(Guid.CreateVersion7(), "Open", false, true, 1, false));
         var open = _context.Render<CommunityDetail>(p => p.Add(c => c.CommunityId, _community.Id));
         open.WaitForAssertion(() => open.Find("#new-post"));
+    }
+
+    [Fact]
+    public async Task New_posts_appear_in_the_feed_without_a_reload()
+    {
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
+        feed.WaitForAssertion(() => feed.Find("#no-posts"));
+        _feed.Subscribed.ShouldBe([_community.Id]);
+
+        var post = FakeConeApiClient.SamplePost("Breaking news", PostStatuses.Published) with { CommunityId = _community.Id };
+        _api.Posts.Add(post);
+        await _feed.RaiseAsync(new FeedEvent(FeedEventKinds.Published, _community.Id, post.ChannelId, post.Id));
+
+        feed.WaitForAssertion(() => feed.Find(".post-title").TextContent.ShouldBe("Breaking news"));
+    }
+
+    [Fact]
+    public async Task A_channel_feed_ignores_other_channels()
+    {
+        var channelId = Guid.CreateVersion7();
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id).Add(f => f.ChannelId, channelId));
+        feed.WaitForAssertion(() => feed.Find("#no-posts"));
+        var calls = _api.Calls.Count;
+
+        _api.Posts.Add(FakeConeApiClient.SamplePost("Elsewhere", PostStatuses.Published));
+        await _feed.RaiseAsync(new FeedEvent(FeedEventKinds.Published, _community.Id, Guid.CreateVersion7(), Guid.CreateVersion7()));
+
+        feed.Find("#no-posts");
+        _api.Calls.Count.ShouldBe(calls);
+    }
+
+    [Fact]
+    public void Leaving_the_page_stops_listening()
+    {
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
+        feed.WaitForAssertion(() => _feed.Subscribed.ShouldHaveSingleItem());
+
+        _context.DisposeComponents();
+
+        _feed.Subscribed.ShouldBeEmpty();
     }
 }

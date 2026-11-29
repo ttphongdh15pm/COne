@@ -21,7 +21,8 @@ public sealed record PostOutcome(PostStatusCode Status, Post? Post = null, strin
 /// depends on the post itself: drafts belong to their author, others need EditAnyPost/DeleteAnyPost, posting needs
 /// CreatePost in the post's channel (so the channel's "members can post" flag counts), archived channels take no posts.
 /// </summary>
-public sealed class PostService(IPostRepository posts, IRichText richText, CommunityAuthorizer authorizer, TimeProvider timeProvider)
+public sealed class PostService(
+    IPostRepository posts, IRichText richText, CommunityAuthorizer authorizer, IPostNotifier notifier, TimeProvider timeProvider)
 {
     public const int MaxPageSize = 50;
 
@@ -70,6 +71,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
         var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
         post.UpdateContent(title, html, richText.ToPlainText(html), timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -102,6 +104,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
 
         post.Publish(timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.PublishedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -124,6 +127,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
 
         post.MarkDeleted(timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.DeletedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -146,6 +150,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
         posts.Add(Attachment.Create(postId, SafeFileName(fileName), contentType, sizeBytes, storageKey, now));
         post.MarkEdited(now);
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
     }
 
@@ -168,6 +173,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
         posts.Remove(attachment);
         post.MarkEdited(timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post, attachment.StorageKey);
     }
 
@@ -182,6 +188,7 @@ public sealed class PostService(IPostRepository posts, IRichText richText, Commu
 
         var previous = post.SetCoverImage(key, timeProvider.GetUtcNow());
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post, previous != key ? previous : null);
     }
 
