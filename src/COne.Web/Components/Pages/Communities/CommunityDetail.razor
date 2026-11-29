@@ -38,6 +38,10 @@ else
             }
         </RadzenStack>
     </RadzenStack>
+    @if (_community.CoverImageUrl is { } cover)
+    {
+        <img id="community-cover" src="@cover" alt="@T["Cover_Alt"]" class="community-cover rz-my-2" />
+    }
     <CommunityBadges Community="@_community" />
     @if (!string.IsNullOrWhiteSpace(_community.Description))
     {

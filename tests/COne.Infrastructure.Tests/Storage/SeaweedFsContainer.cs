@@ -1,4 +1,3 @@
-using System.Text;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
@@ -18,8 +17,9 @@ public sealed class SeaweedFsContainer : IAsyncDisposable
         """;
 
     private readonly IContainer _container = new ContainerBuilder("docker.io/chrislusf/seaweedfs:3.80")
-        .WithCommand("server", "-dir=/data", "-s3", $"-s3.port={S3Port}", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=10")
-        .WithResourceMapping(Encoding.UTF8.GetBytes(Config), "/etc/seaweedfs/s3.json")
+        // Write the identity file, then start SeaweedFS with the S3 gateway (the JSON holds no single quotes).
+        .WithEntrypoint("/bin/sh", "-c")
+        .WithCommand($"printf '%s' '{Config}' > /tmp/s3.json && exec weed server -dir=/data -s3 -s3.port={S3Port} -s3.config=/tmp/s3.json -volume.max=10")
         .WithPortBinding(S3Port, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(S3Port).ForStatusCodeMatching(_ => true)))
         .Build();

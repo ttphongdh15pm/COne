@@ -1,4 +1,5 @@
 using COne.Api.Authorization;
+using COne.Api.Storage;
 using COne.Application.Communities;
 using COne.Contracts.Communities;
 using COne.Domain.Communities;

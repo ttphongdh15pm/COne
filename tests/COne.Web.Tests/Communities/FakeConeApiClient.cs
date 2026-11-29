@@ -1,5 +1,6 @@
 using System.Net;
 using COne.Contracts.Communities;
+using COne.Contracts.Files;
 using COne.Contracts.Users;
 using COne.Web.Api;
 
@@ -136,6 +137,39 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<UserSummaryResponse>>(
             [.. People.Where(p => p.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Email.Contains(search, StringComparison.OrdinalIgnoreCase))]);
+
+    public ApiResult<UploadTicketResponse> CoverTicket { get; set; } = new(
+        HttpStatusCode.OK, new UploadTicketResponse("covers/key.png", "image/png", new Uri("https://site.test/cone-uploads/covers/key.png"), null, 10, [], DateTimeOffset.UnixEpoch));
+
+    public StartUploadRequest? CoverStarted { get; private set; }
+
+    public CompleteUploadRequest? CoverCompleted { get; private set; }
+
+    public Task<ApiResult<UploadTicketResponse>> StartCoverUploadAsync(Guid communityId, StartUploadRequest request, CancellationToken cancellationToken)
+    {
+        CoverStarted = request;
+        return Task.FromResult(CoverTicket);
+    }
+
+    public Task<ApiResult<CommunityResponse>> CompleteCoverUploadAsync(Guid communityId, CompleteUploadRequest request, CancellationToken cancellationToken)
+    {
+        CoverCompleted = request;
+        var current = Community.Value ?? Sample("Cover", "Owner");
+        return Task.FromResult(new ApiResult<CommunityResponse>(HttpStatusCode.OK, current with { CoverImageUrl = "https://site.test/cone-uploads/covers/key.png?sig" }));
+    }
+
+    public Task<HttpStatusCode> AbortCoverUploadAsync(Guid communityId, AbortUploadRequest request, CancellationToken cancellationToken)
+    {
+        Calls.Add($"abort:{request.UploadId}");
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken)
+    {
+        Calls.Add("remove-cover");
+        var current = Community.Value ?? Sample("Cover", "Owner");
+        return Task.FromResult(new ApiResult<CommunityResponse>(HttpStatusCode.OK, current with { CoverImageUrl = null }));
+    }
 
     public static MemberResponse SampleMember(string name, string role) =>
         new(Guid.CreateVersion7(), name, name.ToLowerInvariant().Replace(' ', '.') + "@tma.com.vn", role, null, DateTimeOffset.UnixEpoch);

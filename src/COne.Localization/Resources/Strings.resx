@@ -330,4 +330,31 @@
   <data name="Member_RequestPending" xml:space="preserve">
     <value>Request pending</value>
   </data>
+  <data name="Cover_Title" xml:space="preserve">
+    <value>Cover image</value>
+  </data>
+  <data name="Cover_Alt" xml:space="preserve">
+    <value>Community cover image</value>
+  </data>
+  <data name="Cover_Help" xml:space="preserve">
+    <value>PNG, JPEG, WebP or GIF, up to 5 MB.</value>
+  </data>
+  <data name="Cover_Remove" xml:space="preserve">
+    <value>Remove cover</value>
+  </data>
+  <data name="Cover_Saved" xml:space="preserve">
+    <value>Cover image updated.</value>
+  </data>
+  <data name="Cover_Removed" xml:space="preserve">
+    <value>Cover image removed.</value>
+  </data>
+  <data name="Cover_TooLarge" xml:space="preserve">
+    <value>The image is too large (at most 5 MB).</value>
+  </data>
+  <data name="Cover_WrongType" xml:space="preserve">
+    <value>Choose a PNG, JPEG, WebP or GIF image.</value>
+  </data>
+  <data name="Cover_UploadFailed" xml:space="preserve">
+    <value>The upload did not finish. Check the connection and try again.</value>
+  </data>
 </root>

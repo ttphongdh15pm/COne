@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using COne.Contracts.Communities;
+using COne.Contracts.Files;
 using COne.Contracts.Users;
 using COne.Web.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -65,6 +66,15 @@ public interface IConeApiClient
     Task<HttpStatusCode> DecideJoinRequestAsync(Guid communityId, Guid requestId, bool approve, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken);
+
+    /// <summary>413 means too large, 415 not an accepted image type.</summary>
+    Task<ApiResult<UploadTicketResponse>> StartCoverUploadAsync(Guid communityId, StartUploadRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<CommunityResponse>> CompleteCoverUploadAsync(Guid communityId, CompleteUploadRequest request, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> AbortCoverUploadAsync(Guid communityId, AbortUploadRequest request, CancellationToken cancellationToken);
+
+    Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken);
 }
 
 /// <summary>Thrown when the user's tokens are gone (expired session, web app restarted): the page should sign in again.</summary>
@@ -194,6 +204,20 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
     public async Task<IReadOnlyList<UserSummaryResponse>> SearchUsersAsync(string search, CancellationToken cancellationToken) =>
         (await SendAsync<List<UserSummaryResponse>>(HttpMethod.Get, $"api/users?search={Uri.EscapeDataString(search)}", null, cancellationToken)
             .ConfigureAwait(false)).Value ?? [];
+
+    public Task<ApiResult<UploadTicketResponse>> StartCoverUploadAsync(
+        Guid communityId, StartUploadRequest request, CancellationToken cancellationToken) =>
+        SendAsync<UploadTicketResponse>(HttpMethod.Post, $"api/communities/{communityId}/cover/uploads", request, cancellationToken);
+
+    public Task<ApiResult<CommunityResponse>> CompleteCoverUploadAsync(
+        Guid communityId, CompleteUploadRequest request, CancellationToken cancellationToken) =>
+        SendAsync<CommunityResponse>(HttpMethod.Post, $"api/communities/{communityId}/cover/uploads/complete", request, cancellationToken);
+
+    public Task<HttpStatusCode> AbortCoverUploadAsync(Guid communityId, AbortUploadRequest request, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/cover/uploads/abort", request, cancellationToken);
+
+    public Task<ApiResult<CommunityResponse>> RemoveCoverAsync(Guid communityId, CancellationToken cancellationToken) =>
+        SendAsync<CommunityResponse>(HttpMethod.Delete, $"api/communities/{communityId}/cover", null, cancellationToken);
 
     /// <summary>For calls answered with 204 No Content: the status tells the outcome; 401 and 5xx throw.</summary>
     private async Task<HttpStatusCode> SendForStatusAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)

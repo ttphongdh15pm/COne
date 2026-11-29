@@ -330,4 +330,31 @@
   <data name="Member_RequestPending" xml:space="preserve">
     <value>Đang chờ duyệt</value>
   </data>
+  <data name="Cover_Title" xml:space="preserve">
+    <value>Ảnh bìa</value>
+  </data>
+  <data name="Cover_Alt" xml:space="preserve">
+    <value>Ảnh bìa của community</value>
+  </data>
+  <data name="Cover_Help" xml:space="preserve">
+    <value>PNG, JPEG, WebP hoặc GIF, tối đa 5 MB.</value>
+  </data>
+  <data name="Cover_Remove" xml:space="preserve">
+    <value>Xóa ảnh bìa</value>
+  </data>
+  <data name="Cover_Saved" xml:space="preserve">
+    <value>Đã cập nhật ảnh bìa.</value>
+  </data>
+  <data name="Cover_Removed" xml:space="preserve">
+    <value>Đã xóa ảnh bìa.</value>
+  </data>
+  <data name="Cover_TooLarge" xml:space="preserve">
+    <value>Ảnh quá lớn (tối đa 5 MB).</value>
+  </data>
+  <data name="Cover_WrongType" xml:space="preserve">
+    <value>Hãy chọn ảnh PNG, JPEG, WebP hoặc GIF.</value>
+  </data>
+  <data name="Cover_UploadFailed" xml:space="preserve">
+    <value>Upload chưa xong. Kiểm tra kết nối rồi thử lại.</value>
+  </data>
 </root>

@@ -17,6 +17,10 @@ else
     <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Community_Settings"]: @_community.Name</RadzenText>
     <CommunityBadges Community="@_community" />
 
+    <div class="rz-mt-4">
+        <CoverImageUpload Community="@_community" OnChanged="@(changed => _community = changed)" />
+    </div>
+
     @if (_message is not null)
     {
         <RadzenAlert id="settings-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>

@@ -2,3 +2,11 @@
 h1:focus {
     outline: none;
 }
+
+/* Community cover images (CT-020). */
+.community-cover {
+    width: 100%;
+    max-height: 12rem;
+    object-fit: cover;
+    border-radius: var(--rz-border-radius);
+}

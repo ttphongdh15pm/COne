@@ -2,6 +2,10 @@
 
 <RadzenCard class="community-card" Variant="Variant.Outlined">
     <RadzenStack Gap="0.25rem">
+        @if (Community.CoverImageUrl is { } cover)
+        {
+            <img src="@cover" alt="@T["Cover_Alt"]" class="community-cover" loading="lazy" />
+        }
         <RadzenLink Path="@($"communities/{Community.Id}")" Text="@Community.Name" class="rz-text-h6" />
         @if (!string.IsNullOrWhiteSpace(Community.Description))
         {
