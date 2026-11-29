@@ -67,3 +67,38 @@ h1:focus {
     border: 1px solid var(--rz-base-300);
     padding: 0.25rem 0.5rem;
 }
+
+/* FR-26: important posts are orange, urgent posts red. The label carries an icon and text too (WCAG 1.4.1).
+   Text colours are the darker theme shades so they keep at least 4.5:1 contrast on the light background. */
+.post-card.post-important {
+    border-left: 4px solid var(--rz-warning);
+}
+
+.post-card.post-urgent {
+    border-left: 4px solid var(--rz-danger);
+}
+
+.post-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--rz-border-radius);
+    font-size: var(--rz-text-caption-font-size);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.post-level .rzi {
+    font-size: 1rem;
+}
+
+.post-level-important {
+    color: var(--rz-warning-darker);
+    background: var(--rz-warning-lighter);
+}
+
+.post-level-urgent {
+    color: var(--rz-on-danger);
+    background: var(--rz-danger);
+}

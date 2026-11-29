@@ -43,11 +43,22 @@ else
             <RadzenTextBox id="post-title" Value="@_title" ValueChanged="@((string value) => { _title = value; _dirty = true; })" MaxLength="200" />
         </RadzenFormField>
         <RichTextEditor Value="@_html" ValueChanged="@((string value) => { _html = value; _dirty = true; })" Height="360px" />
-        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
-            <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@_requiresConfirmation"
-                            ValueChanged="@((bool value) => { _requiresConfirmation = value; _dirty = true; })" />
-            <RadzenLabel Text="@T["Post_RequireConfirmation"]" Component="RequiresConfirmation" />
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                <RadzenLabel Text="@T["Post_Importance"]" Component="Importance" />
+                <RadzenDropDown id="importance" Name="Importance" TValue="string" Data="@ImportanceChoices" TextProperty="Text" ValueProperty="Value"
+                                Value="@_importance" ValueChanged="@((string value) => SetImportance(value))" Style="min-width: 12rem" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)"
+                                Disabled="@IsUrgent" ValueChanged="@((bool value) => { _requiresConfirmation = value; _dirty = true; })" />
+                <RadzenLabel Text="@T["Post_RequireConfirmation"]" Component="RequiresConfirmation" />
+            </RadzenStack>
         </RadzenStack>
+        @if (IsUrgent)
+        {
+            <RadzenText id="urgent-note" TextStyle="TextStyle.Caption" class="rz-m-0">@T["Post_UrgentNote"]</RadzenText>
+        }
 
         <RadzenCard Variant="Variant.Outlined">
             <RadzenStack Gap="0.5rem">
@@ -164,6 +175,32 @@ else
     private DateTimeOffset? _savedAt;
     private DateTime? _scheduleAt;
     private bool _requiresConfirmation;
+    private string _importance = PostImportances.Normal;
+
+    private bool IsUrgent => _importance == PostImportances.Urgent;
+
+    /// <summary>FR-26: only owners and moderators may choose urgent; a level already on the post stays in the list.</summary>
+    private IEnumerable<ImportanceChoice> ImportanceChoices
+    {
+        get
+        {
+            yield return new(PostImportances.Normal, T["Post_Normal"]);
+            yield return new(PostImportances.Important, T["Post_Important"]);
+            if (CanSchedule || IsUrgent)
+            {
+                yield return new(PostImportances.Urgent, T["Post_Urgent"]);
+            }
+        }
+    }
+
+    private sealed record ImportanceChoice(string Value, string Text);
+
+    private void SetImportance(string value)
+    {
+        _importance = value;
+        _requiresConfirmation |= IsUrgent;
+        _dirty = true;
+    }
     private DateTime? _expiresAt;
     private ITimer? _timer;
     private IJSObjectReference? _uploadModule;
@@ -215,6 +252,7 @@ else
                     _title = _post.Title;
                     _html = _post.BodyHtml;
                     _requiresConfirmation = _post.RequiresReadConfirmation;
+                    _importance = _post.Importance;
                     _channelId = _post.ChannelId;
                     _expiresAt = _post.ExpiresAt is { } expires ? LocalTime.ToLocal(expires, _me?.TimeZoneId) : null;
                 }
@@ -269,8 +307,8 @@ else
         _saving = true;
         StateHasChanged();
         var result = _post is null
-            ? await SessionGuard.RunAsync(Navigation, () => Api.CreatePostAsync(CommunityId, _channelId, new CreatePostRequest(_title.Trim(), _html, _requiresConfirmation), CancellationToken.None))
-            : await SessionGuard.RunAsync(Navigation, () => Api.UpdatePostAsync(CommunityId, _post.Id, new UpdatePostRequest(_title.Trim(), _html, _requiresConfirmation), CancellationToken.None));
+            ? await SessionGuard.RunAsync(Navigation, () => Api.CreatePostAsync(CommunityId, _channelId, new CreatePostRequest(_title.Trim(), _html, _requiresConfirmation || IsUrgent, _importance), CancellationToken.None))
+            : await SessionGuard.RunAsync(Navigation, () => Api.UpdatePostAsync(CommunityId, _post.Id, new UpdatePostRequest(_title.Trim(), _html, _requiresConfirmation || IsUrgent, _importance), CancellationToken.None));
         _saving = false;
 
         if (result is { IsSuccess: true, Value: { } saved })
@@ -392,8 +430,9 @@ else
         var now = Time.GetUtcNow();
         _preview = new PostResponse(
             _post?.Id ?? Guid.Empty, CommunityId, _channelId, _me?.Id ?? Guid.Empty, _me?.DisplayName ?? string.Empty,
-            string.IsNullOrWhiteSpace(_title) ? T["Post_Untitled"] : _title.Trim(), cleaned, _post?.Status ?? PostStatuses.Draft, "Normal", false,
-            _post?.CreatedAt ?? now, now, now, null, _post?.CoverImageUrl, _post?.Attachments ?? [], false);
+            string.IsNullOrWhiteSpace(_title) ? T["Post_Untitled"] : _title.Trim(), cleaned, _post?.Status ?? PostStatuses.Draft, _importance, false,
+            _post?.CreatedAt ?? now, now, now, null, _post?.CoverImageUrl, _post?.Attachments ?? [], false,
+            RequiresReadConfirmation: _requiresConfirmation || IsUrgent);
     }
 
     private async Task UploadAttachmentsAsync()

@@ -36,7 +36,10 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query
-            .OrderByDescending(r => r.post.IsPinned).ThenByDescending(r => r.post.PublishAt)
+            // FR-26: pinned first, then urgent, then important, then the rest; newest first within each group.
+            .OrderByDescending(r => r.post.IsPinned)
+            .ThenByDescending(r => r.post.Importance == Importance.Urgent ? 2 : r.post.Importance == Importance.Important ? 1 : 0)
+            .ThenByDescending(r => r.post.PublishAt)
             .Skip(skip).Take(take)
             .ToListAsync(cancellationToken);
         return new PostPage(await WithAttachmentsAsync([.. rows.Select(r => (r.post, r.author))], cancellationToken), total);

@@ -1,6 +1,6 @@
 @* One announcement in a feed or a preview (CT-030). The body is HTML cleaned by the Api (ADR-0006). *@
 
-<RadzenCard Variant="Variant.Outlined" class="post-card" id="@($"post-{Post.Id}")">
+<RadzenCard Variant="Variant.Outlined" class="@CardClass" id="@($"post-{Post.Id}")">
     <RadzenStack Gap="0.5rem">
         @if (Post.CoverImageUrl is { } cover)
         {
@@ -11,6 +11,19 @@
                 @if (Post.IsPinned)
                 {
                     <RadzenIcon Icon="push_pin" class="post-pinned" title="@T["Post_Pinned"]" />
+                }
+                @* FR-26 and WCAG 1.4.1: the level is shown with an icon and words, not only by colour. *@
+                @if (Post.Importance == PostImportances.Urgent)
+                {
+                    <span class="post-level post-level-urgent">
+                        <RadzenIcon Icon="emergency_home" aria-hidden="true" />@T["Post_Urgent"]
+                    </span>
+                }
+                else if (Post.Importance == PostImportances.Important)
+                {
+                    <span class="post-level post-level-important">
+                        <RadzenIcon Icon="priority_high" aria-hidden="true" />@T["Post_Important"]
+                    </span>
                 }
                 <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">@Post.Title</RadzenText>
             </RadzenStack>
@@ -116,6 +129,13 @@
     public Guid? CurrentUserId { get; set; }
 
     private bool IsMine => CurrentUserId == Post.AuthorId;
+
+    private string CardClass => Post.Importance switch
+    {
+        PostImportances.Urgent => "post-card post-urgent",
+        PostImportances.Important => "post-card post-important",
+        _ => "post-card",
+    };
 
     private string When => LocalTime.Format(Post.PublishedAt ?? Post.UpdatedAt, TimeZoneId, T.Culture);
 }

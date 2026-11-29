@@ -28,7 +28,7 @@ public sealed class PostService(
 
     public async Task<PostOutcome> CreateDraftAsync(
         CurrentUser user, Guid communityId, Guid channelId, string title, string? bodyHtml, CancellationToken cancellationToken,
-        bool requiresReadConfirmation = false)
+        bool requiresReadConfirmation = false, Importance importance = Importance.Normal)
     {
         ArgumentNullException.ThrowIfNull(user);
         var channel = await posts.FindChannelAsync(communityId, channelId, cancellationToken).ConfigureAwait(false);
@@ -47,9 +47,14 @@ public sealed class PostService(
             return new PostOutcome(PostStatusCode.Invalid);
         }
 
+        if (!await MayMarkAsync(user, communityId, channelId, importance, cancellationToken).ConfigureAwait(false))
+        {
+            return new PostOutcome(PostStatusCode.Forbidden);
+        }
+
         var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
         var post = Post.CreateDraft(
-            communityId, channelId, user.UserId, title, html, Importance.Normal, requiresReadConfirmation, timeProvider.GetUtcNow(), richText.ToPlainText(html));
+            communityId, channelId, user.UserId, title, html, importance, requiresReadConfirmation, timeProvider.GetUtcNow(), richText.ToPlainText(html));
         posts.Add(post);
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
@@ -59,7 +64,7 @@ public sealed class PostService(
     /// <param name="requiresReadConfirmation">FR-23 option; null keeps the current setting.</param>
     public async Task<PostOutcome> UpdateAsync(
         CurrentUser user, Guid communityId, Guid postId, string title, string? bodyHtml, CancellationToken cancellationToken,
-        bool? requiresReadConfirmation = null)
+        bool? requiresReadConfirmation = null, Importance? importance = null)
     {
         var (status, post) = await FindEditableAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         if (post is null)
@@ -72,6 +77,18 @@ public sealed class PostService(
             return new PostOutcome(PostStatusCode.Invalid);
         }
 
+        // Keeping the level someone else chose is fine; changing it needs the right for the new level.
+        if (importance is { } level && level != post.Importance
+            && !await MayMarkAsync(user, communityId, post.ChannelId, level, cancellationToken).ConfigureAwait(false))
+        {
+            return new PostOutcome(PostStatusCode.Forbidden);
+        }
+
+        if (importance is { } changed && changed != post.Importance)
+        {
+            post.SetImportance(changed, timeProvider.GetUtcNow());
+        }
+
         var html = richText.Sanitize(bodyHtml, RichTextProfile.Full);
         post.UpdateContent(title, html, richText.ToPlainText(html), timeProvider.GetUtcNow());
         if (requiresReadConfirmation is { } required)
@@ -82,6 +99,19 @@ public sealed class PostService(
         await posts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await notifier.UpdatedAsync(post, cancellationToken).ConfigureAwait(false);
         return new PostOutcome(PostStatusCode.Ok, post);
+    }
+
+    /// <summary>FR-26: important needs MarkImportant (members only where they may post); urgent needs MarkUrgent (owners, moderators).</summary>
+    private async Task<bool> MayMarkAsync(CurrentUser user, Guid communityId, Guid channelId, Importance importance, CancellationToken cancellationToken)
+    {
+        var permission = importance switch
+        {
+            Importance.Important => CommunityPermission.MarkImportant,
+            Importance.Urgent => CommunityPermission.MarkUrgent,
+            _ => (CommunityPermission?)null,
+        };
+        return permission is not { } needed
+            || await authorizer.AuthorizeAsync(user, communityId, needed, channelId, cancellationToken).ConfigureAwait(false) == AuthorizationOutcome.Allowed;
     }
 
     /// <summary>Only the author publishes a draft, and only while allowed to post in its channel.</summary>

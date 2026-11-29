@@ -561,4 +561,62 @@ public sealed class PostPagesTests : IDisposable
 
         page.Find("#reads-unavailable");
     }
+
+    [Theory]
+    [InlineData(PostImportances.Important, "post-important", "Important")]
+    [InlineData(PostImportances.Urgent, "post-urgent", "Urgent")]
+    public void Important_and_urgent_posts_carry_a_border_an_icon_and_a_label(string importance, string cssClass, string label)
+    {
+        var post = FakeConeApiClient.SamplePost("Level", PostStatuses.Published) with { Importance = importance };
+
+        var card = _context.Render<PostCard>(p => p.Add(c => c.Post, post));
+
+        card.Find(".post-card").ClassList.ShouldContain(cssClass);
+        var badge = card.Find(".post-level");
+        badge.TextContent.ShouldContain(label);
+        badge.QuerySelector(".rzi").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Normal_posts_have_no_level_label()
+    {
+        var card = _context.Render<PostCard>(p => p.Add(c => c.Post, FakeConeApiClient.SamplePost("Plain", PostStatuses.Published)));
+
+        card.FindAll(".post-level").ShouldBeEmpty();
+        card.Find(".post-card").ClassList.ShouldNotContain("post-urgent");
+    }
+
+    [Fact]
+    public async Task Choosing_urgent_forces_read_confirmation_in_the_composer()
+    {
+        var page = RenderComposer();
+        await TypeAsync(page, "Fire drill", string.Empty);
+        var level = page.FindComponent<Radzen.Blazor.RadzenDropDown<string>>();
+
+        await page.InvokeAsync(() => level.Instance.ValueChanged.InvokeAsync(PostImportances.Urgent));
+        page.Find("#urgent-note");
+        page.Find("#save").Click();
+
+        page.WaitForAssertion(() =>
+        {
+            var sent = _api.CreatedPosts.ShouldHaveSingleItem();
+            sent.Importance.ShouldBe(PostImportances.Urgent);
+            sent.RequiresReadConfirmation.ShouldBeTrue();
+        });
+        page.FindComponent<Radzen.Blazor.RadzenCheckBox<bool>>().Instance.Disabled.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Members_are_not_offered_urgent()
+    {
+        _api.Community = new ApiResult<CommunityResponse>(HttpStatusCode.OK, _community with { MyRole = MembershipRoles.Member });
+        _api.Channels.Clear();
+        _api.Channels.Add(_general with { MembersCanPost = true });
+
+        var page = RenderComposer();
+        var choices = page.FindComponent<Radzen.Blazor.RadzenDropDown<string>>().Instance.Data.Cast<object>().Select(c => c.ToString()).ToList();
+
+        choices.Count.ShouldBe(2);
+        choices.ShouldAllBe(c => c != null && !c.Contains(PostImportances.Urgent, StringComparison.Ordinal));
+    }
 }

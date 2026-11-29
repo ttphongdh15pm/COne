@@ -27,6 +27,7 @@ Service trung tâm nhận sự kiện (bài mới, nhắc lịch, mention...) v�
 - [ ] Gom (batch) nhiều thông báo nhỏ để tránh làm phiền
 - [ ] Lưu trạng thái gửi từng người: chờ / đã gửi / lỗi / đã mở
 - [ ] Retry và dead-letter theo CT-006
+- [ ] Bài Khẩn (CT-033): toast mức ưu tiên cao, gửi cả khi người dùng tắt thông báo hoặc đang giờ yên lặng (TS-11.4)
 
 ## Ghi chú thực hiện
 

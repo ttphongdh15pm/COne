@@ -425,7 +425,7 @@ MVP chỉ có app desktop nên **chưa cần** quyết định này. Khi làm ap
 
 ### TS-11.4 Ưu tiên và tắt thông báo
 
-- Bài `urgent`: push mức ưu tiên cao; có vượt cài đặt tắt thông báo hay không: **chờ trả lời câu hỏi mở số 1 trong URS**
+- Bài `urgent`: push mức ưu tiên cao và **luôn được gửi, kể cả khi người dùng đã tắt thông báo hoặc đang trong giờ yên lặng** (người dùng chốt câu hỏi mở số 1 của URS ngày 2026-11-29; làm trong CT-080)
 - Giờ yên lặng tính theo múi giờ của từng người
 
 ---

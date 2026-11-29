@@ -78,7 +78,7 @@ public sealed class Post : Entity, ISoftDeletable
             Title = Guard.Text(title, MaxTitleLength, nameof(title)),
             BodyHtml = CheckBody(bodyHtml),
             BodyText = bodyText ?? string.Empty,
-            Importance = importance,
+            Importance = CheckImportance(importance),
 
             // FR-26: urgent announcements always require read confirmation.
             RequiresReadConfirmation = requiresReadConfirmation || importance == Importance.Urgent,
@@ -227,6 +227,17 @@ public sealed class Post : Entity, ISoftDeletable
     }
 
     /// <summary>FR-23: ask readers to confirm. Urgent posts always ask (FR-26).</summary>
+    /// <summary>FR-26: marking a post urgent also turns on read confirmation; lowering it later keeps confirmation on.</summary>
+    public void SetImportance(Importance importance, DateTimeOffset now)
+    {
+        Importance = CheckImportance(importance);
+        RequiresReadConfirmation |= Importance == Importance.Urgent;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    private static Importance CheckImportance(Importance importance) =>
+        Enum.IsDefined(importance) ? importance : throw new ArgumentOutOfRangeException(nameof(importance), importance, "Unknown importance.");
+
     public void SetReadConfirmationRequired(bool required, DateTimeOffset now)
     {
         RequiresReadConfirmation = required || Importance == Importance.Urgent;

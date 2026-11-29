@@ -624,4 +624,19 @@
   <data name="Post_ReminderTooSoon" xml:space="preserve">
     <value>A reminder was already sent in the last 24 hours.</value>
   </data>
+  <data name="Post_Importance" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Post_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Post_Important" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Post_Urgent" xml:space="preserve">
+    <value>Urgent</value>
+  </data>
+  <data name="Post_UrgentNote" xml:space="preserve">
+    <value>Urgent posts go to the top of the feed and always ask readers to confirm.</value>
+  </data>
 </root>

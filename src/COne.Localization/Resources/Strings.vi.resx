@@ -624,4 +624,19 @@
   <data name="Post_ReminderTooSoon" xml:space="preserve">
     <value>Đã nhắc trong 24 giờ qua.</value>
   </data>
+  <data name="Post_Importance" xml:space="preserve">
+    <value>Mức độ</value>
+  </data>
+  <data name="Post_Normal" xml:space="preserve">
+    <value>Bình thường</value>
+  </data>
+  <data name="Post_Important" xml:space="preserve">
+    <value>Quan trọng</value>
+  </data>
+  <data name="Post_Urgent" xml:space="preserve">
+    <value>Khẩn</value>
+  </data>
+  <data name="Post_UrgentNote" xml:space="preserve">
+    <value>Bài Khẩn được đưa lên đầu feed và luôn yêu cầu xác nhận đã đọc.</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@ using COne.Application.Posts;
 using COne.Contracts.Communities;
 using COne.Contracts.Posts;
 using COne.Domain.Communities;
+using COne.Domain.Posts;
 
 namespace COne.Api.Endpoints;
 
@@ -73,7 +74,13 @@ public static class PostEndpoints
         Guid communityId, Guid channelId, CreatePostRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
     {
         var user = http.GetCurrentUser();
-        var outcome = await posts.CreateDraftAsync(user, communityId, channelId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation);
+        if (!TryParseImportance(request.Importance, out var importance))
+        {
+            return InvalidImportance();
+        }
+
+        var outcome = await posts.CreateDraftAsync(
+            user, communityId, channelId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation, importance ?? Importance.Normal);
         if (outcome is not { Status: PostStatusCode.Ok, Post: { } post })
         {
             return ToProblem(outcome.Status);
@@ -115,7 +122,13 @@ public static class PostEndpoints
     private static async Task<IResult> UpdateAsync(
         Guid communityId, Guid postId, UpdatePostRequest request, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
     {
-        var outcome = await posts.UpdateAsync(http.GetCurrentUser(), communityId, postId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation);
+        if (!TryParseImportance(request.Importance, out var importance))
+        {
+            return InvalidImportance();
+        }
+
+        var outcome = await posts.UpdateAsync(
+            http.GetCurrentUser(), communityId, postId, request.Title, request.BodyHtml, ct, request.RequiresReadConfirmation, importance);
         return outcome.Status == PostStatusCode.Ok ? await RespondWithPostAsync(communityId, postId, posts, files, http, ct) : ToProblem(outcome.Status);
     }
 
@@ -225,6 +238,22 @@ public static class PostEndpoints
             _ => ToProblem(outcome.Status),
         };
     }
+
+    /// <summary>Null (not sent) is valid and means "keep" or "normal"; anything outside <see cref="PostImportances"/> is not.</summary>
+    private static bool TryParseImportance(string? value, out Importance? importance)
+    {
+        importance = value switch
+        {
+            PostImportances.Normal => Importance.Normal,
+            PostImportances.Important => Importance.Important,
+            PostImportances.Urgent => Importance.Urgent,
+            _ => null,
+        };
+        return value is null || importance is not null;
+    }
+
+    private static IResult InvalidImportance() =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { ["importance"] = ["Use Normal, Important or Urgent."] });
 
     private static ReaderResponse ToReader(ReaderRow row) => new(row.User.Id, row.User.DisplayName, row.User.Email, row.ViewedAt, row.ConfirmedAt);
 

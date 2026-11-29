@@ -222,4 +222,44 @@ public sealed class PostTests
         read.Confirm(Now.AddMinutes(2)).ShouldBeFalse();
         read.ConfirmedAt.ShouldBe(Now.AddMinutes(1));
     }
+
+    [Fact]
+    public void SetImportance_urgent_turns_on_read_confirmation()
+    {
+        var post = Draft("Fire drill", Importance.Normal);
+
+        post.SetImportance(Importance.Urgent, Now.AddMinutes(1));
+
+        post.Importance.ShouldBe(Importance.Urgent);
+        post.RequiresReadConfirmation.ShouldBeTrue();
+        post.UpdatedAt.ShouldBe(Now.AddMinutes(1));
+    }
+
+    [Fact]
+    public void SetImportance_lowered_from_urgent_keeps_read_confirmation()
+    {
+        var post = Draft("Fire drill", Importance.Urgent);
+
+        post.SetImportance(Importance.Important, Now);
+
+        post.Importance.ShouldBe(Importance.Important);
+        post.RequiresReadConfirmation.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void SetImportance_important_does_not_force_read_confirmation()
+    {
+        var post = Draft("Menu", Importance.Normal);
+
+        post.SetImportance(Importance.Important, Now);
+
+        post.RequiresReadConfirmation.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void CreateDraft_with_unknown_importance_throws()
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => Draft("Odd", (Importance)7));
+        Should.Throw<ArgumentOutOfRangeException>(() => Draft("Odd", Importance.Normal).SetImportance((Importance)7, Now));
+    }
 }

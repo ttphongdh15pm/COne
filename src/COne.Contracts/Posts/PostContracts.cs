@@ -7,12 +7,22 @@ public static class PostStatuses
     public const string Published = "Published";
 }
 
-/// <summary>Body is HTML from the rich text editor; the server cleans it (ADR-0006).</summary>
-/// <summary><see cref="RequiresReadConfirmation"/>: readers are asked to press "Read" (FR-23).</summary>
-public sealed record CreatePostRequest(string Title, string? BodyHtml, bool RequiresReadConfirmation = false);
+/// <summary>Importance levels (FR-26). Urgent posts always ask for read confirmation.</summary>
+public static class PostImportances
+{
+    public const string Normal = "Normal";
+    public const string Important = "Important";
+    public const string Urgent = "Urgent";
+}
 
-/// <summary><see cref="RequiresReadConfirmation"/> null keeps the current setting.</summary>
-public sealed record UpdatePostRequest(string Title, string? BodyHtml, bool? RequiresReadConfirmation = null);
+/// <summary>
+/// Body is HTML from the rich text editor; the server cleans it (ADR-0006). <see cref="RequiresReadConfirmation"/>: readers
+/// are asked to press "Read" (FR-23). <see cref="Importance"/> is one of <see cref="PostImportances"/>; null means normal.
+/// </summary>
+public sealed record CreatePostRequest(string Title, string? BodyHtml, bool RequiresReadConfirmation = false, string? Importance = null);
+
+/// <summary>Null options keep the current setting.</summary>
+public sealed record UpdatePostRequest(string Title, string? BodyHtml, bool? RequiresReadConfirmation = null, string? Importance = null);
 
 /// <summary><see cref="DownloadUrl"/> is short-lived (5 minutes); fetch the post again for a new one.</summary>
 public sealed record AttachmentResponse(Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl);

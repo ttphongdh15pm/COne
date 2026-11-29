@@ -321,7 +321,14 @@ internal sealed class FakeConeApiClient : IConeApiClient
             return Task.FromResult(new ApiResult<PostResponse>(PostStatusToReturn, null));
         }
 
-        var post = SamplePost(request.Title, PostStatuses.Draft) with { CommunityId = communityId, ChannelId = channelId, BodyHtml = request.BodyHtml ?? string.Empty };
+        var post = SamplePost(request.Title, PostStatuses.Draft) with
+        {
+            CommunityId = communityId,
+            ChannelId = channelId,
+            BodyHtml = request.BodyHtml ?? string.Empty,
+            Importance = request.Importance ?? PostImportances.Normal,
+            RequiresReadConfirmation = request.RequiresReadConfirmation,
+        };
         Store(post);
         return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.Created, post));
     }
@@ -334,6 +341,8 @@ internal sealed class FakeConeApiClient : IConeApiClient
         {
             Title = request.Title,
             BodyHtml = request.BodyHtml ?? string.Empty,
+            Importance = request.Importance ?? current.Importance,
+            RequiresReadConfirmation = request.RequiresReadConfirmation ?? current.RequiresReadConfirmation,
             EditedAt = current.Status == PostStatuses.Published ? DateTimeOffset.UnixEpoch : null,
         };
         Store(post);
