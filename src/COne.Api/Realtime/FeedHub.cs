@@ -49,6 +49,8 @@ public sealed class HubPostNotifier(IHubContext<FeedHub> hub) : IPostNotifier
 
     public Task CommentsChangedAsync(Post post, CancellationToken cancellationToken) => SendAsync(FeedEventKinds.Comments, post, cancellationToken);
 
+    public Task ReactionsChangedAsync(Post post, CancellationToken cancellationToken) => SendAsync(FeedEventKinds.Reactions, post, cancellationToken);
+
     private Task SendAsync(string kind, Post post, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(post);

@@ -22,6 +22,9 @@ public static class FeedEventKinds
 
     /// <summary>Comments of the post changed, or comments were turned on or off (CT-070); the feed itself is unchanged.</summary>
     public const string Comments = "Comments";
+
+    /// <summary>Reactions on the post changed (CT-071); only the reaction counts need refreshing.</summary>
+    public const string Reactions = "Reactions";
 }
 
 /// <summary>Something changed in a community's feed; clients fetch the post again (events carry no content).</summary>

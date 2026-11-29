@@ -50,7 +50,17 @@ public sealed record PostResponse(
     DateTimeOffset? ExpiresAt = null,
     bool RequiresReadConfirmation = false,
     bool ConfirmedByMe = false,
-    bool CanViewReadStats = false);
+    bool CanViewReadStats = false,
+    IReadOnlyList<ReactionResponse>? Reactions = null,
+    bool CanReact = false);
+
+/// <summary>
+/// One emoji on a post or comment (CT-071). <see cref="People"/> holds up to 20 names, the current user first;
+/// <see cref="Count"/> tells how many reacted in total.
+/// </summary>
+public sealed record ReactionResponse(string Emoji, int Count, bool Mine, IReadOnlyList<string> People);
+
+public sealed record ToggleReactionRequest(string Emoji);
 
 /// <summary>A member who should read the post (FR-23).</summary>
 public sealed record ReaderResponse(Guid UserId, string DisplayName, string Email, DateTimeOffset? ViewedAt, DateTimeOffset? ConfirmedAt);

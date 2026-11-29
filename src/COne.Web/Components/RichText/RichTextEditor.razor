@@ -46,9 +46,6 @@
     public const string InlineCodeCommand = "cone-inline-code";
     public const string EmojiCommand = "cone-emoji";
 
-    /// <summary>Emoji groups in the bundled data (scripts/emoji/build-emoji-assets.py); 2 ("component") is left out.</summary>
-    public static readonly int[] EmojiGroups = [0, 1, 3, 4, 5, 6, 7, 8, 9];
-
     private ElementReference _root;
     private IJSObjectReference? _module;
     private IJSObjectReference? _emoji;
@@ -134,23 +131,7 @@
     public sealed record MentionSuggestion(string UserId, string DisplayName, string Email);
 
     /// <summary>Texts for the picker, in the user's language; emoji names follow the same language (FR-52).</summary>
-    private object EmojiOptions() => new
-    {
-        language = T.Culture.TwoLetterISOLanguageName,
-        labels = new
-        {
-            title = T["Emoji_Title"],
-            search = T["Emoji_Search"],
-            skinTone = T["Emoji_SkinTone"],
-            tones = new[] { T["Emoji_Tone0"], T["Emoji_Tone1"], T["Emoji_Tone2"], T["Emoji_Tone3"], T["Emoji_Tone4"], T["Emoji_Tone5"] },
-            recent = T["Emoji_Recent"],
-            results = T["Emoji_Results"],
-            noResults = T["Emoji_NoResults"],
-            loadFailed = T["Emoji_LoadFailed"],
-            suggestions = T["Emoji_Suggestions"],
-            groups = EmojiGroups.ToDictionary(g => g.ToString(System.Globalization.CultureInfo.InvariantCulture), g => T[$"Emoji_Group{g}"]),
-        },
-    };
+    private object EmojiOptions() => EmojiPickerOptions.For(T);
 
     private Task OnValueChangedAsync(string value)
     {

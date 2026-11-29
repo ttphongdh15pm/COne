@@ -16,6 +16,9 @@ public interface IPostNotifier
 
     /// <summary>Comments of the post changed (CT-070). Hosts without clients ignore it.</summary>
     Task CommentsChangedAsync(Post post, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>Reactions on the post itself changed (CT-071).</summary>
+    Task ReactionsChangedAsync(Post post, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 public sealed class NullPostNotifier : IPostNotifier

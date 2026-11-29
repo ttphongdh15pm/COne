@@ -134,6 +134,7 @@
                 else
                 {
                     <RichTextView Html="@comment.BodyHtml" ShowLinkPreviews="true" class="comment-body" />
+                    <ReactionBar CommunityId="@CommunityId" PostId="@PostId" CommentId="@comment.Id" Reactions="@comment.Reactions" CanReact="@(_list?.CanReact == true)" />
                 }
                 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" class="comment-actions">
                     @if (_list is { CanComment: true })

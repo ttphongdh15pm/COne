@@ -112,8 +112,9 @@ public static class PostEndpoints
         var reads = http.RequestServices.GetRequiredService<ReadService>();
         var confirmed = await reads.ListConfirmedAsync(user, [.. result.Items.Select(r => r.Post.Id)], ct);
         var canViewAnyStats = await reads.CanViewAnyStatsAsync(user, communityId, ct);
-        return Results.Ok(new PagedResponse<PostResponse>(
-            [.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny, confirmed.Contains(r.Post.Id), canViewAnyStats))], result.Total, current, size));
+        var items = await WithReactionsAsync(
+            [.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny, confirmed.Contains(r.Post.Id), canViewAnyStats))], communityId, http, ct);
+        return Results.Ok(new PagedResponse<PostResponse>(items, result.Total, current, size));
     }
 
     private static async Task<IResult> ListDraftsAsync(Guid communityId, PostService posts, PostFiles files, HttpContext http, CancellationToken ct)
@@ -343,9 +344,30 @@ public static class PostEndpoints
 
         var reads = http.RequestServices.GetRequiredService<ReadService>();
         var confirmed = (await reads.ListConfirmedAsync(user, [row.Post.Id], ct)).Contains(row.Post.Id);
-        return Results.Ok(files.ToResponse(
-            row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct), confirmed, await reads.CanViewAnyStatsAsync(user, communityId, ct)));
+        var response = files.ToResponse(
+            row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct), confirmed, await reads.CanViewAnyStatsAsync(user, communityId, ct));
+        return Results.Ok((await WithReactionsAsync([response], communityId, http, ct))[0]);
     }
+
+    /// <summary>CT-071: reactions of published posts and whether the user may react.</summary>
+    private static async Task<IReadOnlyList<PostResponse>> WithReactionsAsync(
+        IReadOnlyList<PostResponse> items, Guid communityId, HttpContext http, CancellationToken ct)
+    {
+        var user = http.GetCurrentUser();
+        var reactions = http.RequestServices.GetRequiredService<ReactionService>();
+        var published = items.Where(p => p.Status == PostStatuses.Published).Select(p => p.Id).ToList();
+        if (published.Count == 0)
+        {
+            return items;
+        }
+
+        var summaries = await reactions.SummarizeAsync(user, ReactionTarget.Post, published, ct);
+        var canReact = await reactions.CanReactAsync(user, communityId, ct);
+        return [.. items.Select(p => p.Status == PostStatuses.Published ? p with { Reactions = ToReactions(summaries.GetValueOrDefault(p.Id)), CanReact = canReact } : p)];
+    }
+
+    internal static IReadOnlyList<ReactionResponse> ToReactions(IReadOnlyList<ReactionSummary>? summaries) =>
+        summaries is null ? [] : [.. summaries.Select(s => new ReactionResponse(s.Emoji, s.Count, s.Mine, s.People))];
 
     private static Guid RoutePostId(HttpContext http) =>
         Guid.TryParse(http.Request.RouteValues["postId"]?.ToString(), out var id) ? id : Guid.Empty;

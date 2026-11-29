@@ -23,9 +23,12 @@ public sealed record CommentResponse(
     bool IsDeleted,
     bool CanEdit,
     bool CanDelete,
-    IReadOnlyList<CommentResponse> Replies);
+    IReadOnlyList<CommentResponse> Replies,
+    IReadOnlyList<ReactionResponse>? Reactions = null);
 
 /// <param name="CommentsEnabled">False when the author turned comments off.</param>
 /// <param name="CanComment">The user may write a comment now.</param>
 /// <param name="CanToggle">The user may turn comments on or off.</param>
-public sealed record CommentListResponse(Guid PostId, bool CommentsEnabled, bool CanComment, bool CanToggle, int Count, IReadOnlyList<CommentResponse> Comments);
+/// <param name="CanReact">The user may react to the comments (CT-071).</param>
+public sealed record CommentListResponse(
+    Guid PostId, bool CommentsEnabled, bool CanComment, bool CanToggle, int Count, IReadOnlyList<CommentResponse> Comments, bool CanReact = false);

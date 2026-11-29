@@ -69,6 +69,10 @@
         {
             <RadzenLink class="post-open" Path="@DetailPath" Text="@T["Post_Open"]" />
         }
+        @if (Post.Status == PostStatuses.Published)
+        {
+            <ReactionBar CommunityId="@Post.CommunityId" PostId="@Post.Id" Reactions="@Post.Reactions" CanReact="@Post.CanReact" />
+        }
         @if (Post.RequiresReadConfirmation || Post.CanViewReadStats)
         {
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">

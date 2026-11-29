@@ -91,6 +91,9 @@ function closePicker(state) {
     state.picker = null;
     state.cleanupPicker?.();
     state.cleanupPicker = null;
+    const onClose = state.onClose;
+    state.onClose = null;
+    onClose?.();
 }
 
 async function openPicker(state) {
@@ -118,7 +121,7 @@ async function openPicker(state) {
         if (event.key === "Escape") {
             event.preventDefault();
             closePicker(state);
-            state.content.focus();
+            state.content?.focus();
         }
     };
     const onOutside = event => {
@@ -141,8 +144,13 @@ async function openPicker(state) {
     const pick = item => {
         const glyph = core.withTone(item, Number(tone.value));
         writeStore(RECENT_KEY, JSON.stringify(core.remember(core.parseRecent(readStore(RECENT_KEY)), item.unicode)));
-        closePicker(state);
-        insert(state, glyph);
+        if (state.onChoose) {
+            state.onChoose(glyph);
+            closePicker(state);
+        } else {
+            closePicker(state);
+            insert(state, glyph);
+        }
     };
 
     const section = (title, items) => {
@@ -311,6 +319,32 @@ export function open(root) {
     if (state) {
         openPicker(state);
     }
+}
+
+/**
+ * A picker that is not tied to an editor (reactions, CT-071): opens inside <paramref name="container"/> and resolves with
+ * the chosen emoji, or null when closed without a choice.
+ */
+export function pick(container, options) {
+    return new Promise(resolve => {
+        let chosen = false;
+        const state = {
+            root: container,
+            content: null,
+            options,
+            picker: null,
+            onChoose: glyph => {
+                chosen = true;
+                resolve(glyph);
+            },
+            onClose: () => {
+                if (!chosen) {
+                    resolve(null);
+                }
+            },
+        };
+        openPicker(state);
+    });
 }
 
 export function detach(root) {

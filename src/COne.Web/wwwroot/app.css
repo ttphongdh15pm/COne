@@ -264,3 +264,75 @@ h1:focus {
 .comment {
     padding: 0.5rem 0;
 }
+
+/* Reactions (CT-071). Mine are outlined in the primary colour; aria-pressed says the same to screen readers. */
+.reaction-bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.reaction-bar .cone-emoji-picker {
+    top: 2.25rem;
+    left: 0;
+    right: auto;
+}
+
+.reaction {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 1rem;
+    background: var(--rz-base-background-color);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.75rem;
+}
+
+.reaction:disabled {
+    cursor: default;
+}
+
+.reaction-mine {
+    border-color: var(--rz-primary);
+    background: var(--rz-primary-lighter);
+}
+
+.reaction-emoji,
+.reaction-quick-option {
+    font-size: 1.1rem;
+}
+
+.reaction-quick {
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 1rem;
+}
+
+.reaction-quick-option {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: 50%;
+    line-height: 1.75rem;
+    width: 1.75rem;
+}
+
+.reaction-quick-option:hover,
+.reaction-quick-option:focus-visible {
+    background: var(--rz-base-200);
+}
+
+.reaction-people {
+    flex-basis: 100%;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: var(--rz-border-radius);
+    font-size: var(--rz-text-caption-font-size);
+}

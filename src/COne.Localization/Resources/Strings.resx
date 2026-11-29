@@ -768,4 +768,22 @@
   <data name="Mention_Suggestions" xml:space="preserve">
     <value>Members to mention</value>
   </data>
+  <data name="Reaction_Add" xml:space="preserve">
+    <value>Add a reaction</value>
+  </data>
+  <data name="Reaction_More" xml:space="preserve">
+    <value>More emoji</value>
+  </data>
+  <data name="Reaction_Who" xml:space="preserve">
+    <value>Who reacted</value>
+  </data>
+  <data name="Reaction_You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Reaction_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Reaction_Limit" xml:space="preserve">
+    <value>You can add at most 20 different reactions here.</value>
+  </data>
 </root>

@@ -1,0 +1,128 @@
+@* Emoji reactions under a post or comment (CT-071, FR-50, FR-52). Clicking an emoji you used removes it; hovering or
+   right-clicking / long-pressing a reaction shows who reacted. *@
+@using System.Net
+@using COne.Web.Components.Communities
+@using COne.Web.Components.RichText
+@using Microsoft.JSInterop
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<div class="reaction-bar" @ref="_root">
+    @foreach (var reaction in _reactions)
+    {
+        <button type="button" class="@(reaction.Mine ? "reaction reaction-mine" : "reaction")" aria-pressed="@(reaction.Mine ? "true" : "false")"
+                title="@Who(reaction)" aria-label="@($"{reaction.Emoji} {reaction.Count}: {Who(reaction)}")" disabled="@(!CanReact)"
+                @onclick="@(() => ToggleAsync(reaction.Emoji))" @oncontextmenu="@(() => ShowPeople(reaction.Emoji))" @oncontextmenu:preventDefault="true">
+            <span class="reaction-emoji">@reaction.Emoji</span> <span class="reaction-count">@reaction.Count</span>
+        </button>
+    }
+    @if (CanReact)
+    {
+        <RadzenButton class="reaction-add" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Icon="add_reaction" title="@T["Reaction_Add"]"
+                      aria-label="@T["Reaction_Add"]" aria-expanded="@(_quickOpen ? "true" : "false")" Click="@(() => _quickOpen = !_quickOpen)" />
+        @if (_quickOpen)
+        {
+            <span class="reaction-quick" role="group" aria-label="@T["Reaction_Add"]">
+                @foreach (var emoji in Quick)
+                {
+                    <button type="button" class="reaction-quick-option" @onclick="@(() => ChooseAsync(emoji))">@emoji</button>
+                }
+                <RadzenButton class="reaction-more" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Icon="more_horiz" title="@T["Reaction_More"]"
+                              aria-label="@T["Reaction_More"]" Click="PickAsync" data-cone-emoji-tool="" />
+            </span>
+        }
+    }
+    @if (_peopleFor is { } shown && _reactions.FirstOrDefault(r => r.Emoji == shown) is { } people)
+    {
+        <div class="reaction-people" role="dialog" aria-label="@T["Reaction_Who"]">
+            <strong>@people.Emoji</strong> @Who(people)
+            <RadzenButton Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Icon="close" aria-label="@T["Community_Cancel"]" Click="@(() => _peopleFor = null)" />
+        </div>
+    }
+    @if (_message is not null)
+    {
+        <span class="reaction-message rz-color-danger">@T[_message]</span>
+    }
+</div>
+
+@code {
+    /// <summary>The quick reactions (FR-52): like, love, laugh, surprise, sad, celebrate.</summary>
+    public static readonly string[] Quick = ["👍", "❤️", "😂", "😮", "😢", "🎉"];
+
+    private ElementReference _root;
+    private IReadOnlyList<ReactionResponse> _reactions = [];
+    private bool _quickOpen;
+    private string? _peopleFor;
+    private string? _message;
+    private bool _busy;
+
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid PostId { get; set; }
+
+    /// <summary>Set for a comment's reactions; null for the post's.</summary>
+    [Parameter]
+    public Guid? CommentId { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<ReactionResponse>? Reactions { get; set; }
+
+    [Parameter]
+    public bool CanReact { get; set; }
+
+    protected override void OnParametersSet() => _reactions = Reactions ?? [];
+
+    private string Who(ReactionResponse reaction)
+    {
+        var names = string.Join(", ", reaction.People.Select(p => p == reaction.People[0] && reaction.Mine ? T["Reaction_You"] : p));
+        var more = reaction.Count - reaction.People.Count;
+        return more > 0 ? $"{names} {T.Format("Reaction_AndMore", more)}" : names;
+    }
+
+    private void ShowPeople(string emoji) => _peopleFor = _peopleFor == emoji ? null : emoji;
+
+    private async Task ChooseAsync(string emoji)
+    {
+        _quickOpen = false;
+        if (_reactions.Any(r => r.Emoji == emoji && r.Mine))
+        {
+            return;
+        }
+
+        await ToggleAsync(emoji);
+    }
+
+    private async Task PickAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/cone-emoji.js");
+        var emoji = await module.InvokeAsync<string?>("pick", _root, EmojiPickerOptions.For(T));
+        if (!string.IsNullOrEmpty(emoji))
+        {
+            await ChooseAsync(emoji);
+        }
+    }
+
+    private async Task ToggleAsync(string emoji)
+    {
+        if (!CanReact || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ToggleReactionAsync(CommunityId, PostId, CommentId, emoji, CancellationToken.None));
+        _busy = false;
+        if (result is { IsSuccess: true, Value: { } updated })
+        {
+            _reactions = updated;
+            _message = null;
+        }
+        else if (result is not null)
+        {
+            _message = result.Status == HttpStatusCode.Conflict ? "Reaction_Limit" : "Community_Error";
+        }
+    }
+}

@@ -303,4 +303,28 @@ public sealed class PostTests
 
         post.CommentsDisabled.ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("👍", true)]
+    [InlineData("❤️", true)]
+    [InlineData("👋🏽", true)]
+    [InlineData("👩‍💻", true)]
+    [InlineData("🇻🇳", true)]
+    [InlineData("1️⃣", true)]
+    [InlineData("a", false)]
+    [InlineData("lol", false)]
+    [InlineData("👍👍", false)]
+    [InlineData(" ", false)]
+    [InlineData("", false)]
+    public void EmojiText_accepts_exactly_one_emoji(string value, bool expected)
+    {
+        EmojiText.IsSingleEmoji(value).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Reaction_Create_rejects_text()
+    {
+        Should.Throw<ArgumentException>(() => Reaction.Create(ReactionTarget.Post, Guid.CreateVersion7(), Guid.CreateVersion7(), "nice", Now));
+        Reaction.Create(ReactionTarget.Comment, Guid.CreateVersion7(), Guid.CreateVersion7(), "🎉", Now).Emoji.ShouldBe("🎉");
+    }
 }

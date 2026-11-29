@@ -94,6 +94,9 @@ public interface IConeApiClient
 
     Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken);
 
+    /// <summary>Adds the emoji, or removes it when the user already reacted with it (CT-071). 409 at 20 different emoji.</summary>
+    Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken);
+
     /// <summary>Titles of linked pages (CT-042). Empty when previews are unavailable (for example, rate limited).</summary>
     Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken);
 
@@ -331,6 +334,16 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
     public Task<ApiResult<CommentListResponse>> SetCommentsEnabledAsync(Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken) =>
         SendAsync<CommentListResponse>(
             HttpMethod.Put, $"api/communities/{communityId}/posts/{postId}/comments/settings", new SetCommentsEnabledRequest(enabled), cancellationToken);
+
+    public Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(
+        Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken) =>
+        SendAsync<List<ReactionResponse>>(
+            HttpMethod.Post,
+            commentId is { } comment
+                ? $"api/communities/{communityId}/posts/{postId}/comments/{comment}/reactions"
+                : $"api/communities/{communityId}/posts/{postId}/reactions",
+            new ToggleReactionRequest(emoji),
+            cancellationToken);
 
     public async Task<IReadOnlyList<LinkPreviewResponse>> GetLinkPreviewsAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken) =>
         (await SendAsync<List<LinkPreviewResponse>>(HttpMethod.Post, "api/content/link-previews", new LinkPreviewRequest(urls), cancellationToken)

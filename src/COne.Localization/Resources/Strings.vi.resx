@@ -768,4 +768,22 @@
   <data name="Mention_Suggestions" xml:space="preserve">
     <value>Thành viên để nhắc tên</value>
   </data>
+  <data name="Reaction_Add" xml:space="preserve">
+    <value>Thêm cảm xúc</value>
+  </data>
+  <data name="Reaction_More" xml:space="preserve">
+    <value>Thêm emoji khác</value>
+  </data>
+  <data name="Reaction_Who" xml:space="preserve">
+    <value>Ai đã thả cảm xúc</value>
+  </data>
+  <data name="Reaction_You" xml:space="preserve">
+    <value>Bạn</value>
+  </data>
+  <data name="Reaction_AndMore" xml:space="preserve">
+    <value>và {0} người khác</value>
+  </data>
+  <data name="Reaction_Limit" xml:space="preserve">
+    <value>Bạn chỉ thả được tối đa 20 cảm xúc khác nhau ở đây.</value>
+  </data>
 </root>

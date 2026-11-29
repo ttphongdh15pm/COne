@@ -2,6 +2,7 @@ using COne.Api.Authorization;
 using COne.Application.Posts;
 using COne.Contracts.Posts;
 using COne.Domain.Communities;
+using COne.Domain.Posts;
 
 namespace COne.Api.Endpoints;
 
@@ -28,7 +29,7 @@ public static class CommentEndpoints
     {
         var user = http.GetCurrentUser();
         var (status, list) = await comments.ListAsync(user, communityId, postId, ct);
-        return list is null ? ToProblem(status) : Results.Ok(ToResponse(list, user.UserId));
+        return list is null ? ToProblem(status) : Results.Ok(await WithReactionsAsync(ToResponse(list, user.UserId), communityId, http, ct));
     }
 
     private static async Task<IResult> CreateAsync(
@@ -69,7 +70,22 @@ public static class CommentEndpoints
     {
         var user = http.GetCurrentUser();
         var (status, list) = await comments.ListAsync(user, communityId, postId, ct);
-        return list is null ? ToProblem(status) : Results.Json(ToResponse(list, user.UserId), statusCode: statusCode);
+        return list is null ? ToProblem(status) : Results.Json(await WithReactionsAsync(ToResponse(list, user.UserId), communityId, http, ct), statusCode: statusCode);
+    }
+
+    /// <summary>CT-071: reactions on every comment and reply, and whether the user may react.</summary>
+    private static async Task<CommentListResponse> WithReactionsAsync(CommentListResponse list, Guid communityId, HttpContext http, CancellationToken ct)
+    {
+        var user = http.GetCurrentUser();
+        var reactions = http.RequestServices.GetRequiredService<ReactionService>();
+        var ids = list.Comments.SelectMany(c => c.Replies.Select(r => r.Id).Prepend(c.Id)).ToList();
+        var summaries = await reactions.SummarizeAsync(user, ReactionTarget.Comment, ids, ct);
+        CommentResponse Attach(CommentResponse c) => c with
+        {
+            Reactions = PostEndpoints.ToReactions(summaries.GetValueOrDefault(c.Id)),
+            Replies = [.. c.Replies.Select(Attach)],
+        };
+        return list with { Comments = [.. list.Comments.Select(Attach)], CanReact = await reactions.CanReactAsync(user, communityId, ct) };
     }
 
     private static CommentListResponse ToResponse(CommentList list, Guid userId)
@@ -103,6 +119,6 @@ public static class CommentEndpoints
         PostStatusCode.NotFound => Results.NotFound(),
         PostStatusCode.Forbidden => Results.Problem(title: "You may not change this comment.", statusCode: StatusCodes.Status403Forbidden),
         PostStatusCode.Conflict => Results.Problem(title: "Comments are turned off for this post.", statusCode: StatusCodes.Status409Conflict),
-        _ => Results.Problem(title: $"A comment needs text, at most {COne.Domain.Posts.Comment.MaxBodyLength} characters.", statusCode: StatusCodes.Status400BadRequest),
+        _ => Results.Problem(title: $"A comment needs text, at most {Comment.MaxBodyLength} characters.", statusCode: StatusCodes.Status400BadRequest),
     };
 }

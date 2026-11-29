@@ -109,10 +109,30 @@
 
     // New, changed or removed posts show up without a reload (CT-030). Events from other channels are ignored when the
     // feed shows one channel.
-    private Task OnFeedEventAsync(FeedEvent feedEvent) =>
-        feedEvent.Kind == FeedEventKinds.Comments || (ChannelId is { } channel && feedEvent.ChannelId != channel)
-            ? Task.CompletedTask
-            : InvokeAsync(RefreshAsync);
+    private Task OnFeedEventAsync(FeedEvent feedEvent) => feedEvent.Kind switch
+    {
+        FeedEventKinds.Comments => Task.CompletedTask,
+        _ when ChannelId is { } channel && feedEvent.ChannelId != channel => Task.CompletedTask,
+
+        // CT-071: only the reacted post changes; reload it alone so the reader keeps their place.
+        FeedEventKinds.Reactions => InvokeAsync(() => ReloadPostAsync(feedEvent.PostId)),
+        _ => InvokeAsync(RefreshAsync),
+    };
+
+    private async Task ReloadPostAsync(Guid postId)
+    {
+        if (_posts?.Any(p => p.Id == postId) != true)
+        {
+            return;
+        }
+
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(CommunityId, postId, CancellationToken.None));
+        if (result?.Value is { } post && _posts is not null)
+        {
+            _posts = [.. _posts.Select(p => p.Id == postId ? post : p)];
+            StateHasChanged();
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

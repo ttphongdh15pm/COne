@@ -22,12 +22,23 @@ public sealed class Reaction : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static Reaction Create(ReactionTarget targetType, Guid targetId, Guid userId, string emoji, DateTimeOffset now) => new()
+    /// <summary>How many different emoji one person may leave on one post or comment.</summary>
+    public const int MaxPerUserAndTarget = 20;
+
+    public static Reaction Create(ReactionTarget targetType, Guid targetId, Guid userId, string emoji, DateTimeOffset now)
     {
-        TargetType = targetType,
-        TargetId = Guard.NotEmpty(targetId, nameof(targetId)),
-        UserId = Guard.NotEmpty(userId, nameof(userId)),
-        Emoji = Guard.Text(emoji, MaxEmojiLength, nameof(emoji)),
-        CreatedAt = Guard.Utc(now, nameof(now)),
-    };
+        if (!EmojiText.IsSingleEmoji(emoji))
+        {
+            throw new ArgumentException("A reaction is a single emoji.", nameof(emoji));
+        }
+
+        return new Reaction
+        {
+            TargetType = targetType,
+            TargetId = Guard.NotEmpty(targetId, nameof(targetId)),
+            UserId = Guard.NotEmpty(userId, nameof(userId)),
+            Emoji = emoji,
+            CreatedAt = Guard.Utc(now, nameof(now)),
+        };
+    }
 }

@@ -72,6 +72,7 @@ app.MapMemberEndpoints();
 app.MapContentEndpoints();
 app.MapPostEndpoints();
 app.MapCommentEndpoints();
+app.MapReactionEndpoints();
 app.MapHub<FeedHub>(FeedHubContract.Path);
 
 app.Run();

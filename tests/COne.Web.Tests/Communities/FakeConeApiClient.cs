@@ -238,6 +238,36 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public static CommentResponse SampleComment(string author, string html, bool canEdit = true, bool canDelete = true) =>
         new(Guid.CreateVersion7(), Guid.Empty, null, Guid.CreateVersion7(), author, html, DateTimeOffset.UnixEpoch, null, false, canEdit, canDelete, []);
 
+    public List<(Guid PostId, Guid? CommentId, string Emoji)> ToggledReactions { get; } = [];
+
+    public HttpStatusCode ReactionStatus { get; set; } = HttpStatusCode.OK;
+
+    /// <summary>Toggles like the Api: the current user's reaction is added or removed.</summary>
+    public Task<ApiResult<List<ReactionResponse>>> ToggleReactionAsync(
+        Guid communityId, Guid postId, Guid? commentId, string emoji, CancellationToken cancellationToken)
+    {
+        ToggledReactions.Add((postId, commentId, emoji));
+        if (ReactionStatus != HttpStatusCode.OK)
+        {
+            return Task.FromResult(new ApiResult<List<ReactionResponse>>(ReactionStatus, null));
+        }
+
+        var key = commentId ?? postId;
+        var current = ReactionState.GetValueOrDefault(key) ?? [];
+        var existing = current.FirstOrDefault(r => r.Emoji == emoji);
+        current = existing switch
+        {
+            { Mine: true, Count: 1 } => [.. current.Where(r => r.Emoji != emoji)],
+            { Mine: true } => [.. current.Select(r => r.Emoji == emoji ? r with { Count = r.Count - 1, Mine = false, People = [.. r.People.Skip(1)] } : r)],
+            { } => [.. current.Select(r => r.Emoji == emoji ? r with { Count = r.Count + 1, Mine = true, People = ["Me", .. r.People] } : r)],
+            null => [.. current, new ReactionResponse(emoji, 1, true, ["Me"])],
+        };
+        ReactionState[key] = current;
+        return Task.FromResult(new ApiResult<List<ReactionResponse>>(HttpStatusCode.OK, current));
+    }
+
+    public Dictionary<Guid, List<ReactionResponse>> ReactionState { get; } = [];
+
     public Dictionary<string, string?> LinkTitles { get; } = [];
 
     public List<IReadOnlyList<string>> PreviewRequests { get; } = [];
