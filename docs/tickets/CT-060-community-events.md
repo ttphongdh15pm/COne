@@ -24,6 +24,7 @@ As an Owner/Moderator, I want to create events and choose exactly who receives t
 - [ ] Audience: the whole community, one or more channels, roles, or individually chosen people
 - [ ] Members who join the community later still see and get reminders for upcoming events
 - [ ] The end time must be after the start time
+- [ ] A "Save" button on events (CT-072; `BookmarkTarget.Event`, listed on the Saved page)
 
 ## Implementation notes
 

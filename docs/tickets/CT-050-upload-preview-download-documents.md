@@ -20,6 +20,7 @@ sprint: 4
 - [ ] Preview PDF, images, Word/Excel/PowerPoint right in the app
 - [ ] Download the original file
 - [ ] A file whose virus scan is not finished is "Being checked" and cannot be downloaded yet
+- [ ] A "Save" button on documents (CT-072; `BookmarkTarget.Document`, listed on the Saved page)
 - [ ] Dangerous extensions (`.exe`, `.bat`, `.js`...) are blocked from a configurable list
 
 ## Technical notes
