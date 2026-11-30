@@ -22,6 +22,14 @@ public sealed class ClamAvReplyTests
     }
 
     [Fact]
+    public void Parse_reports_encrypted_and_oversized_archives_as_incomplete()
+    {
+        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Incomplete.ShouldBeTrue();
+        ClamAvScanner.Parse("stream: Heuristics.Limits.Exceeded.MaxFileSize FOUND\0").Incomplete.ShouldBeTrue();
+        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Infected.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Parse_treats_a_refused_stream_as_an_error_never_as_clean()
     {
         Should.Throw<InvalidOperationException>(() => ClamAvScanner.Parse("INSTREAM size limit exceeded. ERROR\0"));
@@ -105,14 +113,6 @@ public sealed class ClamAvScannerTests(ClamAvFixture clamav) : IClassFixture<Cla
         var exception = await Should.ThrowAsync<Exception>(() => clamav.Scanner().ScanAsync(content, CancellationToken.None));
 
         exception.Message.ShouldContain("ClamAV");
-    }
-
-    [Fact]
-    public void Parse_reports_encrypted_and_oversized_archives_as_incomplete()
-    {
-        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Incomplete.ShouldBeTrue();
-        ClamAvScanner.Parse("stream: Heuristics.Limits.Exceeded.MaxFileSize FOUND\0").Incomplete.ShouldBeTrue();
-        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Infected.ShouldBeFalse();
     }
 
     private static byte[] RandomBytes(int length)

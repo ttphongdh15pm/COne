@@ -63,7 +63,7 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 
 ## 6. Virus scanning (CT-104)
 
-- The `antivirus` service (ClamAV) scans every upload; it needs about 1.5 GB of RAM and loads its signatures for 1–2 minutes after a start. Until then scans wait and are retried; files stay blocked meanwhile.
+- The `antivirus` service (ClamAV) scans every upload; it needs about 1.5 GB of RAM and loads its signatures for 1–2 minutes after a start. Until then scans wait and are retried (after 1, 5 and 15 minutes); files stay blocked meanwhile. If ClamAV is down for longer than about 20 minutes, the files uploaded in that time end up `Failed` and must be rescanned (see below).
 - Signatures update themselves through freshclam in the same container, which needs outbound access to `database.clamav.net`. Without internet access, point freshclam at an internal mirror (`PrivateMirror` in a mounted `freshclam.conf`).
 - `deploy/clamav/clamd.conf` is mounted over the image's config; keep its socket and user lines when you change it.
 - A file whose scan fails 4 times stays blocked, and system admins get a notification. List them with `GET /api/admin/file-scans?status=Failed` and scan one again with `POST /api/admin/file-scans/rescan` (`{"storageKey": "..."}`), as a user with the `cone-admin` role.
