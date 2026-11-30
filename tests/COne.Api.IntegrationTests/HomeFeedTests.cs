@@ -19,7 +19,9 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
 
     private static async Task<CommunityResponse> CommunityAsync(HttpClient owner, string name, params HttpClient[] members)
     {
-        using var created = await owner.PostAsJsonAsync(Url("/api/communities"), new CreateCommunityRequest(name, null, CommunityVisibilities.Public));
+        // Names are unique across the shared database.
+        using var created = await owner.PostAsJsonAsync(
+            Url("/api/communities"), new CreateCommunityRequest($"{name} {Guid.NewGuid():N}", null, CommunityVisibilities.Public));
         created.EnsureSuccessStatusCode();
         var community = (await created.Content.ReadFromJsonAsync<CommunityResponse>()).ShouldNotBeNull();
         foreach (var member in members)
@@ -42,9 +44,13 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
         return post;
     }
 
-    private static async Task<PagedResponse<PostResponse>> HomeAsync(HttpClient client, bool important = false) =>
-        (await client.GetFromJsonAsync<PagedResponse<PostResponse>>(Url($"/api/me/feed?pageSize=50{(important ? "&important=true" : string.Empty)}")))
-        .ShouldNotBeNull();
+    private static async Task<PagedResponse<PostResponse>> HomeAsync(HttpClient client, bool important = false, string paging = "pageSize=50")
+    {
+        using var response = await client.GetAsync(Url($"/api/me/feed?{paging}{(important ? "&important=true" : string.Empty)}"));
+        var body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+        return (await response.Content.ReadFromJsonAsync<PagedResponse<PostResponse>>()).ShouldNotBeNull();
+    }
 
     private static async Task<int> UnreadAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<UnreadCountResponse>(Url("/api/me/feed/important/unread"))).ShouldNotBeNull().Count;
@@ -58,7 +64,8 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
     [Fact]
     public async Task Home_shows_published_unexpired_posts_of_every_community_the_user_actively_belongs_to()
     {
-        using var owner = factory.CreateNewUserClient();
+        // An admin owner: regular users may create five communities at most.
+        using var owner = factory.CreateNewUserClient("cone-admin");
         using var reader = factory.CreateNewUserClient();
         var hr = await CommunityAsync(owner, "HR home", reader);
         var it = await CommunityAsync(owner, "IT home", reader);
@@ -96,8 +103,8 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         feed.Items.Select(p => p.Title).ShouldBe(["VPN maintenance", "Holiday schedule"], ignoreOrder: true);
         feed.Total.ShouldBe(2);
-        feed.Items.Single(p => p.Id == holiday.Id).CommunityName.ShouldBe("HR home");
-        feed.Items.Single(p => p.Id == vpn.Id).CommunityName.ShouldBe("IT home");
+        feed.Items.Single(p => p.Id == holiday.Id).CommunityName.ShouldBe(hr.Name);
+        feed.Items.Single(p => p.Id == vpn.Id).CommunityName.ShouldBe(it.Name);
         feed.Items.Single(p => p.Id == vpn.Id).CommunityId.ShouldBe(it.Id);
 
         // The author still sees their own hidden post here (CT-100); the archived community stays out even for its owner.
@@ -165,7 +172,7 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
             await PublishAsync(owner, community, $"Post {i}");
         }
 
-        var page = (await owner.GetFromJsonAsync<PagedResponse<PostResponse>>(Url("/api/me/feed?page=2&pageSize=2"))).ShouldNotBeNull();
+        var page = await HomeAsync(owner, paging: "page=2&pageSize=2");
         page.Total.ShouldBe(3);
         page.Items.ShouldHaveSingleItem().Title.ShouldBe("Post 0");
     }
