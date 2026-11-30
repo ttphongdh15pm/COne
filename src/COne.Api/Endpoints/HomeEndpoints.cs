@@ -1,9 +1,11 @@
 using COne.Api.Authorization;
 using COne.Api.Storage;
+using COne.Application.Authorization;
 using COne.Application.Bookmarks;
 using COne.Application.Posts;
 using COne.Contracts.Communities;
 using COne.Contracts.Posts;
+using COne.Domain.Communities;
 using COne.Domain.Posts;
 
 namespace COne.Api.Endpoints;
@@ -16,6 +18,9 @@ namespace COne.Api.Endpoints;
 public static class HomeEndpoints
 {
     public const int DefaultPageSize = 20;
+
+    private static readonly CommunityPermission[] RightsAsked =
+        [CommunityPermission.EditAnyPost, CommunityPermission.ViewReadStatsAny, CommunityPermission.HandleReports, CommunityPermission.React];
 
     public static IEndpointRouteBuilder MapHomeEndpoints(this IEndpointRouteBuilder app)
     {
@@ -31,23 +36,17 @@ public static class HomeEndpoints
 
     private static async Task<IResult> ListAsync(
         int? page, int? pageSize, bool? important, PostService posts, ReadService reads, ReactionService reactions, BookmarkService bookmarks,
-        PostFiles files, HttpContext http, CancellationToken ct)
+        CommunityAuthorizer authorizer, PostFiles files, HttpContext http, CancellationToken ct)
     {
         var user = http.GetCurrentUser();
         var current = Math.Max(page ?? 1, 1);
         var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, PostService.MaxPageSize);
         var result = await posts.ListHomeAsync(user, current, size, important == true, ct);
 
-        // What the user may do differs per community; a page holds a few communities at most, so ask once for each.
-        var rights = new Dictionary<Guid, Rights>();
-        foreach (var communityId in result.Items.Select(r => r.Post.CommunityId).Distinct())
-        {
-            rights[communityId] = new Rights(
-                await posts.CanEditAnyAsync(user, communityId, ct),
-                await reads.CanViewAnyStatsAsync(user, communityId, ct),
-                await posts.CanSeeHiddenAsync(user, communityId, ct),
-                await reactions.CanReactAsync(user, communityId, ct));
-        }
+        // What the user may do differs per community: one read for every community on the page, then the same checks as
+        // the community feed (EditAnyPost, ViewReadStatsAny, HandleReports, React).
+        var allowed = await authorizer.AllowedAsync(
+            user, [.. result.Items.Select(r => r.Post.CommunityId).Distinct()], RightsAsked, ct);
 
         var ids = result.Items.Select(r => r.Post.Id).ToList();
         var confirmed = await reads.ListConfirmedAsync(user, ids, ct);
@@ -55,17 +54,21 @@ public static class HomeEndpoints
         var saved = await bookmarks.ListSavedPostsAsync(user, ids, ct);
         var items = result.Items.Select(row =>
         {
-            var can = rights[row.Post.CommunityId];
-            return files.ToResponse(row, user.UserId, can.EditAny, confirmed.Contains(row.Post.Id), can.ViewAnyStats, can.Moderate) with
+            var can = allowed[row.Post.CommunityId];
+            return files.ToResponse(
+                row,
+                user.UserId,
+                can.Contains(CommunityPermission.EditAnyPost),
+                confirmed.Contains(row.Post.Id),
+                can.Contains(CommunityPermission.ViewReadStatsAny),
+                can.Contains(CommunityPermission.HandleReports)) with
             {
                 CommunityName = row.CommunityName,
                 Reactions = PostEndpoints.ToReactions(summaries.GetValueOrDefault(row.Post.Id)),
-                CanReact = can.React,
+                CanReact = can.Contains(CommunityPermission.React),
                 SavedByMe = saved.Contains(row.Post.Id),
             };
         }).ToList();
         return Results.Ok(new PagedResponse<PostResponse>(items, result.Total, current, size));
     }
-
-    private readonly record struct Rights(bool EditAny, bool ViewAnyStats, bool Moderate, bool React);
 }

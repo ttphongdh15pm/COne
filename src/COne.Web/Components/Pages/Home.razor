@@ -36,7 +36,7 @@
 <div class="rz-mt-4">
     @if (_ready)
     {
-        <PostFeed CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId" ImportantOnly="@_importantOnly" />
+        <PostFeed CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId" ImportantOnly="@_importantOnly" OnChanged="CountUnreadAsync" />
     }
     else
     {
@@ -59,8 +59,11 @@
         }
 
         _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
-        _unreadImportant = (await SessionGuard.RunAsync(Navigation, () => Api.CountUnreadImportantHomeAsync(CancellationToken.None)))?.Count ?? 0;
+        await CountUnreadAsync();
         _ready = true;
         StateHasChanged();
     }
+
+    private async Task CountUnreadAsync() =>
+        _unreadImportant = (await SessionGuard.RunAsync(Navigation, () => Api.CountUnreadImportantHomeAsync(CancellationToken.None)))?.Count ?? 0;
 }

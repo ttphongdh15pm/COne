@@ -75,6 +75,57 @@ public sealed class CommunityAuthorizerTests
             .ShouldBe(AuthorizationOutcome.Allowed);
     }
 
+    [Fact]
+    public async Task AllowedAsync_answers_several_permissions_per_community_like_AuthorizeAsync()
+    {
+        var moderated = Guid.CreateVersion7();
+        var member = Guid.CreateVersion7();
+        var expiredGuest = Guid.CreateVersion7();
+        var missing = Guid.CreateVersion7();
+        var reader = new MapAccessReader(new Dictionary<Guid, CommunityAccess>
+        {
+            [moderated] = Access(CommunityVisibility.Public, MembershipRole.Moderator),
+            [member] = Access(CommunityVisibility.Private, MembershipRole.Member),
+            [expiredGuest] = Access(CommunityVisibility.Public, MembershipRole.Guest, Now.AddDays(-1)),
+        });
+        var authorizer = new CommunityAuthorizer(reader, new FixedTimeProvider(Now));
+        CommunityPermission[] asked = [CommunityPermission.EditAnyPost, CommunityPermission.HandleReports, CommunityPermission.React];
+
+        var allowed = await authorizer.AllowedAsync(User, [moderated, member, expiredGuest, missing], asked, CancellationToken.None);
+
+        allowed[moderated].ShouldBe(asked, ignoreOrder: true);
+        allowed[member].ShouldBe([CommunityPermission.React]);
+        allowed[expiredGuest].ShouldBeEmpty();
+        allowed[missing].ShouldBeEmpty();
+        reader.Calls.ShouldBe(1);
+        foreach (var id in new[] { moderated, member, expiredGuest, missing })
+        {
+            foreach (var permission in asked)
+            {
+                var single = await authorizer.AuthorizeAsync(User, id, permission, null, CancellationToken.None);
+                allowed[id].Contains(permission).ShouldBe(single == AuthorizationOutcome.Allowed);
+            }
+        }
+
+        (await authorizer.AllowedAsync(Admin, [member, missing], asked, CancellationToken.None))[member].ShouldBe(asked, ignoreOrder: true);
+    }
+
+    private sealed class MapAccessReader(IReadOnlyDictionary<Guid, CommunityAccess> accesses) : ICommunityAccessReader
+    {
+        public int Calls { get; private set; }
+
+        public Task<CommunityAccess?> GetAsync(Guid userId, Guid communityId, Guid? channelId, CancellationToken cancellationToken) =>
+            Task.FromResult(accesses.GetValueOrDefault(communityId));
+
+        public Task<IReadOnlyDictionary<Guid, CommunityAccess>> GetManyAsync(
+            Guid userId, IReadOnlyCollection<Guid> communityIds, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyDictionary<Guid, CommunityAccess>>(
+                communityIds.Where(accesses.ContainsKey).ToDictionary(id => id, id => accesses[id]));
+        }
+    }
+
     private sealed class FixedAccessReader(CommunityAccess? access) : ICommunityAccessReader
     {
         public Task<CommunityAccess?> GetAsync(Guid userId, Guid communityId, Guid? channelId, CancellationToken cancellationToken) =>

@@ -22,6 +22,30 @@ public sealed class CommunityAuthorizer(ICommunityAccessReader reader, TimeProvi
         ArgumentNullException.ThrowIfNull(user);
 
         var access = await reader.GetAsync(user.UserId, communityId, channelId, cancellationToken).ConfigureAwait(false);
+        return Decide(user, access, permission, timeProvider.GetUtcNow());
+    }
+
+    /// <summary>
+    /// Several permissions in several communities with one read (CT-035, the home feed): for each community, the permissions
+    /// that are <see cref="AuthorizationOutcome.Allowed"/>. Same rules as <see cref="AuthorizeAsync"/>, without a channel.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlySet<CommunityPermission>>> AllowedAsync(
+        CurrentUser user, IReadOnlyCollection<Guid> communityIds, IReadOnlyCollection<CommunityPermission> permissions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(communityIds);
+        ArgumentNullException.ThrowIfNull(permissions);
+        var accesses = await reader.GetManyAsync(user.UserId, communityIds, cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        return communityIds.Distinct().ToDictionary(
+            id => id,
+            id => (IReadOnlySet<CommunityPermission>)permissions
+                .Where(p => Decide(user, accesses.GetValueOrDefault(id), p, now) == AuthorizationOutcome.Allowed)
+                .ToHashSet());
+    }
+
+    private static AuthorizationOutcome Decide(CurrentUser user, CommunityAccess? access, CommunityPermission permission, DateTimeOffset now)
+    {
         if (access is null)
         {
             return AuthorizationOutcome.NotFound;
@@ -32,7 +56,7 @@ public sealed class CommunityAuthorizer(ICommunityAccessReader reader, TimeProvi
             return AuthorizationOutcome.Allowed;
         }
 
-        var role = ActiveRole(access, timeProvider.GetUtcNow());
+        var role = ActiveRole(access, now);
         if (!PermissionMatrix.Allows(role, CommunityPermission.SeeInDirectory, access.Visibility))
         {
             return AuthorizationOutcome.NotFound;

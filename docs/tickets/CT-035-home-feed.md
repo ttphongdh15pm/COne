@@ -5,7 +5,7 @@ epic: EP-03
 type: Story
 priority: P1
 points: 3
-status: in-progress
+status: review
 depends_on: [CT-034]
 urs: [FR-27]
 spec: []
@@ -20,10 +20,10 @@ As a member, I want the home page to show the announcements of every community I
 
 ## Acceptance criteria
 
-- [ ] The home page shows published, unexpired posts from every community where I am an active member
-- [ ] Same order as the community feed, without pinning: Urgent → Important → the rest, newest first in each (user's decision 2026-12-01)
-- [ ] Each post shows its community's name and opens the post when clicked
-- [ ] The "Important" filter and the badge of unread Important/Urgent posts on the home feed (FR-27)
+- [x] The home page shows published, unexpired posts from every community where I am an active member
+- [x] Same order as the community feed, without pinning: Urgent → Important → the rest, newest first in each (user's decision 2026-12-01)
+- [x] Each post shows its community's name and opens the post when clicked
+- [x] The "Important" filter and the badge of unread Important/Urgent posts on the home feed (FR-27)
 
 ## Implementation notes
 
@@ -45,6 +45,14 @@ As a member, I want the home page to show the announcements of every community I
   - criterion 3: integration: `CommunityName` filled; bUnit: the card shows the community link and the title opens the post;
   - criterion 4: integration: `important=true` and the unread count across communities (drops after opening a post); bUnit: Home filter and badge.
 - **Risks:** the query spans communities, so it filters by the user's memberships in SQL (index on memberships by user); paging stays offset-based like the community feed.
+
+### Done (2026-12-01)
+
+- As planned. The rights per post (edit, read statistics, unhide, react) come from one read for all the communities on the page (`CommunityAuthorizer.AllowedAsync`, `ICommunityAccessReader.GetManyAsync`) with the same rules as single checks. The feed and the badge share one query of the user's home posts (`HomeFeedQuery`), so they cannot drift apart. Home loads after its first render (not while prerendering) and recounts the badge after a read confirmation.
+- Not done: live updates on the home feed (it reloads when opened or filtered); posts are sorted in the database per request, fine at our scale, to revisit with keyset paging if home pages get slow.
+- Changed files: `Application/Posts/IPostRepository.cs`, `IPostReadRepository.cs`, `PostService.cs`, `ReadService.cs`; `Application/Authorization/CommunityAuthorizer.cs`, `ICommunityAccessReader.cs`; `Infrastructure/Persistence/Repositories/PostRepository.cs`, `PostReadRepository.cs`, `HomeFeedQuery.cs`, `CommunityAccessReader.cs`; `Api/Endpoints/HomeEndpoints.cs`, `Program.cs`; `Contracts/Posts/PostContracts.cs` (`PostResponse.CommunityName`); `Web/Api/ConeApiClient.cs`, `Web/Components/Pages/Home.razor`, `Posts/PostFeed.razor`, `Posts/PostCard.razor`.
+- Tests: integration `HomeFeedTests` (which communities and posts, order without pinning, Important filter and badge matching the feed, paging, anonymous 401); `CommunityAuthorizerTests.AllowedAsync_...`; bUnit `HomeFeedTests` (community name and links, filter and badge, empty state, no pinning without a community, confirming in the post's own community and recounting the badge).
+- By hand: sign in as a member of two communities, check the home page lists both with their names, Urgent first, the Important filter and the badge.
 
 ## Open questions
 

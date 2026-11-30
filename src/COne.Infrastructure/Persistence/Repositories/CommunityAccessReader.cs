@@ -38,4 +38,23 @@ public sealed class CommunityAccessReader(AppDbContext context) : ICommunityAcce
 
         return new CommunityAccess(community.Visibility, membership?.Role, membership?.ExpiresAt, allowsMembersToPost);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, CommunityAccess>> GetManyAsync(
+        Guid userId, IReadOnlyCollection<Guid> communityIds, CancellationToken cancellationToken)
+    {
+        var ids = communityIds.Distinct().ToList();
+        var visibilities = await context.Communities.AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new { c.Id, c.Visibility })
+            .ToListAsync(cancellationToken);
+        var memberships = await context.Memberships.AsNoTracking()
+            .Where(m => m.UserId == userId && ids.Contains(m.CommunityId))
+            .Select(m => new { m.CommunityId, m.Role, m.ExpiresAt })
+            .ToDictionaryAsync(m => m.CommunityId, cancellationToken);
+        return visibilities.ToDictionary(
+            c => c.Id,
+            c => memberships.TryGetValue(c.Id, out var m)
+                ? new CommunityAccess(c.Visibility, m.Role, m.ExpiresAt, false)
+                : new CommunityAccess(c.Visibility, null, null, false));
+    }
 }

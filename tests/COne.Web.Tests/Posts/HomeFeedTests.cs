@@ -53,7 +53,6 @@ public sealed class HomeFeedTests : IDisposable
         community.TextContent.ShouldContain("HR");
         community.GetAttribute("href").ShouldBe($"communities/{hr.CommunityId}");
         page.Find($"#post-{it.Id} .post-title-link").GetAttribute("href").ShouldBe($"communities/{it.CommunityId}/posts/{it.Id}");
-        page.FindAll(".post-pin").ShouldBeEmpty();
         _api.HomeFeedRequests.ShouldBe([false]);
         _feed.Subscribed.ShouldBeEmpty();
     }
@@ -76,6 +75,19 @@ public sealed class HomeFeedTests : IDisposable
     }
 
     [Fact]
+    public void The_feed_without_a_community_never_offers_pinning()
+    {
+        var post = Post("Holiday schedule", "HR");
+        _api.Posts.Add(post);
+
+        var feed = _context.Render<COne.Web.Components.Posts.PostFeed>(p => p.Add(f => f.CanPin, true));
+
+        feed.WaitForAssertion(() => feed.Find($"#post-{post.Id}"));
+        feed.FindAll(".post-pin").ShouldBeEmpty();
+        feed.Find(".post-community").TextContent.ShouldContain("HR");
+    }
+
+    [Fact]
     public void Home_says_when_there_is_nothing_yet()
     {
         var page = _context.Render<Home>();
@@ -85,15 +97,19 @@ public sealed class HomeFeedTests : IDisposable
     }
 
     [Fact]
-    public void Confirming_from_home_goes_to_the_posts_own_community()
+    public void Confirming_from_home_goes_to_the_posts_own_community_and_recounts_the_badge()
     {
-        var post = Post("Policy update", "HR") with { RequiresReadConfirmation = true };
+        var post = Post("Policy update", "HR", PostImportances.Urgent) with { RequiresReadConfirmation = true };
         _api.Posts.Add(post);
+        _api.UnreadImportantHome = 1;
         var page = _context.Render<Home>();
         page.WaitForAssertion(() => page.Find(".post-confirm"));
+        page.Find("#unread-important");
 
+        _api.UnreadImportantHome = 0;
         page.Find(".post-confirm").Click();
 
         page.WaitForAssertion(() => _api.ConfirmedPosts.ShouldBe([(post.CommunityId, post.Id)]));
+        page.WaitForAssertion(() => page.FindAll("#unread-important").ShouldBeEmpty()); // The badge is counted again.
     }
 }

@@ -73,8 +73,18 @@
 
     private string? _message;
 
+    /// <summary>Called after the user changed a post from the feed (for example confirmed reading it), so the page can refresh counts.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
+        // The home feed has no archive or channel view; a missing community must not turn a community page into it silently.
+        if (CommunityId is null && (Archive || ChannelId is not null))
+        {
+            throw new InvalidOperationException("Archive and ChannelId need a CommunityId.");
+        }
+
         _posts = null;
         _page = 0;
         await LoadMoreAsync();
@@ -102,6 +112,7 @@
         if (result is { IsSuccess: true, Value: { } confirmed } && _posts is not null)
         {
             _posts = [.. _posts.Select(p => p.Id == confirmed.Id ? confirmed : p)];
+            await OnChanged.InvokeAsync();
         }
     }
 

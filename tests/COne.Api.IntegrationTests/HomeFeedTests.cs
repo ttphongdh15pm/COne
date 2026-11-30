@@ -75,13 +75,15 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
         var other = await CommunityAsync(owner, "Not joined home");
 
         var holiday = await PublishAsync(owner, hr, "Holiday schedule");
-        var vpn = await PublishAsync(owner, it, "VPN maintenance");
-        var expired = await PublishAsync(owner, it, "Old news");
-        var hidden = await PublishAsync(owner, it, "Hidden by moderators");
-        await PublishAsync(owner, left, "From a community I left");
-        await PublishAsync(owner, archived, "From an archived community");
-        await PublishAsync(owner, guest, "From an expired guest membership");
-        await PublishAsync(owner, other, "From a community I never joined");
+        var vpn = await PublishAsync(owner, it, "VPN maintenance", PostImportances.Important);
+
+        // Everything left out is urgent, so the unread badge shows whether it counts them anyway.
+        var expired = await PublishAsync(owner, it, "Old news", PostImportances.Urgent);
+        var hidden = await PublishAsync(owner, it, "Hidden by moderators", PostImportances.Urgent);
+        await PublishAsync(owner, left, "From a community I left", PostImportances.Urgent);
+        await PublishAsync(owner, archived, "From an archived community", PostImportances.Urgent);
+        await PublishAsync(owner, guest, "From an expired guest membership", PostImportances.Urgent);
+        await PublishAsync(owner, other, "From a community I never joined", PostImportances.Urgent);
         using (var draft = await owner.PostAsJsonAsync(
                    Url($"/api/communities/{hr.Id}/channels/{hr.DefaultChannelId}/posts"), new CreatePostRequest("A draft", "<p>Draft</p>")))
         {
@@ -91,11 +93,12 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
         (await reader.PostAsync(Url($"/api/communities/{left.Id}/leave"), null)).EnsureSuccessStatusCode();
         (await owner.PostAsync(Url($"/api/communities/{archived.Id}/archive"), null)).EnsureSuccessStatusCode();
         var readerId = await MeAsync(reader);
+        var ownerId = await MeAsync(owner);
         await WithDbAsync(async db =>
         {
             var past = DateTimeOffset.UtcNow.AddHours(-1);
             await db.Posts.Where(p => p.Id == expired.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.ExpiresAt, past));
-            await db.Posts.Where(p => p.Id == hidden.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.HiddenAt, past).SetProperty(p => p.HiddenBy, readerId));
+            await db.Posts.Where(p => p.Id == hidden.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.HiddenAt, past).SetProperty(p => p.HiddenBy, ownerId));
             await db.Memberships.Where(m => m.CommunityId == guest.Id && m.UserId == readerId).ExecuteUpdateAsync(u => u.SetProperty(m => m.ExpiresAt, past));
         });
 
@@ -106,6 +109,10 @@ public sealed class HomeFeedTests(ApiFactory factory) : IClassFixture<ApiFactory
         feed.Items.Single(p => p.Id == holiday.Id).CommunityName.ShouldBe(hr.Name);
         feed.Items.Single(p => p.Id == vpn.Id).CommunityName.ShouldBe(it.Name);
         feed.Items.Single(p => p.Id == vpn.Id).CommunityId.ShouldBe(it.Id);
+
+        // The badge counts exactly the unread posts the Important filter shows.
+        (await HomeAsync(reader, important: true)).Items.ShouldHaveSingleItem().Id.ShouldBe(vpn.Id);
+        (await UnreadAsync(reader)).ShouldBe(1);
 
         // The author still sees their own hidden post here (CT-100); the archived community stays out even for its owner.
         var mine = await HomeAsync(owner);

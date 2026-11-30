@@ -59,14 +59,10 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
         Guid userId, DateTimeOffset now, int skip, int take, bool importantOnly, CancellationToken cancellationToken)
     {
         var query =
-            from post in context.Posts.AsNoTracking()
+            from post in HomeFeedQuery.Posts(context, userId, now).AsNoTracking()
             join community in context.Communities.AsNoTracking() on post.CommunityId equals community.Id
-            join membership in context.Memberships.AsNoTracking() on post.CommunityId equals membership.CommunityId
             join author in context.Users.AsNoTracking() on post.AuthorId equals author.Id
-            where membership.UserId == userId && (membership.ExpiresAt == null || membership.ExpiresAt > now) && !community.IsArchived
-                  && post.Status == PostStatus.Published && (post.ExpiresAt == null || post.ExpiresAt > now)
-                  && (!importantOnly || post.Importance != Importance.Normal)
-                  && (post.HiddenAt == null || post.AuthorId == userId)
+            where (!importantOnly || post.Importance != Importance.Normal) && (post.HiddenAt == null || post.AuthorId == userId)
             select new { post, author, community.Name };
 
         var total = await query.CountAsync(cancellationToken);
