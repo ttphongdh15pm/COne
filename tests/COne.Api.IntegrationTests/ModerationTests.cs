@@ -335,4 +335,23 @@ public sealed class ModerationTests(ApiFactory factory) : IClassFixture<ApiFacto
         (await s.Reporter.PostAsJsonAsync(PostUrl(s, "/comments"), new CreateCommentRequest("<p>Again</p>", commentId))).StatusCode
             .ShouldBe(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Keeping_with_a_warning_tells_reporters_action_was_taken_and_the_author_the_message_and_title()
+    {
+        using var s = await SetupAsync();
+        (await ReportAsync(s.Reporter, s, ReportReasons.Spam)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await ResolveAsync(s.Moderator, s, ModerationActions.Keep, new string('x', 201))).ShouldBe(HttpStatusCode.BadRequest);
+        (await ResolveAsync(s.Moderator, s, ModerationActions.Keep, "Keep it on topic.")).ShouldBe(HttpStatusCode.NoContent);
+
+        (await factory.CountNotificationsAsync(s.ReporterId, ModerationNotificationTypes.ActionTaken)).ShouldBe(1);
+        (await factory.CountNotificationsAsync(s.ReporterId, ModerationNotificationTypes.Kept)).ShouldBe(0);
+        using var scope = factory.Services.CreateScope();
+        var warning = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Notifications.AsNoTracking()
+            .SingleAsync(n => n.UserId == s.AuthorId && n.Type == ModerationNotificationTypes.Warning);
+        warning.Context.ShouldBe("Keep it on topic.");
+        warning.Title.ShouldBe("Buy cheap watches");
+        (await s.Bystander.GetAsync(PostUrl(s))).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 }
