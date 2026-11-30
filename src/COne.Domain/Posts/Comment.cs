@@ -70,6 +70,25 @@ public sealed class Comment : Entity, ISoftDeletable
         }
     }
 
+    /// <summary>FR-80, CT-100: hidden by a moderator; only the author and moderators still see it.</summary>
+    public DateTimeOffset? HiddenAt { get; private set; }
+
+    public Guid? HiddenBy { get; private set; }
+
+    public bool IsHidden => HiddenAt is not null;
+
+    public void Hide(Guid moderatorId, DateTimeOffset now)
+    {
+        HiddenBy = Guard.NotEmpty(moderatorId, nameof(moderatorId));
+        HiddenAt = Guard.Utc(now, nameof(now));
+    }
+
+    public void Unhide()
+    {
+        HiddenAt = null;
+        HiddenBy = null;
+    }
+
     public void MarkDeleted(DateTimeOffset deletedAt)
     {
         DeletedAt = Guard.Utc(deletedAt, nameof(deletedAt));

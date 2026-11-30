@@ -21,7 +21,7 @@ public sealed class PostReadRepository(AppDbContext context) : IPostReadReposito
     public Task<int> CountUnreadImportantAsync(Guid communityId, Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
         context.Posts.AsNoTracking()
             .Where(p => p.CommunityId == communityId && p.Status == PostStatus.Published && p.Importance != Importance.Normal
-                        && p.AuthorId != userId && (p.ExpiresAt == null || p.ExpiresAt > now)
+                        && p.AuthorId != userId && (p.ExpiresAt == null || p.ExpiresAt > now) && p.HiddenAt == null
                         && !context.PostReads.Any(r => r.PostId == p.Id && r.UserId == userId))
             .CountAsync(cancellationToken);
 

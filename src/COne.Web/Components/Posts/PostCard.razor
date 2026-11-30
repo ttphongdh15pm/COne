@@ -1,4 +1,5 @@
 @using COne.Web.Components.Files
+@using COne.Web.Components.Moderation
 @* One announcement in a feed or a preview (CT-030). The body is HTML cleaned by the Api (ADR-0006). *@
 @using COne.Web.Components.Communities
 @inject IConeApiClient Api
@@ -57,8 +58,27 @@
                 <RadzenButton class="post-edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="edit" Text="@T["Post_Edit"]"
                               Click="@(() => OnEdit.InvokeAsync(Post))" />
             }
+            @if (Post.CanReport)
+            {
+                <RadzenButton class="post-report" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="flag" Text="@T["Report_Button"]"
+                              Click="@(() => _reporting = !_reporting)" />
+            }
+            @if (Post.CanUnhide && !_shown)
+            {
+                <RadzenButton class="post-unhide" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="visibility" Text="@T["Hidden_Show"]"
+                              Click="UnhideAsync" />
+            }
             </RadzenStack>
         </RadzenStack>
+        @if (Post.IsHidden && !_shown)
+        {
+            @* CT-100: only the author and the moderators see a hidden post. *@
+            <RadzenBadge class="post-hidden" BadgeStyle="BadgeStyle.Warning" Text="@T["Hidden_Label"]" />
+        }
+        @if (_reporting)
+        {
+            <ReportForm CommunityId="@Post.CommunityId" PostId="@Post.Id" OnClose="@(() => _reporting = false)" />
+        }
         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 post-meta">
             @Post.AuthorName · @When
             @if (Post.EditedAt is not null)
@@ -167,6 +187,17 @@
 
     private bool _saved;
     private Guid _savedFor;
+    private bool _reporting;
+    private bool _shown;
+
+    private async Task UnhideAsync()
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.SetHiddenAsync(Post.CommunityId, Post.Id, null, false, CancellationToken.None));
+        if (status is { } code && (int)code < 300)
+        {
+            _shown = true;
+        }
+    }
 
     protected override void OnParametersSet()
     {

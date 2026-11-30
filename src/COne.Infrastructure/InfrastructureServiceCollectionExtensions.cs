@@ -4,6 +4,7 @@ using COne.Application.Communities;
 using COne.Application.Content;
 using COne.Application.Files;
 using COne.Application.Jobs;
+using COne.Application.Moderation;
 using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
@@ -49,6 +50,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton(AntivirusOptions.From(configuration));
         services.AddSingleton<IVirusScanner, ClamAvScanner>();
         services.AddScoped<IFileScanRepository, FileScanRepository>();
+        services.AddScoped<IModerationRepository, ModerationRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();

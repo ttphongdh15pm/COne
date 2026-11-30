@@ -67,7 +67,10 @@ public sealed record PostResponse(
     IReadOnlyList<ReactionResponse>? Reactions = null,
     bool CanReact = false,
     bool SavedByMe = false,
-    string? CoverScanStatus = null);
+    string? CoverScanStatus = null,
+    bool IsHidden = false,
+    bool CanReport = false,
+    bool CanUnhide = false);
 
 /// <summary>
 /// One emoji on a post or comment (CT-071). <see cref="People"/> holds up to 20 names, the current user first;

@@ -25,10 +25,11 @@ public interface IPostRepository
     /// Published posts, pinned first, newest first. <paramref name="channelId"/> null = whole community.
     /// <paramref name="expired"/> false = the feed (not expired at <paramref name="now"/>), true = the archive of expired posts.
     /// <paramref name="importantOnly"/> keeps important and urgent posts only (FR-27).
+    /// Posts hidden by a moderator (CT-100) are left out, except the viewer's own and for <paramref name="seeHidden"/>.
     /// </summary>
     Task<PostPage> ListPublishedAsync(
         Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken,
-        bool importantOnly = false);
+        bool importantOnly = false, Guid? viewerId = null, bool seeHidden = false);
 
     /// <summary>The author's drafts and scheduled posts.</summary>
     Task<IReadOnlyList<PostRow>> ListDraftsAsync(Guid communityId, Guid authorId, CancellationToken cancellationToken);

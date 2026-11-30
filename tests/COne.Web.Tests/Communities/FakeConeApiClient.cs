@@ -2,6 +2,7 @@ using System.Net;
 using COne.Contracts.Communities;
 using COne.Contracts.Content;
 using COne.Contracts.Files;
+using COne.Contracts.Moderation;
 using COne.Contracts.Notifications;
 using COne.Contracts.Posts;
 using COne.Contracts.Users;
@@ -264,6 +265,41 @@ internal sealed class FakeConeApiClient : IConeApiClient
         var items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return Task.FromResult(new ApiResult<PagedResponse<SavedItemResponse>>(
             HttpStatusCode.OK, new PagedResponse<SavedItemResponse>(items, matching.Count, page, pageSize)));
+    }
+
+    public List<(Guid PostId, Guid? CommentId, CreateReportRequest Request)> Reports { get; } = [];
+
+    public HttpStatusCode ReportStatus { get; set; } = HttpStatusCode.NoContent;
+
+    public List<ReportQueueItemResponse> ReportQueue { get; } = [];
+
+    public List<ResolveReportRequest> Resolutions { get; } = [];
+
+    public List<(Guid PostId, Guid? CommentId, bool Hidden)> HiddenChanges { get; } = [];
+
+    public Task<HttpStatusCode> ReportAsync(Guid communityId, Guid postId, Guid? commentId, CreateReportRequest request, CancellationToken cancellationToken)
+    {
+        Reports.Add((postId, commentId, request));
+        return Task.FromResult(ReportStatus);
+    }
+
+    public Task<ApiResult<List<ReportQueueItemResponse>>> ListReportsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult(new ApiResult<List<ReportQueueItemResponse>>(HttpStatusCode.OK, [.. ReportQueue]));
+
+    public Task<ApiResult<ReportCountResponse>> CountReportsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        Task.FromResult(new ApiResult<ReportCountResponse>(HttpStatusCode.OK, new ReportCountResponse(ReportQueue.Count)));
+
+    public Task<HttpStatusCode> ResolveReportAsync(Guid communityId, ResolveReportRequest request, CancellationToken cancellationToken)
+    {
+        Resolutions.Add(request);
+        ReportQueue.RemoveAll(i => i.TargetId == (request.CommentId ?? request.PostId));
+        return Task.FromResult(HttpStatusCode.NoContent);
+    }
+
+    public Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken)
+    {
+        HiddenChanges.Add((postId, commentId, hidden));
+        return Task.FromResult(HttpStatusCode.NoContent);
     }
 
     public List<EmailSubscriptionResponse> EmailSubscriptions { get; } = [];

@@ -1,5 +1,6 @@
 using COne.Application.Communities;
 using COne.Application.Files;
+using COne.Application.Moderation;
 using COne.Application.Posts;
 using COne.Domain.Notifications;
 
@@ -32,6 +33,9 @@ public static class NotificationEmailPolicy
         FileScanNotificationTypes.Infected,
         FileScanNotificationTypes.InfectedAdmin,
         FileScanNotificationTypes.ScanFailed,
+
+        // CT-100: a moderator's warning reaches the author by email too.
+        ModerationNotificationTypes.Warning,
     };
 
     public static IReadOnlyCollection<string> Types => EmailTypes;

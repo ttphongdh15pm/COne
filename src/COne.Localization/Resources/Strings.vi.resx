@@ -945,4 +945,103 @@
   <data name="Email_SecurityAlwaysSent" xml:space="preserve">
     <value>Cảnh báo bảo mật cho quản trị viên luôn được gửi qua email.</value>
   </data>
+  <data name="Notification_ReportActionTaken" xml:space="preserve">
+    <value>Người kiểm duyệt đã xử lý nội dung bạn báo cáo trong bài "{0}". Cảm ơn bạn.</value>
+  </data>
+  <data name="Notification_ReportKept" xml:space="preserve">
+    <value>Người kiểm duyệt đã xem nội dung bạn báo cáo trong bài "{0}" và không thấy vi phạm.</value>
+  </data>
+  <data name="Notification_ModerationWarning" xml:space="preserve">
+    <value>Người kiểm duyệt nhắc nhở bạn về nội dung trong bài "{0}": {1}</value>
+  </data>
+  <data name="NotificationType_ModerationWarning" xml:space="preserve">
+    <value>Nhắc nhở từ người kiểm duyệt</value>
+  </data>
+  <data name="Report_Button" xml:space="preserve">
+    <value>Báo cáo</value>
+  </data>
+  <data name="Report_Title" xml:space="preserve">
+    <value>Báo cáo cho người kiểm duyệt</value>
+  </data>
+  <data name="Report_Reason_Spam" xml:space="preserve">
+    <value>Spam</value>
+  </data>
+  <data name="Report_Reason_Harassment" xml:space="preserve">
+    <value>Quấy rối</value>
+  </data>
+  <data name="Report_Reason_Inappropriate" xml:space="preserve">
+    <value>Không phù hợp</value>
+  </data>
+  <data name="Report_Reason_Misinformation" xml:space="preserve">
+    <value>Thông tin sai lệch</value>
+  </data>
+  <data name="Report_Reason_Other" xml:space="preserve">
+    <value>Lý do khác</value>
+  </data>
+  <data name="Report_Note" xml:space="preserve">
+    <value>Ghi chú cho người kiểm duyệt (không bắt buộc)</value>
+  </data>
+  <data name="Report_NoteRequired" xml:space="preserve">
+    <value>Cho người kiểm duyệt biết vấn đề là gì</value>
+  </data>
+  <data name="Report_Send" xml:space="preserve">
+    <value>Gửi báo cáo</value>
+  </data>
+  <data name="Report_Sent" xml:space="preserve">
+    <value>Cảm ơn bạn. Người kiểm duyệt sẽ xem xét.</value>
+  </data>
+  <data name="Report_Already" xml:space="preserve">
+    <value>Bạn đã báo cáo nội dung này rồi.</value>
+  </data>
+  <data name="Report_Close" xml:space="preserve">
+    <value>Đóng</value>
+  </data>
+  <data name="Hidden_Label" xml:space="preserve">
+    <value>Đã bị người kiểm duyệt ẩn</value>
+  </data>
+  <data name="Hidden_Show" xml:space="preserve">
+    <value>Hiện lại</value>
+  </data>
+  <data name="Reports_Title" xml:space="preserve">
+    <value>Báo cáo vi phạm</value>
+  </data>
+  <data name="Reports_LinkCount" xml:space="preserve">
+    <value>Báo cáo vi phạm ({0})</value>
+  </data>
+  <data name="Reports_Back" xml:space="preserve">
+    <value>Quay lại cộng đồng</value>
+  </data>
+  <data name="Reports_Forbidden" xml:space="preserve">
+    <value>Chỉ người kiểm duyệt mới xem được báo cáo.</value>
+  </data>
+  <data name="Reports_Empty" xml:space="preserve">
+    <value>Không có gì cần xem xét.</value>
+  </data>
+  <data name="Reports_Post" xml:space="preserve">
+    <value>Bài viết của {0}</value>
+  </data>
+  <data name="Reports_Comment" xml:space="preserve">
+    <value>Bình luận của {0}</value>
+  </data>
+  <data name="Reports_Count" xml:space="preserve">
+    <value>{0} báo cáo</value>
+  </data>
+  <data name="Reports_Notes" xml:space="preserve">
+    <value>Ghi chú của người báo cáo</value>
+  </data>
+  <data name="Reports_Warning" xml:space="preserve">
+    <value>Lời nhắc gửi tác giả (không bắt buộc, gửi kèm quyết định)</value>
+  </data>
+  <data name="Reports_Keep" xml:space="preserve">
+    <value>Giữ lại</value>
+  </data>
+  <data name="Reports_Hide" xml:space="preserve">
+    <value>Ẩn</value>
+  </data>
+  <data name="Reports_Delete" xml:space="preserve">
+    <value>Xóa</value>
+  </data>
+  <data name="Reports_Done" xml:space="preserve">
+    <value>Đã xong. Người báo cáo đã được thông báo.</value>
+  </data>
 </root>

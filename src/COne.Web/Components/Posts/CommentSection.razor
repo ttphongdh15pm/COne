@@ -2,6 +2,7 @@
 @using System.Net
 @using COne.Contracts.Content
 @using COne.Web.Components.Communities
+@using COne.Web.Components.Moderation
 @implements IAsyncDisposable
 @inject IConeApiClient Api
 @inject IFeedEvents FeedEvents
@@ -88,6 +89,7 @@
     private Guid? _replyTo;
     private Guid? _editing;
     private Guid? _confirmDelete;
+    private Guid? _reporting;
     private bool _busy;
     private string? _message;
 
@@ -115,6 +117,11 @@
             }
             else
             {
+                @if (comment.IsHidden)
+                {
+                    @* CT-100: only the author and the moderators see a hidden comment. *@
+                    <RadzenBadge class="comment-hidden" BadgeStyle="BadgeStyle.Warning" Text="@T["Hidden_Label"]" />
+                }
                 <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 comment-meta">
                     <strong>@comment.AuthorName</strong> · @LocalTime.Format(comment.CreatedAt, TimeZoneId, T.Culture)
                     @if (comment.EditedAt is not null)
@@ -147,6 +154,16 @@
                         <RadzenButton class="comment-edit" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Post_Edit"]"
                                       Click="@(() => StartEdit(comment))" />
                     }
+                    @if (comment.CanReport)
+                    {
+                        <RadzenButton class="comment-report" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Report_Button"]"
+                                      Click="@(() => _reporting = _reporting == comment.Id ? null : comment.Id)" />
+                    }
+                    @if (comment.CanUnhide)
+                    {
+                        <RadzenButton class="comment-unhide" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" Text="@T["Hidden_Show"]"
+                                      Click="@(() => UnhideAsync(comment.Id))" />
+                    }
                     @if (comment.CanDelete)
                     {
                         @if (_confirmDelete == comment.Id)
@@ -161,9 +178,22 @@
                         }
                     }
                 </RadzenStack>
+                @if (_reporting == comment.Id)
+                {
+                    <ReportForm CommunityId="@CommunityId" PostId="@PostId" CommentId="@comment.Id" OnClose="@(() => _reporting = null)" />
+                }
             }
         </article>
     };
+
+    private async Task UnhideAsync(Guid commentId)
+    {
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.SetHiddenAsync(CommunityId, PostId, commentId, false, CancellationToken.None));
+        if (status is { } code && (int)code < 300)
+        {
+            await LoadAsync();
+        }
+    }
 
     private void StartReply(CommentResponse comment)
     {

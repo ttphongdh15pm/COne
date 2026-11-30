@@ -35,6 +35,7 @@ public sealed class BookmarkRepository(AppDbContext context) : IBookmarkReposito
             join community in context.Communities.AsNoTracking() on post.CommunityId equals community.Id
             join membership in context.Memberships.AsNoTracking() on new { post.CommunityId, bookmark.UserId } equals new { membership.CommunityId, membership.UserId }
             where bookmark.UserId == userId && bookmark.TargetType == BookmarkTarget.Post && post.Status == PostStatus.Published
+                  && (post.HiddenAt == null || post.AuthorId == userId)
                   && (membership.ExpiresAt == null || membership.ExpiresAt > now)
             select new { bookmark, post, community };
 

@@ -75,6 +75,7 @@ public sealed class NotificationEmailRepository(AppDbContext context) : INotific
         var current = await (from post in context.Posts.AsNoTracking()
                              join membership in context.Memberships.AsNoTracking() on post.CommunityId equals membership.CommunityId
                              where postIds.Contains(post.Id) && membership.UserId == userId
+                                   && (post.HiddenAt == null || post.AuthorId == userId)
                                    && (membership.ExpiresAt == null || membership.ExpiresAt > now)
                              select post.Id)
             .ToListAsync(cancellationToken);

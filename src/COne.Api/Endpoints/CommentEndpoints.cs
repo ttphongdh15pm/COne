@@ -94,23 +94,31 @@ public static class CommentEndpoints
         {
             var comment = row.Comment;
             var mine = comment.AuthorId == userId;
+
+            // CT-100: a hidden comment looks deleted to everyone but its author and the moderators.
+            var gone = comment.IsDeleted || list.IsConcealed(comment, userId);
             return new CommentResponse(
                 comment.Id,
                 comment.PostId,
                 comment.ParentId,
                 comment.AuthorId,
                 row.Author.DisplayName,
-                comment.IsDeleted ? string.Empty : comment.BodyHtml,
+                gone ? string.Empty : comment.BodyHtml,
                 comment.CreatedAt,
                 comment.EditedAt,
-                comment.IsDeleted,
-                mine && !comment.IsDeleted && list.CanComment,
-                !comment.IsDeleted && (mine || list.CanModerate),
-                replies);
+                gone,
+                mine && !gone && list.CanComment,
+                !gone && (mine || list.CanModerate),
+                replies)
+            {
+                IsHidden = !gone && comment.IsHidden,
+                CanReport = !gone && !mine,
+                CanUnhide = !gone && comment.IsHidden && list.CanSeeHidden,
+            };
         }
 
         var threads = list.Threads.Select(t => Map(t.Comment, [.. t.Replies.Select(r => Map(r, []))])).ToList();
-        var count = list.Threads.Sum(t => (t.Comment.Comment.IsDeleted ? 0 : 1) + t.Replies.Count);
+        var count = list.Threads.Sum(t => (t.Comment.Comment.IsDeleted || list.IsConcealed(t.Comment.Comment, userId) ? 0 : 1) + t.Replies.Count);
         return new CommentListResponse(list.Post.Id, !list.Post.CommentsDisabled, list.CanComment, list.CanToggle, count, threads);
     }
 

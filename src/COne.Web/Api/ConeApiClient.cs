@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using COne.Contracts.Communities;
 using COne.Contracts.Content;
 using COne.Contracts.Files;
+using COne.Contracts.Moderation;
 using COne.Contracts.Notifications;
 using COne.Contracts.Posts;
 using COne.Contracts.Users;
@@ -103,6 +104,19 @@ public interface IConeApiClient
 
     /// <summary>The email types the current user can stop, and whether they still get them (CT-080).</summary>
     Task<ApiResult<List<EmailSubscriptionResponse>>> ListEmailSubscriptionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>CT-100: reports a post, or a comment when <paramref name="commentId"/> is set. 409 when already reported or own.</summary>
+    Task<HttpStatusCode> ReportAsync(Guid communityId, Guid postId, Guid? commentId, CreateReportRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The moderators' queue; 403 for others.</summary>
+    Task<ApiResult<List<ReportQueueItemResponse>>> ListReportsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<ApiResult<ReportCountResponse>> CountReportsAsync(Guid communityId, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> ResolveReportAsync(Guid communityId, ResolveReportRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Hides a post (or a comment) or shows it again; moderators only.</summary>
+    Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken);
 
     /// <summary>Starts or stops one email type; 404 for types that cannot be stopped (urgent posts).</summary>
     Task<HttpStatusCode> SetEmailSubscriptionAsync(string type, bool subscribed, CancellationToken cancellationToken);
@@ -367,6 +381,33 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
         return SendAsync<PagedResponse<SavedItemResponse>>(HttpMethod.Get, $"api/me/bookmarks?{query}", null, cancellationToken);
     }
+
+    public Task<HttpStatusCode> ReportAsync(Guid communityId, Guid postId, Guid? commentId, CreateReportRequest request, CancellationToken cancellationToken) =>
+        SendForStatusAsync(
+            HttpMethod.Post,
+            commentId is { } comment
+                ? $"api/communities/{communityId}/posts/{postId}/comments/{comment}/reports"
+                : $"api/communities/{communityId}/posts/{postId}/reports",
+            request,
+            cancellationToken);
+
+    public Task<ApiResult<List<ReportQueueItemResponse>>> ListReportsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        SendAsync<List<ReportQueueItemResponse>>(HttpMethod.Get, $"api/communities/{communityId}/reports", null, cancellationToken);
+
+    public Task<ApiResult<ReportCountResponse>> CountReportsAsync(Guid communityId, CancellationToken cancellationToken) =>
+        SendAsync<ReportCountResponse>(HttpMethod.Get, $"api/communities/{communityId}/reports/count", null, cancellationToken);
+
+    public Task<HttpStatusCode> ResolveReportAsync(Guid communityId, ResolveReportRequest request, CancellationToken cancellationToken) =>
+        SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/reports/resolve", request, cancellationToken);
+
+    public Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken) =>
+        SendForStatusAsync(
+            hidden ? HttpMethod.Put : HttpMethod.Delete,
+            commentId is { } comment
+                ? $"api/communities/{communityId}/posts/{postId}/comments/{comment}/hidden"
+                : $"api/communities/{communityId}/posts/{postId}/hidden",
+            null,
+            cancellationToken);
 
     public Task<ApiResult<List<EmailSubscriptionResponse>>> ListEmailSubscriptionsAsync(CancellationToken cancellationToken) =>
         SendAsync<List<EmailSubscriptionResponse>>(HttpMethod.Get, "api/me/email-subscriptions", null, cancellationToken);

@@ -3,6 +3,7 @@ using COne.Application.Bookmarks;
 using COne.Application.Communities;
 using COne.Application.Files;
 using COne.Application.Jobs;
+using COne.Application.Moderation;
 using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
@@ -34,6 +35,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<EmailSubscriptionService>();
         services.AddScoped<FileScanJob>();
         services.AddScoped<FileScanService>();
+        services.AddScoped<ModerationService>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();

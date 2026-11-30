@@ -113,6 +113,9 @@ public sealed class PostNotificationJobTests
             COne.Application.Files.FileScanNotificationTypes.Infected,
             COne.Application.Files.FileScanNotificationTypes.InfectedAdmin,
             COne.Application.Files.FileScanNotificationTypes.ScanFailed,
+            COne.Application.Moderation.ModerationNotificationTypes.ActionTaken,
+            COne.Application.Moderation.ModerationNotificationTypes.Kept,
+            COne.Application.Moderation.ModerationNotificationTypes.Warning,
         ];
 
         NotificationTexts.KnownTypes.Order().ShouldBe(types.Order());

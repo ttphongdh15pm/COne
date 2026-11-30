@@ -258,6 +258,13 @@ General rules:
 - An expired Guest (`expires_at`) counts as not a member.
 - Without permission the Api returns 403. Not found, or a community the user may not see, returns 404 (without revealing that the community exists).
 
+### TS-6.4 Moderation (CT-100, FR-80)
+
+- Members report a post or comment (`ReportContent`) with a reason (Spam, Harassment, Inappropriate, Misinformation, Other + note) into `content_reports`. One open report per person and item; nobody reports their own content.
+- Moderators and owners (`HandleReports`) see one queue entry per reported item, with reasons and notes but **not who reported**. Their decision (keep, hide or delete, optionally with a warning of at most 200 characters) closes every open report of the item.
+- **Hidden** (`posts.hidden_at`, `comments.hidden_at`): left out of feeds, post pages, Saved, the unread count, email and comment lists, except for the author and `HandleReports`; a hidden comment looks deleted to others (a placeholder while it has replies). Moderators show it again with `DELETE .../hidden`.
+- Reporters get `report.resolved.action` or `report.resolved.kept` (in-app), never which action; a warned author gets `moderation.warning` (in-app and email) with the moderator's message.
+
 ---
 
 ## TS-7. Data

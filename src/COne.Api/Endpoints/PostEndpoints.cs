@@ -106,15 +106,19 @@ public static class PostEndpoints
         var user = http.GetCurrentUser();
         var current = Math.Max(page ?? 1, 1);
         var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, PostService.MaxPageSize);
-        var result = await posts.ListAsync(communityId, channelId, current, size, ct, archive, importantOnly);
+        var result = await posts.ListAsync(user, communityId, channelId, current, size, ct, archive, importantOnly);
         var canEditAny = await posts.CanEditAnyAsync(user, communityId, ct);
 
         // A post counts as seen once it is opened (POST .../view), not when the feed lists it (CT-034).
         var reads = http.RequestServices.GetRequiredService<ReadService>();
         var confirmed = await reads.ListConfirmedAsync(user, [.. result.Items.Select(r => r.Post.Id)], ct);
         var canViewAnyStats = await reads.CanViewAnyStatsAsync(user, communityId, ct);
+        var canModerate = await posts.CanSeeHiddenAsync(user, communityId, ct);
         var items = await WithReactionsAsync(
-            [.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny, confirmed.Contains(r.Post.Id), canViewAnyStats))], communityId, http, ct);
+            [.. result.Items.Select(r => files.ToResponse(r, user.UserId, canEditAny, confirmed.Contains(r.Post.Id), canViewAnyStats, canModerate))],
+            communityId,
+            http,
+            ct);
         return Results.Ok(new PagedResponse<PostResponse>(items, result.Total, current, size));
     }
 
@@ -346,7 +350,12 @@ public static class PostEndpoints
         var reads = http.RequestServices.GetRequiredService<ReadService>();
         var confirmed = (await reads.ListConfirmedAsync(user, [row.Post.Id], ct)).Contains(row.Post.Id);
         var response = files.ToResponse(
-            row, user.UserId, row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct), confirmed, await reads.CanViewAnyStatsAsync(user, communityId, ct));
+            row,
+            user.UserId,
+            row.Post.IsPublished && await posts.CanEditAnyAsync(user, communityId, ct),
+            confirmed,
+            await reads.CanViewAnyStatsAsync(user, communityId, ct),
+            await posts.CanSeeHiddenAsync(user, communityId, ct));
         return Results.Ok((await WithReactionsAsync([response], communityId, http, ct))[0]);
     }
 

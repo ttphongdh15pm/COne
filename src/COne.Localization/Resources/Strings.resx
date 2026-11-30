@@ -945,4 +945,103 @@
   <data name="Email_SecurityAlwaysSent" xml:space="preserve">
     <value>Security alerts for administrators are always sent by email.</value>
   </data>
+  <data name="Notification_ReportActionTaken" xml:space="preserve">
+    <value>A moderator took action on what you reported in "{0}". Thank you.</value>
+  </data>
+  <data name="Notification_ReportKept" xml:space="preserve">
+    <value>A moderator reviewed what you reported in "{0}" and found no rule was broken.</value>
+  </data>
+  <data name="Notification_ModerationWarning" xml:space="preserve">
+    <value>A moderator warned you about your content in "{0}": {1}</value>
+  </data>
+  <data name="NotificationType_ModerationWarning" xml:space="preserve">
+    <value>Warnings from moderators</value>
+  </data>
+  <data name="Report_Button" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="Report_Title" xml:space="preserve">
+    <value>Report this to the moderators</value>
+  </data>
+  <data name="Report_Reason_Spam" xml:space="preserve">
+    <value>Spam</value>
+  </data>
+  <data name="Report_Reason_Harassment" xml:space="preserve">
+    <value>Harassment</value>
+  </data>
+  <data name="Report_Reason_Inappropriate" xml:space="preserve">
+    <value>Inappropriate</value>
+  </data>
+  <data name="Report_Reason_Misinformation" xml:space="preserve">
+    <value>Misinformation</value>
+  </data>
+  <data name="Report_Reason_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Report_Note" xml:space="preserve">
+    <value>Note for the moderators (optional)</value>
+  </data>
+  <data name="Report_NoteRequired" xml:space="preserve">
+    <value>Tell the moderators what is wrong</value>
+  </data>
+  <data name="Report_Send" xml:space="preserve">
+    <value>Send report</value>
+  </data>
+  <data name="Report_Sent" xml:space="preserve">
+    <value>Thank you. The moderators will look at it.</value>
+  </data>
+  <data name="Report_Already" xml:space="preserve">
+    <value>You already reported this.</value>
+  </data>
+  <data name="Report_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Hidden_Label" xml:space="preserve">
+    <value>Hidden by a moderator</value>
+  </data>
+  <data name="Hidden_Show" xml:space="preserve">
+    <value>Show again</value>
+  </data>
+  <data name="Reports_Title" xml:space="preserve">
+    <value>Reports</value>
+  </data>
+  <data name="Reports_LinkCount" xml:space="preserve">
+    <value>Reports ({0})</value>
+  </data>
+  <data name="Reports_Back" xml:space="preserve">
+    <value>Back to the community</value>
+  </data>
+  <data name="Reports_Forbidden" xml:space="preserve">
+    <value>Only moderators can see reports.</value>
+  </data>
+  <data name="Reports_Empty" xml:space="preserve">
+    <value>Nothing to review.</value>
+  </data>
+  <data name="Reports_Post" xml:space="preserve">
+    <value>Post by {0}</value>
+  </data>
+  <data name="Reports_Comment" xml:space="preserve">
+    <value>Comment by {0}</value>
+  </data>
+  <data name="Reports_Count" xml:space="preserve">
+    <value>{0} reports</value>
+  </data>
+  <data name="Reports_Notes" xml:space="preserve">
+    <value>Notes from reporters</value>
+  </data>
+  <data name="Reports_Warning" xml:space="preserve">
+    <value>Warning to the author (optional, sent with your decision)</value>
+  </data>
+  <data name="Reports_Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Reports_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Reports_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Reports_Done" xml:space="preserve">
+    <value>Done. The reporters have been told.</value>
+  </data>
 </root>

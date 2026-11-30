@@ -1,0 +1,94 @@
+@* Reports a post or comment to the community's moderators (FR-80, CT-100). The author never learns who reported it. *@
+@using System.Net
+@using COne.Contracts.Moderation
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<RadzenCard Variant="Variant.Outlined" class="report-form">
+    <RadzenStack Gap="0.5rem">
+        <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">@T["Report_Title"]</RadzenText>
+        @if (_done is { } done)
+        {
+            <RadzenAlert class="report-result" AlertStyle="@(done == "Report_Sent" ? AlertStyle.Success : AlertStyle.Warning)" Variant="Variant.Flat"
+                         AllowClose="false">@T[done]</RadzenAlert>
+            <RadzenButton class="report-close" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Report_Close"]" Click="CloseAsync" />
+        }
+        else
+        {
+            <RadzenRadioButtonList TValue="string" @bind-Value="_reason" Orientation="Orientation.Vertical" class="report-reasons"
+                                   aria-label="@T["Report_Title"]">
+                <Items>
+                    @foreach (var reason in ReportReasons.All)
+                    {
+                        <RadzenRadioButtonListItem TValue="string" Value="@reason" Text="@T[$"Report_Reason_{reason}"]" />
+                    }
+                </Items>
+            </RadzenRadioButtonList>
+            <RadzenTextArea class="report-note" @bind-Value="_note" MaxLength="500" Rows="2" Style="width: 100%"
+                            Placeholder="@T[_reason == ReportReasons.Other ? "Report_NoteRequired" : "Report_Note"]" aria-label="@T["Report_Note"]" />
+            @if (_error is not null)
+            {
+                <RadzenText class="report-error rz-color-danger rz-m-0" TextStyle="TextStyle.Caption">@T[_error]</RadzenText>
+            }
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                <RadzenButton class="report-send" Size="ButtonSize.Small" Text="@T["Report_Send"]" IsBusy="@_busy" Disabled="@(!CanSend)" Click="SendAsync" />
+                <RadzenButton class="report-cancel" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="CloseAsync" />
+            </RadzenStack>
+        }
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid CommunityId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid PostId { get; set; }
+
+    /// <summary>Set to report a comment of the post instead of the post.</summary>
+    [Parameter]
+    public Guid? CommentId { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private string? _reason;
+    private string? _note;
+    private string? _error;
+    private string? _done;
+    private bool _busy;
+
+    // "Other" says nothing on its own (FR-80).
+    private bool CanSend => _reason is not null && (_reason != ReportReasons.Other || !string.IsNullOrWhiteSpace(_note));
+
+    private async Task SendAsync()
+    {
+        if (!CanSend || _reason is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        var status = await SessionGuard.RunAsync(
+            Navigation, () => Api.ReportAsync(CommunityId, PostId, CommentId, new CreateReportRequest(_reason, _note), CancellationToken.None));
+        _busy = false;
+        switch (status)
+        {
+            case HttpStatusCode.NoContent or HttpStatusCode.OK:
+                _done = "Report_Sent";
+                break;
+            case HttpStatusCode.Conflict:
+                _done = "Report_Already";
+                break;
+            case null:
+                break;
+            default:
+                _error = "Community_Error";
+                break;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

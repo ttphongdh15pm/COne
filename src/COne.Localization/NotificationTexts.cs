@@ -27,6 +27,9 @@ public static class NotificationTexts
         ["file.infected"] = "Notification_FileInfected",
         ["file.infected.admin"] = "Notification_FileInfectedAdmin",
         ["file.scan.failed"] = "Notification_FileScanFailed",
+        ["report.resolved.action"] = "Notification_ReportActionTaken",
+        ["report.resolved.kept"] = "Notification_ReportKept",
+        ["moderation.warning"] = "Notification_ModerationWarning",
     };
 
     private static readonly Dictionary<string, string> NameKeys = new(StringComparer.Ordinal)
@@ -39,6 +42,7 @@ public static class NotificationTexts
         ["file.infected"] = "NotificationType_FileInfected",
         ["file.infected.admin"] = "NotificationType_FileInfectedAdmin",
         ["file.scan.failed"] = "NotificationType_FileScanFailed",
+        ["moderation.warning"] = "NotificationType_ModerationWarning",
     };
 
     /// <summary>Types with a display name: the ones sent by email, which people can stop (CT-080).</summary>

@@ -13,7 +13,20 @@ public sealed record CommentThread(CommentRow Comment, IReadOnlyList<CommentRow>
 /// <param name="CanComment">The user may write now (Comment permission and comments turned on).</param>
 /// <param name="CanModerate">The user may delete anyone's comment.</param>
 /// <param name="CanToggle">The user may turn comments on or off for the post.</param>
-public sealed record CommentList(Post Post, IReadOnlyList<CommentThread> Threads, bool CanComment, bool CanModerate, bool CanToggle);
+/// <param name="CanSeeHidden">The user handles reports (CT-100): hidden comments are shown to them, labelled.</param>
+public sealed record CommentList(
+    Post Post, IReadOnlyList<CommentThread> Threads, bool CanComment, bool CanModerate, bool CanToggle, bool CanSeeHidden = false)
+{
+    /// <summary>
+    /// CT-100: a comment hidden by a moderator counts as deleted for everyone but its author and the moderators, so a
+    /// hidden comment with replies stays as a placeholder.
+    /// </summary>
+    public bool IsConcealed(Comment comment, Guid userId)
+    {
+        ArgumentNullException.ThrowIfNull(comment);
+        return comment.IsHidden && !CanSeeHidden && comment.AuthorId != userId;
+    }
+}
 
 public sealed record CommentOutcome(PostStatusCode Status, Comment? Comment = null);
 
@@ -35,16 +48,25 @@ public sealed class CommentService(
             return (PostStatusCode.NotFound, null);
         }
 
+        var canSeeHidden = await AllowedAsync(user, communityId, CommunityPermission.HandleReports, cancellationToken).ConfigureAwait(false);
+        if (post.IsHidden && post.AuthorId != user.UserId && !canSeeHidden)
+        {
+            return (PostStatusCode.NotFound, null);
+        }
+
+        var visibility = new CommentList(post, [], false, false, false, canSeeHidden);
+        bool Gone(Comment comment) => comment.IsDeleted || visibility.IsConcealed(comment, user.UserId);
+
         var rows = await comments.ListAsync(postId, cancellationToken).ConfigureAwait(false);
-        var replies = rows.Where(r => r.Comment.ParentId is not null && !r.Comment.IsDeleted).ToLookup(r => r.Comment.ParentId);
+        var replies = rows.Where(r => r.Comment.ParentId is not null && !Gone(r.Comment)).ToLookup(r => r.Comment.ParentId);
         var threads = rows
-            .Where(r => r.Comment.ParentId is null && (!r.Comment.IsDeleted || replies[r.Comment.Id].Any()))
+            .Where(r => r.Comment.ParentId is null && (!Gone(r.Comment) || replies[r.Comment.Id].Any()))
             .Select(r => new CommentThread(r, [.. replies[r.Comment.Id]]))
             .ToList();
         var canModerate = await AllowedAsync(user, communityId, CommunityPermission.DeleteAnyComment, cancellationToken).ConfigureAwait(false);
         var canComment = !post.CommentsDisabled && await AllowedAsync(user, communityId, CommunityPermission.Comment, cancellationToken).ConfigureAwait(false);
         var canToggle = await CanToggleAsync(user, post, cancellationToken).ConfigureAwait(false);
-        return (PostStatusCode.Ok, new CommentList(post, threads, canComment, canModerate, canToggle));
+        return (PostStatusCode.Ok, visibility with { Threads = threads, CanComment = canComment, CanModerate = canModerate, CanToggle = canToggle });
     }
 
     /// <summary>Conflict when comments are turned off; Invalid when the text is empty or too long.</summary>

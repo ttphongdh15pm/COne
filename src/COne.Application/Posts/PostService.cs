@@ -241,17 +241,34 @@ public sealed class PostService(
     {
         ArgumentNullException.ThrowIfNull(user);
         var row = await posts.FindRowAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        return row is not null && (row.Post.IsPublished || row.Post.AuthorId == user.UserId) ? row : null;
+        if (row is null || (!row.Post.IsPublished && row.Post.AuthorId != user.UserId))
+        {
+            return null;
+        }
+
+        // CT-100: a hidden post is seen by its author and the moderators only.
+        return !row.Post.IsHidden || row.Post.AuthorId == user.UserId || await CanSeeHiddenAsync(user, communityId, cancellationToken).ConfigureAwait(false)
+            ? row
+            : null;
     }
 
+    /// <summary>Moderators and owners (HandleReports) see posts and comments hidden by a moderator (CT-100).</summary>
+    public async Task<bool> CanSeeHiddenAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken) =>
+        await authorizer.AuthorizeAsync(user, communityId, CommunityPermission.HandleReports, null, cancellationToken).ConfigureAwait(false)
+        == AuthorizationOutcome.Allowed;
+
     /// <summary>The feed, or with <paramref name="archive"/> the posts that expired (FR-21: hidden from the feed, still findable).</summary>
-    public Task<PostPage> ListAsync(
-        Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool archive = false, bool importantOnly = false)
+    public async Task<PostPage> ListAsync(
+        CurrentUser user, Guid communityId, Guid? channelId, int page, int pageSize, CancellationToken cancellationToken, bool archive = false,
+        bool importantOnly = false)
     {
+        ArgumentNullException.ThrowIfNull(user);
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-        return posts.ListPublishedAsync(
-            communityId, channelId, archive, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, cancellationToken, importantOnly);
+        var seeHidden = await CanSeeHiddenAsync(user, communityId, cancellationToken).ConfigureAwait(false);
+        return await posts.ListPublishedAsync(
+            communityId, channelId, archive, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, cancellationToken, importantOnly,
+            user.UserId, seeHidden).ConfigureAwait(false);
     }
 
     /// <summary>

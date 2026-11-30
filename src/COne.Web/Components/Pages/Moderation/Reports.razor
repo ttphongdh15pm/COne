@@ -1,0 +1,129 @@
+@page "/communities/{CommunityId:guid}/reports"
+@using System.Net
+@using COne.Contracts.Moderation
+@using COne.Web.Components.Communities
+@using COne.Web.Components.RichText
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+@* The moderators' queue (FR-80, CT-100): one entry per reported post or comment, oldest first. Who reported is not shown. *@
+<PageTitle>@T["Reports_Title"] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Reports_Title"]</RadzenText>
+<RadzenLink Path="@($"communities/{CommunityId}")" Text="@T["Reports_Back"]" />
+
+@if (_loading)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+}
+else if (_forbidden)
+{
+    <RadzenAlert id="reports-forbidden" AlertStyle="AlertStyle.Warning" AllowClose="false" Variant="Variant.Flat">@T["Reports_Forbidden"]</RadzenAlert>
+}
+else if (_items.Count == 0)
+{
+    <RadzenAlert id="reports-empty" AlertStyle="AlertStyle.Info" AllowClose="false" Variant="Variant.Flat">@T["Reports_Empty"]</RadzenAlert>
+}
+else
+{
+    <RadzenStack Gap="1rem" class="rz-mt-4">
+        @foreach (var item in _items)
+        {
+            var current = item;
+            <RadzenCard Variant="Variant.Outlined" class="report-item" id="@($"report-{item.TargetId}")">
+                <RadzenStack Gap="0.5rem">
+                    <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-m-0">
+                        @T.Format(item.TargetType == ReportTargets.Comment ? "Reports_Comment" : "Reports_Post", item.AuthorName)
+                        · <RadzenLink Path="@($"communities/{CommunityId}/posts/{item.PostId}")" Text="@item.PostTitle" />
+                    </RadzenText>
+                    @if (item.CommentHtml is { } comment)
+                    {
+                        <RichTextView Html="@comment" class="report-comment" />
+                    }
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" Wrap="FlexWrap.Wrap" class="report-reasons">
+                        <RadzenBadge BadgeStyle="BadgeStyle.Danger" Text="@T.Format("Reports_Count", item.ReportCount)" />
+                        @foreach (var reason in item.Reasons)
+                        {
+                            <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@($"{T[$"Report_Reason_{reason.Reason}"]} × {reason.Count}")" />
+                        }
+                        @if (item.IsHidden)
+                        {
+                            <RadzenBadge BadgeStyle="BadgeStyle.Warning" Text="@T["Hidden_Label"]" />
+                        }
+                    </RadzenStack>
+                    @if (item.Notes.Count > 0)
+                    {
+                        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@T["Reports_Notes"]</RadzenText>
+                        <ul class="report-notes">
+                            @foreach (var note in item.Notes)
+                            {
+                                <li>@note</li>
+                            }
+                        </ul>
+                    }
+                    <RadzenTextArea class="report-warning" Value="@Warning(item)" ValueChanged="@((string v) => _warnings[current.TargetId] = v)" MaxLength="200" Rows="2"
+                                    Style="width: 100%" Placeholder="@T["Reports_Warning"]" aria-label="@T["Reports_Warning"]" />
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                        <RadzenButton class="report-keep" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="check" Text="@T["Reports_Keep"]"
+                                      Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Keep))" />
+                        <RadzenButton class="report-hide" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Icon="visibility_off" Text="@T["Reports_Hide"]"
+                                      Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Hide))" />
+                        <RadzenButton class="report-delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="delete" Text="@T["Reports_Delete"]"
+                                      Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Delete))" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenCard>
+        }
+    </RadzenStack>
+}
+@if (_message is not null)
+{
+    <RadzenAlert id="reports-message" class="rz-mt-4" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" AllowClose="false" Variant="Variant.Flat">@T[_message]</RadzenAlert>
+}
+
+@code {
+    [Parameter]
+    public Guid CommunityId { get; set; }
+
+    private List<ReportQueueItemResponse> _items = [];
+    private readonly Dictionary<Guid, string> _warnings = [];
+    private bool _loading = true;
+    private bool _forbidden;
+    private bool _busy;
+    private bool _failed;
+    private string? _message;
+
+    private string Warning(ReportQueueItemResponse item) => _warnings.GetValueOrDefault(item.TargetId, string.Empty);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListReportsAsync(CommunityId, CancellationToken.None));
+        _forbidden = result?.Status == HttpStatusCode.Forbidden;
+        _items = result?.Value ?? [];
+        _loading = false;
+    }
+
+    private async Task ResolveAsync(ReportQueueItemResponse item, string action)
+    {
+        _busy = true;
+        var warning = Warning(item);
+        var request = new ResolveReportRequest(
+            item.TargetType, item.PostId, item.TargetType == ReportTargets.Comment ? item.TargetId : null, action,
+            string.IsNullOrWhiteSpace(warning) ? null : warning);
+        var status = await SessionGuard.RunAsync(Navigation, () => Api.ResolveReportAsync(CommunityId, request, CancellationToken.None));
+        _busy = false;
+        if (status is null)
+        {
+            return;
+        }
+
+        _failed = (int)status.Value >= 300;
+        _message = _failed ? "Community_Error" : "Reports_Done";
+        if (!_failed)
+        {
+            _items.Remove(item);
+            _warnings.Remove(item.TargetId);
+        }
+    }
+}

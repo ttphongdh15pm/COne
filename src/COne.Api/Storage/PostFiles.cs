@@ -17,7 +17,9 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
     /// <param name="canEditAny">The user has EditAnyPost in the community.</param>
     /// <param name="confirmedByMe">The user pressed "Read" (FR-23).</param>
     /// <param name="canViewAnyStats">The user has ViewReadStatsAny in the community.</param>
-    public PostResponse ToResponse(PostRow row, Guid currentUserId, bool canEditAny, bool confirmedByMe = false, bool canViewAnyStats = false)
+    /// <param name="canModerate">The user has HandleReports: may show a hidden post again (CT-100).</param>
+    public PostResponse ToResponse(
+        PostRow row, Guid currentUserId, bool canEditAny, bool confirmedByMe = false, bool canViewAnyStats = false, bool canModerate = false)
     {
         ArgumentNullException.ThrowIfNull(row);
         var post = row.Post;
@@ -54,6 +56,9 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             post.IsPublished && (post.AuthorId == currentUserId || canViewAnyStats))
         {
             CoverScanStatus = post.CoverImageKey is { } coverKey ? scans[coverKey].ToString() : null,
+            IsHidden = post.IsHidden,
+            CanReport = post.IsPublished && post.AuthorId != currentUserId,
+            CanUnhide = post.IsHidden && canModerate,
         };
     }
 

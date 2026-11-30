@@ -24,7 +24,10 @@ public sealed record CommentResponse(
     bool CanEdit,
     bool CanDelete,
     IReadOnlyList<CommentResponse> Replies,
-    IReadOnlyList<ReactionResponse>? Reactions = null);
+    IReadOnlyList<ReactionResponse>? Reactions = null,
+    bool IsHidden = false,
+    bool CanReport = false,
+    bool CanUnhide = false);
 
 /// <param name="CommentsEnabled">False when the author turned comments off.</param>
 /// <param name="CanComment">The user may write a comment now.</param>

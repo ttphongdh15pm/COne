@@ -34,6 +34,10 @@ else
             }
             @if (_community.MyRole is "Owner" or "Moderator")
             {
+                @* CT-100: the moderators' queue, with the number of reported items waiting. *@
+                <RadzenButton id="community-reports" ButtonStyle="@(_openReports > 0 ? ButtonStyle.Warning : ButtonStyle.Light)" Icon="flag"
+                              Text="@(_openReports > 0 ? T.Format("Reports_LinkCount", _openReports) : T["Reports_Title"])"
+                              Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/reports"))" />
                 <RadzenButton id="manage-channels" ButtonStyle="ButtonStyle.Light" Icon="tag" Text="@T["Channel_Manage"]"
                               Click="@(() => Navigation.NavigateTo($"communities/{CommunityId}/channels"))" />
             }
@@ -136,6 +140,8 @@ else
 
     private bool CanJoin => _community is { MyRole: null, IsArchived: false, Visibility: CommunityVisibilities.Public };
 
+    private int _openReports;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
@@ -145,6 +151,9 @@ else
         await LoadChannelsAsync();
         _unreadImportant = _community is { MyRole: not null }
             ? (await SessionGuard.RunAsync(Navigation, () => Api.CountUnreadImportantAsync(CommunityId, CancellationToken.None)))?.Count ?? 0
+            : 0;
+        _openReports = _community is { MyRole: "Owner" or "Moderator" }
+            ? (await SessionGuard.RunAsync(Navigation, () => Api.CountReportsAsync(CommunityId, CancellationToken.None)))?.Value?.Open ?? 0
             : 0;
         _loading = false;
     }

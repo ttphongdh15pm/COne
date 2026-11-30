@@ -84,6 +84,7 @@ app.MapReactionEndpoints();
 app.MapBookmarkEndpoints();
 app.MapNotificationEndpoints();
 app.MapFileScanEndpoints();
+app.MapModerationEndpoints();
 app.MapHub<FeedHub>(FeedHubContract.Path);
 
 app.Run();
