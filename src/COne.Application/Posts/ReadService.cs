@@ -40,7 +40,7 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
     {
         ArgumentNullException.ThrowIfNull(user);
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        if (post is null || !post.IsPublished)
+        if (post is null || !post.IsPublished || !await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false))
         {
             return PostStatusCode.NotFound;
         }
@@ -66,7 +66,7 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
     {
         ArgumentNullException.ThrowIfNull(user);
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        if (post is null || !post.IsPublished)
+        if (post is null || !post.IsPublished || !await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false))
         {
             return PostStatusCode.NotFound;
         }
@@ -117,6 +117,12 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
             return new ReminderOutcome(PostStatusCode.Invalid);
         }
 
+        // CT-100: members cannot open a hidden post, so they are not reminded of it.
+        if (post.IsHidden)
+        {
+            return new ReminderOutcome(PostStatusCode.Conflict);
+        }
+
         if (post.NextReminderAllowedAt(now) is { } next)
         {
             return new ReminderOutcome(PostStatusCode.Conflict, NextAllowedAt: next);
@@ -152,7 +158,7 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
     {
         ArgumentNullException.ThrowIfNull(user);
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        if (post is null || !post.IsPublished)
+        if (post is null || !post.IsPublished || !await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false))
         {
             return (PostStatusCode.NotFound, null);
         }

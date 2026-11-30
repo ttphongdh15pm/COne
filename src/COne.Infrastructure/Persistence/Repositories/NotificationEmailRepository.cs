@@ -1,3 +1,4 @@
+using COne.Application.Moderation;
 using COne.Application.Notifications;
 using COne.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +63,8 @@ public sealed class NotificationEmailRepository(AppDbContext context) : INotific
     {
         ArgumentNullException.ThrowIfNull(notifications);
         var byPost = notifications
-            .Where(n => n.TargetType == PostNotificationTypes.PostTarget && n.TargetId is not null)
+            // A moderator's warning still reaches the author when the post itself was deleted (CT-100).
+            .Where(n => n.TargetType == PostNotificationTypes.PostTarget && n.TargetId is not null && n.Type != ModerationNotificationTypes.Warning)
             .ToLookup(n => n.TargetId.GetValueOrDefault());
         if (byPost.Count == 0)
         {

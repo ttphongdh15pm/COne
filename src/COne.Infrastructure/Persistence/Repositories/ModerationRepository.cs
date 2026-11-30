@@ -3,12 +3,15 @@ using COne.Domain.Moderation;
 using COne.Domain.Notifications;
 using COne.Domain.Posts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace COne.Infrastructure.Persistence.Repositories;
 
 public sealed class ModerationRepository(AppDbContext context) : IModerationRepository
 {
     private const int MaxQueueItems = 200;
+    private const string OpenReportIndex = "ux_content_reports_open";
 
     public Task<Post?> FindPostAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
         context.Posts.FirstOrDefaultAsync(p => p.Id == postId && p.CommunityId == communityId && p.Status == PostStatus.Published, cancellationToken);
@@ -25,13 +28,43 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
             r => r.ReporterId == reporterId && r.TargetType == targetType && r.TargetId == targetId && r.Status == ReportStatus.Open,
             cancellationToken);
 
-    public void Add(ContentReport report) => context.ContentReports.Add(report);
+    public async Task<bool> TryAddAsync(ContentReport report, CancellationToken cancellationToken)
+    {
+        context.ContentReports.Add(report);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: OpenReportIndex,
+        })
+        {
+            // A second request of the same reporter won the race: that report stands, this one is a duplicate.
+            context.Entry(report).State = EntityState.Detached;
+            return false;
+        }
+    }
 
-    public async Task<IReadOnlyList<ContentReport>> ListOpenAsync(
-        Guid communityId, ReportTarget targetType, Guid targetId, CancellationToken cancellationToken) =>
-        await context.ContentReports
-            .Where(r => r.CommunityId == communityId && r.TargetType == targetType && r.TargetId == targetId && r.Status == ReportStatus.Open)
+    // FOR UPDATE: a concurrent resolve waits for this transaction, then sees the rows as resolved and gets none.
+    public async Task<IReadOnlyList<ContentReport>> LockOpenAsync(
+        Guid communityId, ReportTarget targetType, Guid targetId, CancellationToken cancellationToken)
+    {
+        var type = targetType.ToString();
+        var open = nameof(ReportStatus.Open);
+        return await context.ContentReports
+            .FromSql($"""
+                SELECT * FROM content_reports
+                WHERE community_id = {communityId} AND target_type = {type} AND target_id = {targetId} AND status = {open}
+                ORDER BY created_at
+                FOR UPDATE
+                """)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IModerationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+        new Transaction(await context.Database.BeginTransactionAsync(cancellationToken));
 
     public async Task<IReadOnlyList<ReportQueueItem>> ListQueueAsync(Guid communityId, CancellationToken cancellationToken)
     {
@@ -39,7 +72,7 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
             .Where(r => r.CommunityId == communityId && r.Status == ReportStatus.Open)
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
-        var groups = reports.GroupBy(r => (r.TargetType, r.TargetId)).Take(MaxQueueItems).ToList();
+        var groups = reports.GroupBy(r => (r.TargetType, r.TargetId)).ToList();
         var postIds = groups.Select(g => g.First().PostId).Distinct().ToList();
         var commentIds = groups.Where(g => g.Key.TargetType == ReportTarget.Comment).Select(g => g.Key.TargetId).ToList();
 
@@ -74,14 +107,27 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
             }
         }
 
-        return items;
+        return [.. items.Take(MaxQueueItems)];
     }
 
-    // The same items as the queue: reports of content deleted in the meantime do not count.
-    public async Task<int> CountQueueAsync(Guid communityId, CancellationToken cancellationToken) =>
-        (await ListQueueAsync(communityId, cancellationToken)).Count;
+    // The same items as the queue, counted in the database: reports of content deleted in the meantime do not count.
+    public Task<int> CountQueueAsync(Guid communityId, CancellationToken cancellationToken) =>
+        context.ContentReports.AsNoTracking()
+            .Where(r => r.CommunityId == communityId && r.Status == ReportStatus.Open)
+            .Where(r => context.Posts.Any(p => p.Id == r.PostId)
+                        && (r.TargetType == ReportTarget.Post || context.Comments.Any(c => c.Id == r.TargetId && c.DeletedAt == null)))
+            .Select(r => new { r.TargetType, r.TargetId })
+            .Distinct()
+            .CountAsync(cancellationToken);
 
     public void AddNotification(Notification notification) => context.Notifications.Add(notification);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+
+    private sealed class Transaction(IDbContextTransaction transaction) : IModerationTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
 }

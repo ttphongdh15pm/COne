@@ -7,11 +7,11 @@ namespace COne.Infrastructure.Persistence.Repositories;
 
 public sealed class NotificationRepository(AppDbContext context) : INotificationRepository
 {
-    // The post's query filter hides deleted posts.
+    // The post's query filter hides deleted posts; a post hidden by a moderator is not announced either (CT-100).
     public Task<PostToAnnounce?> FindPublishedPostAsync(Guid postId, CancellationToken cancellationToken) =>
         (from post in context.Posts.AsNoTracking()
          join community in context.Communities.AsNoTracking() on post.CommunityId equals community.Id
-         where post.Id == postId && post.Status == PostStatus.Published
+         where post.Id == postId && post.Status == PostStatus.Published && post.HiddenAt == null
          select new PostToAnnounce(post.Id, post.CommunityId, community.Name, post.AuthorId, post.Title, post.Importance))
         .FirstOrDefaultAsync(cancellationToken);
 

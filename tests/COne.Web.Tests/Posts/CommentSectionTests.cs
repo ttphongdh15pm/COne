@@ -196,4 +196,29 @@ public sealed class CommentSectionTests : IDisposable
 
         section.WaitForAssertion(() => section.Find("#comment-message").TextContent.ShouldContain("turned off"));
     }
+
+    [Fact]
+    public void A_hidden_comment_is_labelled_and_moderators_can_show_it_again()
+    {
+        var hidden = FakeConeApiClient.SampleComment("Binh", "<p>Off topic</p>") with { IsHidden = true, CanUnhide = true };
+        _api.CommentList = List(hidden);
+        var section = Render();
+
+        section.Find(".comment-hidden").TextContent.ShouldContain("Hidden by a moderator");
+        section.Find(".comment-unhide").Click();
+
+        section.WaitForAssertion(() => _api.HiddenChanges.ShouldHaveSingleItem().ShouldBe((_postId, (Guid?)hidden.Id, false)));
+    }
+
+    [Fact]
+    public void Others_can_report_a_comment_from_its_actions()
+    {
+        _api.CommentList = List(FakeConeApiClient.SampleComment("Binh", "<p>Rude</p>") with { CanReport = true });
+        var section = Render();
+        section.FindAll(".comment-unhide").ShouldBeEmpty();
+
+        section.Find(".comment-report").Click();
+
+        section.WaitForAssertion(() => section.Find(".report-send"));
+    }
 }

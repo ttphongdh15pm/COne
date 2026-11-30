@@ -5,7 +5,7 @@ using COne.Domain.Bookmarks;
 namespace COne.Application.Bookmarks;
 
 /// <summary>Personal bookmarks (CT-072, FR-55): private, so nothing here checks or shows other users.</summary>
-public sealed class BookmarkService(IPostRepository posts, IBookmarkRepository bookmarks, TimeProvider timeProvider)
+public sealed class BookmarkService(IPostRepository posts, IBookmarkRepository bookmarks, CommunityAuthorizer authorizer, TimeProvider timeProvider)
 {
     public const int MaxPageSize = 100;
 
@@ -14,7 +14,8 @@ public sealed class BookmarkService(IPostRepository posts, IBookmarkRepository b
     {
         ArgumentNullException.ThrowIfNull(user);
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        if (post is not { IsPublished: true })
+        // CT-100: a hidden post cannot be saved by those who may not see it; un-saving always works.
+        if (post is not { IsPublished: true } || (saved && !await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false)))
         {
             return PostStatusCode.NotFound;
         }

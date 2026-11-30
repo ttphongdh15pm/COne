@@ -56,7 +56,7 @@ public static class ModerationEndpoints
         Guid communityId, ReportTarget target, Guid postId, Guid? commentId, CreateReportRequest request, ModerationService moderation, HttpContext http,
         CancellationToken ct)
     {
-        if (!Enum.TryParse<ReportReason>(request.Reason, ignoreCase: false, out var reason) || !Enum.IsDefined(reason))
+        if (!TryParseName<ReportReason>(request.Reason, out var reason))
         {
             return Invalid();
         }
@@ -90,8 +90,8 @@ public static class ModerationEndpoints
     private static async Task<IResult> ResolveAsync(
         Guid communityId, ResolveReportRequest request, ModerationService moderation, HttpContext http, CancellationToken ct)
     {
-        if (!Enum.TryParse<ReportTarget>(request.TargetType, ignoreCase: false, out var target) || !Enum.IsDefined(target)
-            || !Enum.TryParse<ModerationAction>(request.Action, ignoreCase: false, out var action) || !Enum.IsDefined(action)
+        if (!TryParseName<ReportTarget>(request.TargetType, out var target)
+            || !TryParseName<ModerationAction>(request.Action, out var action)
             || (target == ReportTarget.Comment && request.CommentId is null))
         {
             return Invalid();
@@ -121,4 +121,12 @@ public static class ModerationEndpoints
             title: "You already reported this, or it is your own.", statusCode: StatusCodes.Status409Conflict, type: "https://cone/errors/report-conflict"),
         _ => Results.NotFound(),
     };
+
+    // Only the documented names ("Spam", "Hide"...): Enum.TryParse would also take numbers such as "1".
+    private static bool TryParseName<T>(string? value, out T result)
+        where T : struct, Enum
+    {
+        result = default;
+        return value is not null && Enum.GetNames<T>().Contains(value, StringComparer.Ordinal) && Enum.TryParse(value, ignoreCase: false, out result);
+    }
 }

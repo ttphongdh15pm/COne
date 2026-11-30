@@ -1024,7 +1024,7 @@
     <value>Comment by {0}</value>
   </data>
   <data name="Reports_Count" xml:space="preserve">
-    <value>{0} reports</value>
+    <value>Reports: {0}</value>
   </data>
   <data name="Reports_Notes" xml:space="preserve">
     <value>Notes from reporters</value>
@@ -1043,5 +1043,11 @@
   </data>
   <data name="Reports_Done" xml:space="preserve">
     <value>Done. The reporters have been told.</value>
+  </data>
+  <data name="Reports_DeleteConfirm" xml:space="preserve">
+    <value>Yes, delete it</value>
+  </data>
+  <data name="Reports_AlreadyHandled" xml:space="preserve">
+    <value>Another moderator already decided, or the content is gone.</value>
   </data>
 </root>

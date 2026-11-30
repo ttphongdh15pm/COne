@@ -105,11 +105,41 @@ public sealed class ModerationComponentTests : IDisposable
         var warning = page.FindComponents<RadzenTextArea>()[1];
         await page.InvokeAsync(() => warning.Instance.ValueChanged.InvokeAsync("Please stay polite."));
         page.Find($"#report-{commentId} .report-delete").Click();
+        _api.Resolutions.ShouldBeEmpty(); // Deleting takes a second click.
+        page.Find($"#report-{commentId} .report-delete-confirm").Click();
 
         page.WaitForAssertion(() => page.FindAll(".report-item").Count.ShouldBe(1));
         _api.Resolutions.ShouldHaveSingleItem()
             .ShouldBe(new ResolveReportRequest(ReportTargets.Comment, PostId, commentId, ModerationActions.Delete, "Please stay polite."));
         page.Find("#reports-message").TextContent.ShouldContain("Done");
+    }
+
+    [Fact]
+    public void Reports_page_drops_an_item_another_moderator_already_decided()
+    {
+        _api.ReportQueue.Add(Item());
+        _api.ResolveStatus = HttpStatusCode.NotFound;
+        var page = _context.Render<Reports>(p => p.Add(r => r.CommunityId, CommunityId));
+        page.WaitForAssertion(() => page.FindAll(".report-item").Count.ShouldBe(1));
+
+        page.Find(".report-keep").Click();
+
+        page.WaitForAssertion(() => page.Find("#reports-message").TextContent.ShouldContain("Another moderator already decided"));
+        page.FindAll(".report-item").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Reports_page_cancels_a_delete()
+    {
+        _api.ReportQueue.Add(Item());
+        var page = _context.Render<Reports>(p => p.Add(r => r.CommunityId, CommunityId));
+        page.WaitForAssertion(() => page.FindAll(".report-item").Count.ShouldBe(1));
+
+        page.Find(".report-delete").Click();
+        page.Find(".report-delete-cancel").Click();
+
+        page.Find(".report-delete").ShouldNotBeNull();
+        _api.Resolutions.ShouldBeEmpty();
     }
 
     [Fact]

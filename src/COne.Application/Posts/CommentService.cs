@@ -42,17 +42,13 @@ public sealed class CommentService(
         CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var post = await FindPublishedAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        var post = await FindVisibleAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         if (post is null)
         {
             return (PostStatusCode.NotFound, null);
         }
 
-        var canSeeHidden = await AllowedAsync(user, communityId, CommunityPermission.HandleReports, cancellationToken).ConfigureAwait(false);
-        if (post.IsHidden && post.AuthorId != user.UserId && !canSeeHidden)
-        {
-            return (PostStatusCode.NotFound, null);
-        }
+        var canSeeHidden = await authorizer.CanSeeHiddenAsync(user, communityId, cancellationToken).ConfigureAwait(false);
 
         var visibility = new CommentList(post, [], false, false, false, canSeeHidden);
         bool Gone(Comment comment) => comment.IsDeleted || visibility.IsConcealed(comment, user.UserId);
@@ -74,7 +70,7 @@ public sealed class CommentService(
         CurrentUser user, Guid communityId, Guid postId, Guid? parentId, string? bodyHtml, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var post = await FindPublishedAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        var post = await FindVisibleAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         if (post is null)
         {
             return new CommentOutcome(PostStatusCode.NotFound);
@@ -86,7 +82,9 @@ public sealed class CommentService(
         }
 
         Comment? parent = null;
-        if (parentId is { } id && (parent = await comments.FindAsync(postId, id, cancellationToken).ConfigureAwait(false)) is null)
+        if (parentId is { } id
+            && ((parent = await comments.FindAsync(postId, id, cancellationToken).ConfigureAwait(false)) is null
+                || !await authorizer.CanSeeAsync(user, communityId, parent, cancellationToken).ConfigureAwait(false)))
         {
             return new CommentOutcome(PostStatusCode.NotFound);
         }
@@ -100,7 +98,13 @@ public sealed class CommentService(
 
         var comment = Comment.Create(postId, parent, user.UserId, html, now);
         comments.Add(comment);
-        Notify(post, mentioned.Where(u => u != user.UserId), now);
+
+        // CT-100: no mentions out of hidden content; most of those mentioned could not open it.
+        if (!post.IsHidden && parent is not { IsHidden: true })
+        {
+            Notify(post, mentioned.Where(u => u != user.UserId), now);
+        }
+
         await comments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await notifier.CommentsChangedAsync(post, cancellationToken).ConfigureAwait(false);
         return new CommentOutcome(PostStatusCode.Ok, comment);
@@ -111,7 +115,7 @@ public sealed class CommentService(
         CurrentUser user, Guid communityId, Guid postId, Guid commentId, string? bodyHtml, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var post = await FindPublishedAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        var post = await FindVisibleAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         var comment = post is null ? null : await comments.FindAsync(postId, commentId, cancellationToken).ConfigureAwait(false);
         if (post is null || comment is null)
         {
@@ -132,7 +136,11 @@ public sealed class CommentService(
         }
 
         comment.Edit(html, now);
-        Notify(post, mentioned.Where(u => u != user.UserId && !before.Contains(u)), now);
+        if (!post.IsHidden && !comment.IsHidden)
+        {
+            Notify(post, mentioned.Where(u => u != user.UserId && !before.Contains(u)), now);
+        }
+
         await comments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await notifier.CommentsChangedAsync(post, cancellationToken).ConfigureAwait(false);
         return new CommentOutcome(PostStatusCode.Ok, comment);
@@ -142,9 +150,9 @@ public sealed class CommentService(
     public async Task<PostStatusCode> DeleteAsync(CurrentUser user, Guid communityId, Guid postId, Guid commentId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var post = await FindPublishedAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        var post = await FindVisibleAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         var comment = post is null ? null : await comments.FindAsync(postId, commentId, cancellationToken).ConfigureAwait(false);
-        if (post is null || comment is null)
+        if (post is null || comment is null || !await authorizer.CanSeeAsync(user, communityId, comment, cancellationToken).ConfigureAwait(false))
         {
             return PostStatusCode.NotFound;
         }
@@ -166,7 +174,7 @@ public sealed class CommentService(
         CurrentUser user, Guid communityId, Guid postId, bool enabled, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var post = await FindPublishedAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
+        var post = await FindVisibleAsync(user, communityId, postId, cancellationToken).ConfigureAwait(false);
         if (post is null)
         {
             return (PostStatusCode.NotFound, null);
@@ -183,10 +191,11 @@ public sealed class CommentService(
         return (PostStatusCode.Ok, post);
     }
 
-    private async Task<Post?> FindPublishedAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
+    // Published, and not hidden from this user (CT-100).
+    private async Task<Post?> FindVisibleAsync(CurrentUser user, Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        return post is { IsPublished: true } ? post : null;
+        return post is { IsPublished: true } && await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false) ? post : null;
     }
 
     /// <summary>Cleans with the comment profile and resolves mentions against current members; null html when empty or too long.</summary>

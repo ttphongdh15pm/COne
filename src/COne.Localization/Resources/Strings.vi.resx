@@ -1024,7 +1024,7 @@
     <value>Bình luận của {0}</value>
   </data>
   <data name="Reports_Count" xml:space="preserve">
-    <value>{0} báo cáo</value>
+    <value>Báo cáo: {0}</value>
   </data>
   <data name="Reports_Notes" xml:space="preserve">
     <value>Ghi chú của người báo cáo</value>
@@ -1043,5 +1043,11 @@
   </data>
   <data name="Reports_Done" xml:space="preserve">
     <value>Đã xong. Người báo cáo đã được thông báo.</value>
+  </data>
+  <data name="Reports_DeleteConfirm" xml:space="preserve">
+    <value>Đồng ý xoá</value>
+  </data>
+  <data name="Reports_AlreadyHandled" xml:space="preserve">
+    <value>Một người kiểm duyệt khác đã xử lý, hoặc nội dung không còn nữa.</value>
   </data>
 </root>

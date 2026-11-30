@@ -80,9 +80,11 @@ public static class CommentEndpoints
         var reactions = http.RequestServices.GetRequiredService<ReactionService>();
         var ids = list.Comments.SelectMany(c => c.Replies.Select(r => r.Id).Prepend(c.Id)).ToList();
         var summaries = await reactions.SummarizeAsync(user, ReactionTarget.Comment, ids, ct);
+
+        // A placeholder (deleted, or hidden by a moderator: CT-100) shows no reactions, so not who reacted either.
         CommentResponse Attach(CommentResponse c) => c with
         {
-            Reactions = PostEndpoints.ToReactions(summaries.GetValueOrDefault(c.Id)),
+            Reactions = PostEndpoints.ToReactions(c.IsDeleted ? null : summaries.GetValueOrDefault(c.Id)),
             Replies = [.. c.Replies.Select(Attach)],
         };
         return list with { Comments = [.. list.Comments.Select(Attach)], CanReact = await reactions.CanReactAsync(user, communityId, ct) };

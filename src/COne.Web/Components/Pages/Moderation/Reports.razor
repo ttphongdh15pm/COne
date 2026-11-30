@@ -68,8 +68,19 @@ else
                                       Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Keep))" />
                         <RadzenButton class="report-hide" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Icon="visibility_off" Text="@T["Reports_Hide"]"
                                       Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Hide))" />
-                        <RadzenButton class="report-delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="delete" Text="@T["Reports_Delete"]"
-                                      Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Delete))" />
+                        @if (_confirmDelete == item.TargetId)
+                        {
+                            @* Deleting cannot be undone from here, so it takes a second click. *@
+                            <RadzenButton class="report-delete-confirm" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="delete_forever"
+                                          Text="@T["Reports_DeleteConfirm"]" Disabled="@_busy" Click="@(() => ResolveAsync(current, ModerationActions.Delete))" />
+                            <RadzenButton class="report-delete-cancel" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]"
+                                          Disabled="@_busy" Click="@(() => _confirmDelete = null)" />
+                        }
+                        else
+                        {
+                            <RadzenButton class="report-delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="delete" Text="@T["Reports_Delete"]"
+                                          Disabled="@_busy" Click="@(() => _confirmDelete = current.TargetId)" />
+                        }
                     </RadzenStack>
                 </RadzenStack>
             </RadzenCard>
@@ -92,6 +103,7 @@ else
     private bool _busy;
     private bool _failed;
     private string? _message;
+    private Guid? _confirmDelete;
 
     private string Warning(ReportQueueItemResponse item) => _warnings.GetValueOrDefault(item.TargetId, string.Empty);
 
@@ -113,13 +125,16 @@ else
             string.IsNullOrWhiteSpace(warning) ? null : warning);
         var status = await SessionGuard.RunAsync(Navigation, () => Api.ResolveReportAsync(CommunityId, request, CancellationToken.None));
         _busy = false;
+        _confirmDelete = null;
         if (status is null)
         {
             return;
         }
 
-        _failed = (int)status.Value >= 300;
-        _message = _failed ? "Community_Error" : "Reports_Done";
+        // 404: another moderator decided first, or the content is gone; either way the item leaves the queue.
+        var gone = status.Value == HttpStatusCode.NotFound;
+        _failed = !gone && (int)status.Value >= 300;
+        _message = gone ? "Reports_AlreadyHandled" : _failed ? "Community_Error" : "Reports_Done";
         if (!_failed)
         {
             _items.Remove(item);

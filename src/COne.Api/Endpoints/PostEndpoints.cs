@@ -242,6 +242,8 @@ public static class PostEndpoints
         return outcome.Status switch
         {
             PostStatusCode.Ok => Results.Ok(new ReminderResponse(outcome.Reminded, outcome.NextAllowedAt)),
+            PostStatusCode.Conflict when outcome.NextAllowedAt is null => Results.Problem(
+                title: "The post is hidden by a moderator.", statusCode: StatusCodes.Status409Conflict),
             PostStatusCode.Conflict => Results.Problem(
                 title: "A reminder was already sent in the last 24 hours.",
                 statusCode: StatusCodes.Status409Conflict,

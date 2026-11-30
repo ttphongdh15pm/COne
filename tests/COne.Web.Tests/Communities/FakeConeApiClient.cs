@@ -275,6 +275,8 @@ internal sealed class FakeConeApiClient : IConeApiClient
 
     public List<ResolveReportRequest> Resolutions { get; } = [];
 
+    public HttpStatusCode ResolveStatus { get; set; } = HttpStatusCode.NoContent;
+
     public List<(Guid PostId, Guid? CommentId, bool Hidden)> HiddenChanges { get; } = [];
 
     public Task<HttpStatusCode> ReportAsync(Guid communityId, Guid postId, Guid? commentId, CreateReportRequest request, CancellationToken cancellationToken)
@@ -293,7 +295,7 @@ internal sealed class FakeConeApiClient : IConeApiClient
     {
         Resolutions.Add(request);
         ReportQueue.RemoveAll(i => i.TargetId == (request.CommentId ?? request.PostId));
-        return Task.FromResult(HttpStatusCode.NoContent);
+        return Task.FromResult(ResolveStatus);
     }
 
     public Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken)

@@ -23,12 +23,15 @@ public sealed class ReactionService(
     {
         ArgumentNullException.ThrowIfNull(user);
         var post = await posts.FindAsync(communityId, postId, cancellationToken).ConfigureAwait(false);
-        if (post is not { IsPublished: true })
+        // CT-100: hidden posts and comments are not there for those who may not see them.
+        if (post is not { IsPublished: true } || !await authorizer.CanSeeAsync(user, post, cancellationToken).ConfigureAwait(false))
         {
             return new ReactionOutcome(PostStatusCode.NotFound);
         }
 
-        if (commentId is { } id && await comments.FindAsync(postId, id, cancellationToken).ConfigureAwait(false) is null)
+        if (commentId is { } id
+            && (await comments.FindAsync(postId, id, cancellationToken).ConfigureAwait(false) is not { } target
+                || !await authorizer.CanSeeAsync(user, communityId, target, cancellationToken).ConfigureAwait(false)))
         {
             return new ReactionOutcome(PostStatusCode.NotFound);
         }

@@ -49,6 +49,17 @@ sprint: 7
 - Tests: domain `ContentReportTests`; integration `ModerationTests` (reasons, duplicates, own content, outsiders; queue without reporter identities and with count; hide → invisible to others, visible to author and moderators, reporter told action taken, unhide; keep → reporter told no rule broken; delete a comment with a warning → author gets the message; hidden comment seen by author and moderators only); bUnit `ModerationComponentTests`.
 - By hand: report from a post and a comment in the browser, resolve from the Reports page, check the reporter's and author's notifications.
 
+### Review fixes (2026-11-30)
+
+- Hidden content is now closed on every path that names a post or comment, not just the lists (`Posts/HiddenContentAccess`): writing, editing, replying to or deleting comments, reactions, read confirmations and views, reminders (409 while hidden), saving, and the new-post notification job. The author of a hidden post may still comment, but no @mention goes out of hidden content. A hidden comment's placeholder carries no reactions.
+- A warning reaches the author by email even when the post was deleted (`ListOutdatedAsync` keeps `moderation.warning`).
+- Races: a duplicate report sent twice at once gives 409, not 500 (`ux_content_reports_open` caught in `TryAddAsync`); resolving locks the open reports (`SELECT ... FOR UPDATE` in one transaction), so of two moderators deciding at once one wins and the other gets 404; reporters are told once. Feed events are pushed again after the commit.
+- The open count is one SQL count; the queue's 200 cap applies after deleted items are dropped. Reasons and actions only accept their names, not numbers.
+- Reports page: deleting takes a second click; when another moderator decided first, the item leaves the queue with a message; "Reports: n".
+- Tests added: integration (warning email after delete; parallel duplicate reports; two moderators at once; one notification per reporter; a plain member's hidden post with comments, reactions, confirm, Saved, unread count, mentions and reminders; a hidden comment with replies as a placeholder without reactions); bUnit (delete confirm and cancel, 404 from the queue, hidden label and "Show again" and the report button in comments). Service tests in `COne.Application.Tests` were planned, but the integration tests cover the same rules against a real database, so none were added.
+- Left as is: hidden pinned posts still count toward the three pins per channel; a moderator's Saved page leaves out hidden posts like everyone else's.
+
 ## Open questions
 
-_None._
+- Should authors be able to unsubscribe from moderator warnings by email? Today they can, like other email types.
+- A moderator or owner whose own content is reported sees those reports (notes included) in the queue and can resolve them. Keep it, or hide reports about one's own content from the queue?
