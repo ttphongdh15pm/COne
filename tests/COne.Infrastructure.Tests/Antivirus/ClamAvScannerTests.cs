@@ -2,6 +2,7 @@ using System.Text;
 using COne.Application.Files;
 using COne.Infrastructure.Antivirus;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 
 namespace COne.Infrastructure.Tests.Antivirus;
@@ -33,7 +34,7 @@ public sealed class ClamAvFixture : IAsyncLifetime
     private const int Port = 3310;
 
     public IContainer Container { get; } = new ContainerBuilder("docker.io/clamav/clamav:1.4")
-        .WithResourceMapping(File.ReadAllBytes(RepositoryFile("deploy", "clamav", "clamd.conf")), "/etc/clamav/clamd.conf")
+        .WithResourceMapping(File.ReadAllBytes(RepositoryFile("deploy", "clamav", "clamd.conf")), FilePath.Of("/etc/clamav/clamd.conf"))
         .WithPortBinding(Port, assignRandomHostPort: true)
         // clamd only opens its port once the signatures are loaded.
         .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(Port, o => o.WithTimeout(TimeSpan.FromMinutes(6))))
