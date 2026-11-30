@@ -29,9 +29,28 @@ public sealed class User : Entity
 
     public bool IsActive { get; private set; } = true;
 
+    /// <summary>
+    /// The Keycloak realm role cone-admin as of the last sign-in (CT-104). Permission checks use the token; this copy only
+    /// lets background jobs find the admins, for example to alert them about an infected file.
+    /// </summary>
+    public bool IsSystemAdmin { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <returns>True when the flag changed.</returns>
+    public bool SetSystemAdmin(bool isSystemAdmin, DateTimeOffset now)
+    {
+        if (IsSystemAdmin == isSystemAdmin)
+        {
+            return false;
+        }
+
+        IsSystemAdmin = isSystemAdmin;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+        return true;
+    }
 
     public static User Create(string externalId, string email, string displayName, DateTimeOffset now) => new()
     {

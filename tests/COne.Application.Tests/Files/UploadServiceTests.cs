@@ -167,5 +167,9 @@ public sealed class UploadServiceTests
             Objects.Remove(key);
             return Task.CompletedTask;
         }
+
+        public Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

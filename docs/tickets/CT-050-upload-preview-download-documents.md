@@ -31,6 +31,8 @@ Office files are converted to PDF for preview by the Gotenberg container (LibreO
 
 _Claude writes the plan, decisions, changed files and PR link here._
 
+- 2026-11-30 (from CT-104): uploads are scanned through `file_scans` and `FileScanService`. `Document.ScanStatus` from the initial schema should follow it (or be dropped); never build a download URL unless `FileScanStatuses.IsDownloadable` says so.
+
 ## Open questions
 
 _None._

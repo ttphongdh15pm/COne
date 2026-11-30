@@ -25,7 +25,21 @@ public sealed record CreatePostRequest(string Title, string? BodyHtml, bool Requ
 public sealed record UpdatePostRequest(string Title, string? BodyHtml, bool? RequiresReadConfirmation = null, string? Importance = null);
 
 /// <summary><see cref="DownloadUrl"/> is short-lived (5 minutes); fetch the post again for a new one.</summary>
-public sealed record AttachmentResponse(Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl);
+/// <summary>
+/// <see cref="DownloadUrl"/> is null until the virus scan says clean (CT-104); <see cref="ScanStatus"/> is one of
+/// <see cref="FileScanStates"/>.
+/// </summary>
+public sealed record AttachmentResponse(
+    Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl, string ScanStatus = FileScanStates.Clean);
+
+/// <summary>Virus scan states of a file (CT-104). Only <see cref="Clean"/> files can be downloaded.</summary>
+public static class FileScanStates
+{
+    public const string Pending = "Pending";
+    public const string Clean = "Clean";
+    public const string Infected = "Infected";
+    public const string Failed = "Failed";
+}
 
 /// <summary><see cref="EditedAt"/> is set when the post changed after publishing ("Edited").</summary>
 public sealed record PostResponse(

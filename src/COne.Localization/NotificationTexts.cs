@@ -24,6 +24,9 @@ public static class NotificationTexts
         ["community.join.approved"] = "Notification_CommunityJoinApproved",
         ["community.join.rejected"] = "Notification_CommunityJoinRejected",
         ["community.member.removed"] = "Notification_CommunityMemberRemoved",
+        ["file.infected"] = "Notification_FileInfected",
+        ["file.infected.admin"] = "Notification_FileInfectedAdmin",
+        ["file.scan.failed"] = "Notification_FileScanFailed",
     };
 
     private static readonly Dictionary<string, string> NameKeys = new(StringComparer.Ordinal)
@@ -33,6 +36,9 @@ public static class NotificationTexts
         ["comment.mention"] = "NotificationType_CommentMention",
         ["community.invitation"] = "NotificationType_CommunityInvitation",
         ["post.read.reminder"] = "NotificationType_PostReadReminder",
+        ["file.infected"] = "NotificationType_FileInfected",
+        ["file.infected.admin"] = "NotificationType_FileInfectedAdmin",
+        ["file.scan.failed"] = "NotificationType_FileScanFailed",
     };
 
     /// <summary>Types with a display name: the ones sent by email, which people can stop (CT-080).</summary>

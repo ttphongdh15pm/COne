@@ -1,0 +1,99 @@
+using System.Text;
+using COne.Application.Files;
+using COne.Infrastructure.Antivirus;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+
+namespace COne.Infrastructure.Tests.Antivirus;
+
+public sealed class ClamAvReplyTests
+{
+    [Theory]
+    [InlineData("stream: OK\0", false, null)]
+    [InlineData("stream: Eicar-Test-Signature FOUND\0", true, "Eicar-Test-Signature")]
+    [InlineData("stream: Win.Test.EICAR_HDB-1 FOUND", true, "Win.Test.EICAR_HDB-1")]
+    public void Parse_reads_clean_and_infected_replies(string reply, bool infected, string? virus)
+    {
+        var result = ClamAvScanner.Parse(reply);
+
+        result.Infected.ShouldBe(infected);
+        result.VirusName.ShouldBe(virus);
+    }
+
+    [Fact]
+    public void Parse_treats_a_refused_stream_as_an_error_never_as_clean()
+    {
+        Should.Throw<InvalidOperationException>(() => ClamAvScanner.Parse("INSTREAM size limit exceeded. ERROR\0"));
+    }
+}
+
+/// <summary>A real clamd with the stack's clamd.conf (CT-104). The image ships with signatures, so no download is needed.</summary>
+public sealed class ClamAvFixture : IAsyncLifetime
+{
+    private const int Port = 3310;
+
+    public IContainer Container { get; } = new ContainerBuilder("docker.io/clamav/clamav:1.4")
+        .WithResourceMapping(File.ReadAllBytes(RepositoryFile("deploy", "clamav", "clamd.conf")), "/etc/clamav/clamd.conf")
+        .WithPortBinding(Port, assignRandomHostPort: true)
+        // clamd only opens its port once the signatures are loaded.
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(Port, o => o.WithTimeout(TimeSpan.FromMinutes(6))))
+        .Build();
+
+    public ClamAvScanner Scanner() => new(new AntivirusOptions { Host = Container.Hostname, Port = Container.GetMappedPublicPort(Port) });
+
+    public Task InitializeAsync() => Container.StartAsync();
+
+    public async Task DisposeAsync() => await Container.DisposeAsync();
+
+    private static string RepositoryFile(params string[] parts)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var path = Path.Combine([directory.FullName, .. parts]);
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException(string.Join('/', parts));
+    }
+}
+
+[Trait("Category", "Integration")]
+public sealed class ClamAvScannerTests(ClamAvFixture clamav) : IClassFixture<ClamAvFixture>
+{
+    // The EICAR test file, built at run time so scanners on developer machines do not flag this source file.
+    private static readonly byte[] Eicar = Encoding.ASCII.GetBytes(
+        string.Concat(@"X5O!P%@AP[4\PZX54(P^)7CC)7}$", "EICAR-STANDARD-ANTIVIRUS", "-TEST-FILE!$H+H*"));
+
+    [Fact]
+    public async Task ScanAsync_finds_the_eicar_test_file()
+    {
+        using var content = new MemoryStream(Eicar);
+
+        var result = await clamav.Scanner().ScanAsync(content, CancellationToken.None);
+
+        result.Infected.ShouldBeTrue();
+        result.VirusName.ShouldNotBeNull().ShouldContain("Eicar", Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task ScanAsync_passes_a_clean_file()
+    {
+        using var content = new MemoryStream("Lịch nghỉ Tết 2027"u8.ToArray());
+
+        (await clamav.Scanner().ScanAsync(content, CancellationToken.None)).ShouldBe(VirusScanResult.Clean);
+    }
+
+    [Fact]
+    public async Task ScanAsync_accepts_files_above_clamds_default_25_mb_limit()
+    {
+        // deploy/clamav/clamd.conf raises the stream limit above the 100 MB upload limit.
+        var bytes = new byte[30 * 1024 * 1024];
+        new Random(104).NextBytes(bytes);
+        using var content = new MemoryStream(bytes);
+
+        (await clamav.Scanner().ScanAsync(content, CancellationToken.None)).Infected.ShouldBeFalse();
+    }
+}

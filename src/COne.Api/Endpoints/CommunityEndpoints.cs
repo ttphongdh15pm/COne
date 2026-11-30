@@ -1,6 +1,7 @@
 using COne.Api.Authorization;
 using COne.Api.Storage;
 using COne.Application.Communities;
+using COne.Application.Files;
 using COne.Contracts.Communities;
 using COne.Domain.Communities;
 
@@ -40,7 +41,8 @@ public static class CommunityEndpoints
     private static async Task<IResult> ListAsync(CommunityService service, CoverImages covers, HttpContext http, CancellationToken cancellationToken)
     {
         var entries = await service.ListDirectoryAsync(http.GetCurrentUser(), cancellationToken);
-        return Results.Ok(entries.Select(e => ToResponse(covers, e.Community, e.MyRole, null) with { JoinRequestPending = e.JoinRequestPending }).ToList());
+        var scans = await covers.ScansAsync(entries.Select(e => e.Community), cancellationToken);
+        return Results.Ok(entries.Select(e => ToResponse(covers, scans, e.Community, e.MyRole, null) with { JoinRequestPending = e.JoinRequestPending }).ToList());
     }
 
     private static async Task<IResult> CreateAsync(
@@ -62,7 +64,7 @@ public static class CommunityEndpoints
                     type: "https://cone/errors/community-limit");
             }
 
-            return Results.Created($"/api/communities/{community.Id}", ToResponse(covers, community, MembershipRole.Owner, channel.Id));
+            return Results.Created($"/api/communities/{community.Id}", await ToResponseAsync(covers, community, MembershipRole.Owner, channel.Id, cancellationToken));
         }
         catch (ArgumentException exception)
         {
@@ -79,7 +81,7 @@ public static class CommunityEndpoints
         }
 
         var role = await service.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken);
-        return Results.Ok(ToResponse(covers, community, role, null));
+        return Results.Ok(await ToResponseAsync(covers, community, role, null, cancellationToken));
     }
 
     private static async Task<IResult> UpdateAsync(
@@ -95,7 +97,7 @@ public static class CommunityEndpoints
             var community = await service.UpdateAsync(communityId, request.Name, request.Description, visibility, cancellationToken);
             return community is null
                 ? Results.NotFound()
-                : Results.Ok(ToResponse(covers, community, await service.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken), null));
+                : Results.Ok(await ToResponseAsync(covers, community, await service.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken), null, cancellationToken));
         }
         catch (ArgumentException exception)
         {
@@ -109,7 +111,7 @@ public static class CommunityEndpoints
         var community = await service.SetArchivedAsync(communityId, archived, cancellationToken);
         return community is null
             ? Results.NotFound()
-            : Results.Ok(ToResponse(covers, community, await service.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken), null));
+            : Results.Ok(await ToResponseAsync(covers, community, await service.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken), null, cancellationToken));
     }
 
     private static async Task<IResult> JoinAsync(Guid communityId, CommunityService service, CoverImages covers, HttpContext http, CancellationToken cancellationToken)
@@ -120,7 +122,7 @@ public static class CommunityEndpoints
         }
 
         var community = await service.FindAsync(communityId, cancellationToken);
-        return community is null ? Results.NotFound() : Results.Ok(ToResponse(covers, community, MembershipRole.Member, null));
+        return community is null ? Results.NotFound() : Results.Ok(await ToResponseAsync(covers, community, MembershipRole.Member, null, cancellationToken));
     }
 
     private static bool TryParseVisibility(string? value, out CommunityVisibility visibility) =>
@@ -129,7 +131,12 @@ public static class CommunityEndpoints
     private static IResult InvalidVisibility() =>
         Results.Problem(title: "Visibility must be Public, Private or InviteOnly.", statusCode: StatusCodes.Status400BadRequest);
 
-    internal static CommunityResponse ToResponse(CoverImages covers, Community community, MembershipRole? role, Guid? defaultChannelId) =>
+    internal static async Task<CommunityResponse> ToResponseAsync(
+        CoverImages covers, Community community, MembershipRole? role, Guid? defaultChannelId, CancellationToken cancellationToken) =>
+        ToResponse(covers, await covers.ScansAsync([community], cancellationToken), community, role, defaultChannelId);
+
+    internal static CommunityResponse ToResponse(
+        CoverImages covers, FileScanStatuses scans, Community community, MembershipRole? role, Guid? defaultChannelId) =>
         new(community.Id, community.Name, community.Slug, community.Description, community.Visibility.ToString(),
-            community.IsArchived, role?.ToString(), defaultChannelId, CoverImageUrl: covers.UrlFor(community));
+            community.IsArchived, role?.ToString(), defaultChannelId, CoverImageUrl: covers.UrlFor(community, scans));
 }

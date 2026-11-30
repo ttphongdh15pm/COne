@@ -1,3 +1,4 @@
+using COne.Application.Files;
 using COne.Application.Posts;
 using COne.Domain.Communities;
 using COne.Domain.Posts;
@@ -21,7 +22,13 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
                 where post.Id == postId && post.CommunityId == communityId
                 select new { post, author })
             .FirstOrDefaultAsync(cancellationToken);
-        return row is null ? null : new PostRow(row.post, row.author, await ListAttachmentsAsync(row.post.Id, cancellationToken));
+        if (row is null)
+        {
+            return null;
+        }
+
+        var attachments = await ListAttachmentsAsync(row.post.Id, cancellationToken);
+        return new PostRow(row.post, row.author, attachments, await ScansAsync([row.post], attachments, cancellationToken));
     }
 
     public async Task<PostPage> ListPublishedAsync(
@@ -88,6 +95,23 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
         var ids = rows.Select(r => r.Post.Id).ToList();
         var attachments = (await context.Attachments.AsNoTracking().Where(a => ids.Contains(a.PostId)).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken))
             .ToLookup(a => a.PostId);
-        return [.. rows.Select(r => new PostRow(r.Post, r.Author, [.. attachments[r.Post.Id]]))];
+        var scans = await ScansAsync([.. rows.Select(r => r.Post)], [.. attachments.SelectMany(a => a)], cancellationToken);
+        return [.. rows.Select(r => new PostRow(r.Post, r.Author, [.. attachments[r.Post.Id]], scans))];
+    }
+
+    // CT-104: one query for the scan statuses of every file on the page.
+    private async Task<FileScanStatuses> ScansAsync(
+        IReadOnlyList<Post> posts, IReadOnlyList<Attachment> attachments, CancellationToken cancellationToken)
+    {
+        var keys = attachments.Select(a => a.StorageKey).Concat(posts.Select(p => p.CoverImageKey).OfType<string>()).Distinct().ToList();
+        if (keys.Count == 0)
+        {
+            return FileScanStatuses.Empty;
+        }
+
+        var statuses = await context.FileScans.AsNoTracking()
+            .Where(s => keys.Contains(s.StorageKey))
+            .ToDictionaryAsync(s => s.StorageKey, s => s.Status, StringComparer.Ordinal, cancellationToken);
+        return new FileScanStatuses(statuses);
     }
 }

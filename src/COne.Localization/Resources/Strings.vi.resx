@@ -915,4 +915,31 @@
   <data name="EmailSubscription_NotAllowed" xml:space="preserve">
     <value>Không thể ngừng nhận loại email này.</value>
   </data>
+  <data name="Notification_FileInfected" xml:space="preserve">
+    <value>Phát hiện virus trong tệp "{0}" của bạn ở {1}. Tệp đã bị chặn.</value>
+  </data>
+  <data name="Notification_FileInfectedAdmin" xml:space="preserve">
+    <value>Đã cách ly một tệp nhiễm virus: "{0}" ở {1}</value>
+  </data>
+  <data name="Notification_FileScanFailed" xml:space="preserve">
+    <value>Không quét virus được tệp "{0}" ở {1}; tệp bị chặn cho đến khi được quét lại</value>
+  </data>
+  <data name="NotificationType_FileInfected" xml:space="preserve">
+    <value>Phát hiện virus trong tệp của bạn</value>
+  </data>
+  <data name="NotificationType_FileInfectedAdmin" xml:space="preserve">
+    <value>Tệp bị cách ly (quản trị)</value>
+  </data>
+  <data name="NotificationType_FileScanFailed" xml:space="preserve">
+    <value>Tệp không quét được virus (quản trị)</value>
+  </data>
+  <data name="Attachment_Scanning" xml:space="preserve">
+    <value>Đang kiểm tra virus…</value>
+  </data>
+  <data name="Attachment_Blocked" xml:space="preserve">
+    <value>Đã chặn: phát hiện virus</value>
+  </data>
+  <data name="Attachment_ScanFailed" xml:space="preserve">
+    <value>Đã chặn: chưa kiểm tra virus xong</value>
+  </data>
 </root>

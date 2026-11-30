@@ -915,4 +915,31 @@
   <data name="EmailSubscription_NotAllowed" xml:space="preserve">
     <value>These emails cannot be stopped.</value>
   </data>
+  <data name="Notification_FileInfected" xml:space="preserve">
+    <value>A virus was found in your file "{0}" in {1}. The file was blocked.</value>
+  </data>
+  <data name="Notification_FileInfectedAdmin" xml:space="preserve">
+    <value>A file with a virus was quarantined: "{0}" in {1}</value>
+  </data>
+  <data name="Notification_FileScanFailed" xml:space="preserve">
+    <value>"{0}" in {1} could not be scanned for viruses and stays blocked until it is scanned again</value>
+  </data>
+  <data name="NotificationType_FileInfected" xml:space="preserve">
+    <value>Viruses found in your files</value>
+  </data>
+  <data name="NotificationType_FileInfectedAdmin" xml:space="preserve">
+    <value>Quarantined files (admins)</value>
+  </data>
+  <data name="NotificationType_FileScanFailed" xml:space="preserve">
+    <value>Files that could not be scanned (admins)</value>
+  </data>
+  <data name="Attachment_Scanning" xml:space="preserve">
+    <value>Checking for viruses…</value>
+  </data>
+  <data name="Attachment_Blocked" xml:space="preserve">
+    <value>Blocked: a virus was found</value>
+  </data>
+  <data name="Attachment_ScanFailed" xml:space="preserve">
+    <value>Blocked: the virus check could not finish</value>
+  </data>
 </root>

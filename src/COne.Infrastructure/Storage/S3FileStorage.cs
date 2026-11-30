@@ -132,6 +132,29 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
     public Task DeleteAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) =>
         _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = Name(bucket), Key = key }, cancellationToken);
 
+    // Disposing the response stream releases the connection; the response object holds nothing else.
+    public async Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await _client.GetObjectAsync(new GetObjectRequest { BucketName = Name(bucket), Key = key }, cancellationToken)
+                .ConfigureAwait(false);
+            return response.ResponseStream;
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    public async Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken)
+    {
+        await _client.CopyObjectAsync(
+            new CopyObjectRequest { SourceBucket = Name(from), SourceKey = key, DestinationBucket = Name(to), DestinationKey = key },
+            cancellationToken).ConfigureAwait(false);
+        await DeleteAsync(from, key, cancellationToken).ConfigureAwait(false);
+    }
+
     public void Dispose()
     {
         _client.Dispose();

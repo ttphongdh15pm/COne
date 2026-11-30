@@ -1,3 +1,4 @@
+using COne.Application.Files;
 using COne.Application.Jobs;
 using COne.Application.Notifications;
 using COne.Application.Posts;
@@ -20,7 +21,11 @@ public sealed partial class RecurringJobsRegistration(IRecurringJobManager recur
         // CT-080: the email digest every 15 minutes; urgent email does not wait for it.
         recurringJobs.AddOrUpdate<NotificationEmailJob>(
             NotificationEmailJob.DigestRecurringJobId, job => job.QueueDigestsAsync(CancellationToken.None), "*/15 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
-        LogRegistered(logger, 3);
+
+        // CT-104: files without a scan get one, and scans that were never run are queued again.
+        recurringJobs.AddOrUpdate<FileScanJob>(
+            FileScanJob.SweepRecurringJobId, job => job.SweepAsync(CancellationToken.None), "*/5 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+        LogRegistered(logger, 4);
         return Task.CompletedTask;
     }
 

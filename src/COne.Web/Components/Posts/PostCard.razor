@@ -123,6 +123,19 @@
                             <RadzenText class="rz-m-0">@attachment.FileName</RadzenText>
                         }
                         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">(@FileSizes.Format(attachment.SizeBytes))</RadzenText>
+                        @* CT-104: no link until the virus scan says clean. *@
+                        @switch (attachment.ScanStatus)
+                        {
+                            case FileScanStates.Pending:
+                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Light" Text="@T["Attachment_Scanning"]" />
+                                break;
+                            case FileScanStates.Infected:
+                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Danger" Text="@T["Attachment_Blocked"]" />
+                                break;
+                            case FileScanStates.Failed:
+                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Warning" Text="@T["Attachment_ScanFailed"]" />
+                                break;
+                        }
                     </RadzenStack>
                 }
             </RadzenStack>

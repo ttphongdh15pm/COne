@@ -22,9 +22,10 @@ public sealed class CurrentUserResolver(UserProvisioning provisioning)
         }
 
         var name = principal.FindFirstValue("name") ?? principal.FindFirstValue("preferred_username") ?? email;
-        var result = await provisioning.EnsureUserAsync(new ExternalIdentity(subject, email, name), cancellationToken).ConfigureAwait(false);
+        var isAdmin = IsSystemAdmin(principal);
+        var result = await provisioning.EnsureUserAsync(new ExternalIdentity(subject, email, name, isAdmin), cancellationToken).ConfigureAwait(false);
         return result is { Status: ProvisioningStatus.Ready, User: { } user }
-            ? new CurrentUser(user.Id, IsSystemAdmin(principal))
+            ? new CurrentUser(user.Id, isAdmin)
             : null;
     }
 

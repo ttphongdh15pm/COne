@@ -66,6 +66,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string DatabaseConnectionString => _database.GetConnectionString();
 
+    /// <summary>
+    /// Virus scans in tests (CT-104): by default each finished upload is scanned at once by <see cref="Scanner"/>, so other
+    /// tests see clean files as before. Turn <see cref="ScanControl.Inline"/> off to see the pending state.
+    /// </summary>
+    public ScanControl Scans { get; } = new();
+
+    public FakeVirusScanner Scanner { get; } = new();
+
     /// <summary>Set by <see cref="BackplaneFixture"/>: the Valkey server the SignalR backplane uses (CT-080).</summary>
     public Func<string>? Backplane { get; init; }
 
@@ -77,10 +85,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder) => primary.ConfigureShared(builder);
     }
 
-    public async Task<StoredObject?> FindStoredAsync(string key)
+    public async Task<StoredObject?> FindStoredAsync(string key, StorageBucket bucket = StorageBucket.Uploads)
     {
         using var scope = Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IFileStorage>().FindAsync(StorageBucket.Uploads, key, CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<IFileStorage>().FindAsync(bucket, key, CancellationToken.None);
+    }
+
+    /// <summary>Runs the Worker's scan job for one file, as Hangfire would.</summary>
+    public async Task ScanAsync(string key)
+    {
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<FileScanJob>().ScanAsync(key, CancellationToken.None);
     }
 
     public HttpClient CreateClientFor(string subject, string email, string name = "Test User", params string[] realmRoles)
@@ -129,6 +144,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IPostNotificationScheduler>(Announcements);
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<INotificationEmailScheduler>(UrgentEmails);
+            services.AddSingleton<IVirusScanner>(Scanner);
+            services.AddSingleton<IFileScanScheduler>(provider => new InlineFileScanScheduler(provider.GetRequiredService<IServiceScopeFactory>(), Scans));
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
@@ -193,5 +210,43 @@ public sealed class RecordingEmailScheduler : INotificationEmailScheduler
         {
             Queued.Enqueue(id);
         }
+    }
+}
+
+public sealed class ScanControl
+{
+    public bool Inline { get; set; } = true;
+}
+
+/// <summary>Infected when the file contains the word EICAR; <see cref="Fail"/> makes clamd look unreachable.</summary>
+public sealed class FakeVirusScanner : IVirusScanner
+{
+    public bool Fail { get; set; }
+
+    public async Task<VirusScanResult> ScanAsync(Stream content, CancellationToken cancellationToken)
+    {
+        if (Fail)
+        {
+            throw new IOException("clamd is down");
+        }
+
+        using var reader = new StreamReader(content);
+        var text = await reader.ReadToEndAsync(cancellationToken);
+        return text.Contains("EICAR", StringComparison.Ordinal) ? new VirusScanResult(true, "Eicar-Test-Signature") : VirusScanResult.Clean;
+    }
+}
+
+/// <summary>Runs the scan job inside the request instead of queueing it in Hangfire (there is no Hangfire schema in tests).</summary>
+public sealed class InlineFileScanScheduler(IServiceScopeFactory scopes, ScanControl control) : IFileScanScheduler
+{
+    public void Scan(string storageKey)
+    {
+        if (!control.Inline)
+        {
+            return;
+        }
+
+        using var scope = scopes.CreateScope();
+        scope.ServiceProvider.GetRequiredService<FileScanJob>().ScanAsync(storageKey, CancellationToken.None).GetAwaiter().GetResult();
     }
 }

@@ -111,10 +111,20 @@ services:
     environment:
       <<: *dotnet-env
       DOTNET_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
-    secrets: [db_password]
+      # Virus scanning of uploads (CT-104): the worker reads each file from the store and streams it to clamd.
+      Storage__ServiceUrl: http://objectstore:8333
+      Storage__PublicUrl: ${CONE_SITE_URL:-https://localhost:8443}
+      Storage__CredentialsFile: /run/secrets/seaweedfs_s3_config
+      Antivirus__Host: antivirus
+      Antivirus__Port: "3310"
+    secrets: [db_password, seaweedfs_s3_config]
     depends_on:
       db:
         condition: service_healthy
+      objectstore:
+        condition: service_started
+      antivirus:
+        condition: service_started
     # `edge` gives outbound access to the internal SMTP server.
     networks: [edge, backend]
 
@@ -216,6 +226,8 @@ services:
     image: docker.io/clamav/clamav:1.4
     volumes:
       - clamav_db:/var/lib/clamav
+      # Stream limits above the upload limit (CT-104).
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro,Z
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]
       interval: 60s

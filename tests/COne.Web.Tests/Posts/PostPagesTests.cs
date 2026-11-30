@@ -248,6 +248,31 @@ public sealed class PostPagesTests : IDisposable
     }
 
     [Fact]
+    public void Feed_shows_files_without_a_link_until_their_virus_scan_is_clean()
+    {
+        // CT-104: the Api gives no URL; the card says why.
+        var post = FakeConeApiClient.SamplePost("Files", PostStatuses.Published) with
+        {
+            Attachments =
+            [
+                new AttachmentResponse(Guid.CreateVersion7(), "new.pdf", "application/pdf", 10, null, FileScanStates.Pending),
+                new AttachmentResponse(Guid.CreateVersion7(), "bad.exe.pdf", "application/pdf", 10, null, FileScanStates.Infected),
+                new AttachmentResponse(Guid.CreateVersion7(), "huge.zip", "application/zip", 10, null, FileScanStates.Failed),
+            ],
+        };
+        _api.Posts.Add(post);
+
+        var feed = _context.Render<PostFeed>(p => p.Add(f => f.CommunityId, _community.Id));
+
+        feed.WaitForAssertion(() => feed.FindAll(".attachment-scan").Count.ShouldBe(3));
+        feed.FindAll(".post-attachments a").ShouldBeEmpty();
+        var text = feed.Find(".post-attachments").TextContent;
+        text.ShouldContain("Checking for viruses");
+        text.ShouldContain("Blocked: a virus was found");
+        text.ShouldContain("could not finish");
+    }
+
+    [Fact]
     public void Feed_loads_more_pages()
     {
         for (var i = 0; i < PostFeed.PageSize + 5; i++)

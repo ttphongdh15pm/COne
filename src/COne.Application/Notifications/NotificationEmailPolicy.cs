@@ -1,4 +1,5 @@
 using COne.Application.Communities;
+using COne.Application.Files;
 using COne.Application.Posts;
 using COne.Domain.Notifications;
 
@@ -26,6 +27,11 @@ public static class NotificationEmailPolicy
         CommentService.MentionNotificationType,
         MemberNotificationTypes.Invited,
         ReadService.ReminderNotificationType,
+
+        // CT-104: virus alerts, to the uploader and the system admins.
+        FileScanNotificationTypes.Infected,
+        FileScanNotificationTypes.InfectedAdmin,
+        FileScanNotificationTypes.ScanFailed,
     };
 
     public static IReadOnlyCollection<string> Types => EmailTypes;

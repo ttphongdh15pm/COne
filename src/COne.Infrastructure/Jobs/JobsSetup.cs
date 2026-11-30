@@ -1,5 +1,7 @@
+using COne.Application.Files;
 using COne.Application.Jobs;
 using COne.Application.Notifications;
+using COne.Infrastructure.Antivirus;
 using COne.Infrastructure.Notifications;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -41,6 +43,7 @@ public static class JobsSetup
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobs>();
         services.AddScoped<IPostNotificationScheduler, HangfirePostNotificationScheduler>();
         services.AddScoped<INotificationEmailScheduler, HangfireNotificationEmailScheduler>();
+        services.AddScoped<IFileScanScheduler, HangfireFileScanScheduler>();
         return services;
     }
 

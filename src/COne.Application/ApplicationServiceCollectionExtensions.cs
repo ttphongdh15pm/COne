@@ -32,12 +32,15 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<PostNotificationJob>();
         services.AddScoped<NotificationEmailJob>();
         services.AddScoped<EmailSubscriptionService>();
+        services.AddScoped<FileScanJob>();
+        services.AddScoped<FileScanService>();
 
         // Hosts with realtime clients (the Api) register their own notifier after this.
         services.AddSingleton<IPostNotifier, NullPostNotifier>();
         services.AddSingleton<INotificationPush, NullNotificationPush>();
         services.AddSingleton<IPostNotificationScheduler, NullPostNotificationScheduler>();
         services.AddSingleton<INotificationEmailScheduler, NullNotificationEmailScheduler>();
+        services.AddSingleton<IFileScanScheduler, NullFileScanScheduler>();
         services.AddScoped<CleanupJobKeysJob>();
 
         return services;

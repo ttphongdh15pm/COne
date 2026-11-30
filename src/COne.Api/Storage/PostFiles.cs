@@ -21,6 +21,7 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
     {
         ArgumentNullException.ThrowIfNull(row);
         var post = row.Post;
+        var scans = row.Scans ?? FileScanStatuses.Empty;
         return new PostResponse(
             post.Id,
             post.CommunityId,
@@ -36,8 +37,15 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             post.UpdatedAt,
             post.IsPublished ? post.PublishAt : null,
             post.EditedAt,
-            post.CoverImageKey is { } cover ? Url(cover, "cover" + Path.GetExtension(cover), inline: true) : null,
-            [.. row.Attachments.Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes, Url(a.StorageKey, a.FileName, inline: false)))],
+            // CT-104: no download link until the virus scan says clean (TS-16).
+            post.CoverImageKey is { } cover && scans.IsDownloadable(cover) ? Url(cover, "cover" + Path.GetExtension(cover), inline: true) : null,
+            [.. row.Attachments.Select(a => new AttachmentResponse(
+                a.Id,
+                a.FileName,
+                a.ContentType,
+                a.SizeBytes,
+                scans.IsDownloadable(a.StorageKey) ? Url(a.StorageKey, a.FileName, inline: false) : null,
+                scans[a.StorageKey].ToString()))],
             post.AuthorId == currentUserId || (post.IsPublished && canEditAny),
             post.Status == PostStatus.Scheduled ? post.PublishAt : null,
             post.ExpiresAt,

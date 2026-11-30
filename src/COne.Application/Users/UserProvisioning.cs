@@ -28,7 +28,13 @@ public sealed class UserProvisioning(IUserRepository users, EmailDomainPolicy do
         {
             var displayName = string.IsNullOrWhiteSpace(identity.DisplayName) ? identity.Email : identity.DisplayName;
             user = User.Create(identity.Subject, identity.Email, displayName, timeProvider.GetUtcNow());
+            user.SetSystemAdmin(identity.IsSystemAdmin, timeProvider.GetUtcNow());
             users.Add(user);
+            await users.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (user.SetSystemAdmin(identity.IsSystemAdmin, timeProvider.GetUtcNow()))
+        {
+            // CT-104: background jobs read the admin role from here, so keep it in step with the token.
             await users.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 

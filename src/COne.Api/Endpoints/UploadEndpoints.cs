@@ -32,13 +32,21 @@ public static class UploadEndpoints
             })
             .RequireCommunityPermission(permission);
 
-        group.MapPost("/uploads/complete", async (Guid communityId, CompleteUploadRequest request, UploadService uploads, HttpContext http, CancellationToken ct) =>
+        group.MapPost(
+                "/uploads/complete",
+                async (Guid communityId, CompleteUploadRequest request, UploadService uploads, FileScanService scans, HttpContext http, CancellationToken ct) =>
             {
+                var userId = http.GetCurrentUser().UserId;
                 var parts = request.Parts?.Select(p => new UploadedPart(p.PartNumber, p.ETag)).ToList();
-                var result = await uploads.CompleteAsync(purpose, communityId, http.GetCurrentUser().UserId, request.Key, request.UploadId, parts, ct);
-                return result is { Status: UploadStatus.Ok, Object: { } stored }
-                    ? await completed(communityId, stored, request.FileName, http, ct)
-                    : ToProblem(result.Status);
+                var result = await uploads.CompleteAsync(purpose, communityId, userId, request.Key, request.UploadId, parts, ct);
+                if (result is not { Status: UploadStatus.Ok, Object: { } stored })
+                {
+                    return ToProblem(result.Status);
+                }
+
+                // CT-104: every finished upload is blocked until its virus scan says clean.
+                await scans.RegisterAsync(stored.Key, communityId, userId, request.FileName, ct);
+                return await completed(communityId, stored, request.FileName, http, ct);
             })
             .RequireCommunityPermission(permission);
 

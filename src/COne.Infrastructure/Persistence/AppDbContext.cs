@@ -4,6 +4,7 @@ using COne.Domain.Bookmarks;
 using COne.Domain.Communities;
 using COne.Domain.Documents;
 using COne.Domain.Events;
+using COne.Domain.Files;
 using COne.Domain.Notifications;
 using COne.Domain.Posts;
 using COne.Domain.Users;
@@ -52,6 +53,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
 
     public DbSet<NotificationOptOut> NotificationOptOuts => Set<NotificationOptOut>();
+
+    public DbSet<FileScan> FileScans => Set<FileScan>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

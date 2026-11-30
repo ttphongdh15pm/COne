@@ -31,4 +31,9 @@ internal sealed class UnavailableFileStorage : IFileStorage
         throw new InvalidOperationException(Message);
 
     public Task DeleteAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) => throw new InvalidOperationException(Message);
+
+    public Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) => throw new InvalidOperationException(Message);
+
+    public Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException(Message);
 }

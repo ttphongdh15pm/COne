@@ -60,3 +60,12 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 - One replica forwards Worker events (scheduled posts, post notifications). It logs "Listening for feed notifications from the worker"; the others wait. If it stops, another takes over within about 5 seconds.
 - If `cache` is down, nobody gets live updates (with the backplane, even local clients receive through it) until it is back. Requests still work and nothing is lost: notifications stay in each person's list, and feeds show the change on reload.
 - `web` replicas still need sticky sessions in the proxy (Blazor Server circuits); the `api` does not.
+
+## 6. Virus scanning (CT-104)
+
+- The `antivirus` service (ClamAV) scans every upload; it needs about 1.5 GB of RAM and loads its signatures for 1–2 minutes after a start. Until then scans wait and are retried; files stay blocked meanwhile.
+- Signatures update themselves through freshclam in the same container, which needs outbound access to `database.clamav.net`. Without internet access, point freshclam at an internal mirror (`PrivateMirror` in a mounted `freshclam.conf`).
+- `deploy/clamav/clamd.conf` is mounted over the image's config; keep its socket and user lines when you change it.
+- A file whose scan fails 4 times stays blocked, and system admins get a notification. List them with `GET /api/admin/file-scans?status=Failed` and scan one again with `POST /api/admin/file-scans/rescan` (`{"storageKey": "..."}`), as a user with the `cone-admin` role.
+- Infected files are moved to the `cone-quarantine` bucket and are never served. To inspect one, use the SeaweedFS S3 API with the admin credentials; delete it when done.
+- System admins are recognised from their last sign-in: someone who just got the `cone-admin` role receives virus alerts after signing in once.

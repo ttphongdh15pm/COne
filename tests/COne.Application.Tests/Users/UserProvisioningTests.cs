@@ -41,6 +41,22 @@ public sealed class UserProvisioningTests
     }
 
     [Fact]
+    public async Task Sign_in_keeps_the_admin_role_in_step_with_the_token()
+    {
+        // CT-104: background jobs find the admins through this flag.
+        var sut = CreateSut();
+        var user = (await sut.EnsureUserAsync(new ExternalIdentity("sub-9", "admin@tma.com.vn", "Admin", IsSystemAdmin: true), CancellationToken.None)).User;
+        user.ShouldNotBeNull().IsSystemAdmin.ShouldBeTrue();
+
+        await sut.EnsureUserAsync(new ExternalIdentity("sub-9", "admin@tma.com.vn", "Admin", IsSystemAdmin: true), CancellationToken.None);
+        _users.SaveCount.ShouldBe(1);
+
+        await sut.EnsureUserAsync(new ExternalIdentity("sub-9", "admin@tma.com.vn", "Admin"), CancellationToken.None);
+        user.IsSystemAdmin.ShouldBeFalse();
+        _users.SaveCount.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Email_outside_allowed_domains_is_rejected_and_nothing_is_saved()
     {
         var result = await CreateSut().EnsureUserAsync(new ExternalIdentity("sub-2", "someone@gmail.com", "Someone"), CancellationToken.None);

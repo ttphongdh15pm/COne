@@ -50,4 +50,10 @@ public interface IFileStorage
     Uri CreateDownloadUrl(StorageBucket bucket, string key, string fileName, bool inline, TimeSpan validFor);
 
     Task DeleteAsync(StorageBucket bucket, string key, CancellationToken cancellationToken);
+
+    /// <summary>Reads the object, for the virus scan (CT-104); null when it does not exist. The caller disposes the stream.</summary>
+    Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken);
+
+    /// <summary>Copies the object to <paramref name="to"/> under the same key, then deletes it from <paramref name="from"/>.</summary>
+    Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken);
 }

@@ -26,7 +26,7 @@ builder.Services.AddConeAuthentication(builder.Configuration);
 builder.Services.AddUploadLimits(builder.Configuration);
 builder.Services.AddConeJobs(builder.Configuration, prepareSchema: false);
 builder.Services.AddJobsDashboard(builder.Configuration);
-builder.Services.AddSingleton<CoverImages>();
+builder.Services.AddScoped<CoverImages>();
 builder.Services.AddSingleton<PostFiles>();
 // CT-080: with several api replicas, hub messages go through the Valkey backplane (Realtime:Redis).
 var signalR = builder.Services.AddSignalR();
@@ -83,6 +83,7 @@ app.MapCommentEndpoints();
 app.MapReactionEndpoints();
 app.MapBookmarkEndpoints();
 app.MapNotificationEndpoints();
+app.MapFileScanEndpoints();
 app.MapHub<FeedHub>(FeedHubContract.Path);
 
 app.Run();

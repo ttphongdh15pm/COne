@@ -7,6 +7,7 @@ using COne.Application.Jobs;
 using COne.Application.Notifications;
 using COne.Application.Posts;
 using COne.Application.Users;
+using COne.Infrastructure.Antivirus;
 using COne.Infrastructure.Content;
 using COne.Infrastructure.Email;
 using COne.Infrastructure.Jobs;
@@ -43,6 +44,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton(email);
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddScoped<INotificationEmailComposer, NotificationEmailComposer>();
+
+        // Virus scanning of uploads with the ClamAV container (CT-104).
+        services.AddSingleton(AntivirusOptions.From(configuration));
+        services.AddSingleton<IVirusScanner, ClamAvScanner>();
+        services.AddScoped<IFileScanRepository, FileScanRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();

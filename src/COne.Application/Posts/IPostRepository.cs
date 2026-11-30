@@ -1,3 +1,4 @@
+using COne.Application.Files;
 using COne.Domain.Communities;
 using COne.Domain.Posts;
 using COne.Domain.Users;
@@ -5,7 +6,8 @@ using COne.Domain.Users;
 namespace COne.Application.Posts;
 
 /// <summary>A post with what a reader needs next to it.</summary>
-public sealed record PostRow(Post Post, User Author, IReadOnlyList<Attachment> Attachments);
+/// <param name="Scans">Virus scan statuses of the post's files (CT-104); files it does not know are pending.</param>
+public sealed record PostRow(Post Post, User Author, IReadOnlyList<Attachment> Attachments, FileScanStatuses? Scans = null);
 
 public sealed record PostPage(IReadOnlyList<PostRow> Items, int Total);
 

@@ -110,6 +110,9 @@ public sealed class PostNotificationJobTests
             MemberNotificationTypes.JoinApproved,
             MemberNotificationTypes.JoinRejected,
             MemberNotificationTypes.Removed,
+            COne.Application.Files.FileScanNotificationTypes.Infected,
+            COne.Application.Files.FileScanNotificationTypes.InfectedAdmin,
+            COne.Application.Files.FileScanNotificationTypes.ScanFailed,
         ];
 
         NotificationTexts.KnownTypes.Order().ShouldBe(types.Order());

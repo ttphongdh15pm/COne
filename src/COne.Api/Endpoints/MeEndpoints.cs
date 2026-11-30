@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using COne.Api.Authorization;
 using COne.Application.Users;
 using COne.Contracts.Users;
 
@@ -27,7 +28,7 @@ public static class MeEndpoints
         }
 
         var displayName = principal.FindFirstValue("name") ?? principal.FindFirstValue("preferred_username") ?? email;
-        var result = await provisioning.EnsureUserAsync(new ExternalIdentity(subject, email, displayName), cancellationToken);
+        var result = await provisioning.EnsureUserAsync(new ExternalIdentity(subject, email, displayName, CurrentUserResolver.IsSystemAdmin(principal)), cancellationToken);
 
         if (result.Status == ProvisioningStatus.EmailDomainNotAllowed || result.User is null)
         {

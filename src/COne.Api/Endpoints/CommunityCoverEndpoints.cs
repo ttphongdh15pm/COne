@@ -46,7 +46,7 @@ public static partial class CommunityCoverEndpoints
         }
 
         var role = await communities.FindActiveRoleAsync(http.GetCurrentUser(), communityId, cancellationToken);
-        return Results.Ok(CommunityEndpoints.ToResponse(services.GetRequiredService<CoverImages>(), community, role, null));
+        return Results.Ok(await CommunityEndpoints.ToResponseAsync(services.GetRequiredService<CoverImages>(), community, role, null, cancellationToken));
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not delete the previous cover image of community {CommunityId}: {Reason}")]
