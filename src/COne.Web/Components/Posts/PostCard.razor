@@ -80,6 +80,11 @@
             <ReportForm CommunityId="@Post.CommunityId" PostId="@Post.Id" OnClose="@(() => _reporting = false)" />
         }
         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 post-meta">
+            @if (ShowCommunity && Post.CommunityName is { } community)
+            {
+                @* CT-035: on the home feed each post says which community it comes from. *@
+                <RadzenLink class="post-community" Path="@($"communities/{Post.CommunityId}")" Text="@community" /><text> · </text>
+            }
             @Post.AuthorName · @When
             @if (Post.EditedAt is not null)
             {
@@ -180,6 +185,10 @@
     /// <summary>Feed view: a short body and a link to the full post. Opening the post counts as reading it (FR-27).</summary>
     [Parameter]
     public bool Compact { get; set; }
+
+    /// <summary>Show the post's community (home feed, CT-035).</summary>
+    [Parameter]
+    public bool ShowCommunity { get; set; }
 
     private string DetailPath => $"communities/{Post.CommunityId}/posts/{Post.Id}";
 

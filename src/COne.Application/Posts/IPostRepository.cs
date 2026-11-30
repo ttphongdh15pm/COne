@@ -7,7 +7,9 @@ namespace COne.Application.Posts;
 
 /// <summary>A post with what a reader needs next to it.</summary>
 /// <param name="Scans">Virus scan statuses of the post's files (CT-104); files it does not know are pending.</param>
-public sealed record PostRow(Post Post, User Author, IReadOnlyList<Attachment> Attachments, FileScanStatuses? Scans = null);
+/// <param name="CommunityName">Filled where posts of several communities are listed together (home feed, CT-035).</param>
+public sealed record PostRow(
+    Post Post, User Author, IReadOnlyList<Attachment> Attachments, FileScanStatuses? Scans = null, string? CommunityName = null);
 
 public sealed record PostPage(IReadOnlyList<PostRow> Items, int Total);
 
@@ -30,6 +32,13 @@ public interface IPostRepository
     Task<PostPage> ListPublishedAsync(
         Guid communityId, Guid? channelId, bool expired, DateTimeOffset now, int skip, int take, CancellationToken cancellationToken,
         bool importantOnly = false, Guid? viewerId = null, bool seeHidden = false);
+
+    /// <summary>
+    /// CT-035, the home feed: published, unexpired posts of every non-archived community where the user is an active member,
+    /// urgent first, then important, then the rest, newest first in each; pinning does not count here (the user's decision).
+    /// Hidden posts (CT-100) only show to their author. Rows carry the community name.
+    /// </summary>
+    Task<PostPage> ListHomeAsync(Guid userId, DateTimeOffset now, int skip, int take, bool importantOnly, CancellationToken cancellationToken);
 
     /// <summary>The author's drafts and scheduled posts.</summary>
     Task<IReadOnlyList<PostRow>> ListDraftsAsync(Guid communityId, Guid authorId, CancellationToken cancellationToken);

@@ -271,6 +271,15 @@ public sealed class PostService(
             user.UserId, seeHidden).ConfigureAwait(false);
     }
 
+    /// <summary>CT-035: the home feed across the user's communities (see <see cref="IPostRepository.ListHomeAsync"/>).</summary>
+    public Task<PostPage> ListHomeAsync(CurrentUser user, int page, int pageSize, bool importantOnly, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+        return posts.ListHomeAsync(user.UserId, timeProvider.GetUtcNow(), (page - 1) * pageSize, pageSize, importantOnly, cancellationToken);
+    }
+
     /// <summary>
     /// FR-21: the author plans when a draft goes out (needs SchedulePost and CreatePost in the channel), or moves the time of
     /// a scheduled post.

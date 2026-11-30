@@ -55,6 +55,13 @@ public sealed class ReadService(IPostRepository posts, IPostReadRepository reads
         return reads.CountUnreadImportantAsync(communityId, user.UserId, timeProvider.GetUtcNow(), cancellationToken);
     }
 
+    /// <summary>The unread badge of the home feed (CT-035, FR-27).</summary>
+    public Task<int> CountUnreadImportantHomeAsync(CurrentUser user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return reads.CountUnreadImportantHomeAsync(user.UserId, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
     public Task<IReadOnlySet<Guid>> ListConfirmedAsync(CurrentUser user, IReadOnlyCollection<Guid> postIds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);

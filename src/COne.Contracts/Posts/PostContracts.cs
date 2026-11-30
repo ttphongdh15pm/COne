@@ -70,7 +70,8 @@ public sealed record PostResponse(
     string? CoverScanStatus = null,
     bool IsHidden = false,
     bool CanReport = false,
-    bool CanUnhide = false);
+    bool CanUnhide = false,
+    string? CommunityName = null);
 
 /// <summary>
 /// One emoji on a post or comment (CT-071). <see cref="People"/> holds up to 20 names, the current user first;

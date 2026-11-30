@@ -19,6 +19,9 @@ public interface IPostReadRepository
     /// </summary>
     Task<int> CountUnreadImportantAsync(Guid communityId, Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>The same count over every post of the user's home feed (CT-035).</summary>
+    Task<int> CountUnreadImportantHomeAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<PostRead?> FindAsync(Guid postId, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Which of these posts the user has confirmed.</summary>

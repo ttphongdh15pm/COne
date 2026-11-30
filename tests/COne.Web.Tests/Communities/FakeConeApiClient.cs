@@ -403,6 +403,24 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken) =>
         Task.FromResult<UnreadCountResponse?>(new UnreadCountResponse(UnreadImportant));
 
+    public int UnreadImportantHome { get; set; }
+
+    public List<(Guid CommunityId, Guid PostId)> ConfirmedPosts { get; } = [];
+
+    public List<bool> HomeFeedRequests { get; } = [];
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListHomeFeedAsync(
+        int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false)
+    {
+        HomeFeedRequests.Add(importantOnly);
+        var published = Posts.Where(p => p.Status == PostStatuses.Published && (!importantOnly || p.Importance != PostImportances.Normal)).ToList();
+        var items = published.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new ApiResult<PagedResponse<PostResponse>>(HttpStatusCode.OK, new PagedResponse<PostResponse>(items, published.Count, page, pageSize)));
+    }
+
+    public Task<UnreadCountResponse?> CountUnreadImportantHomeAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<UnreadCountResponse?>(new UnreadCountResponse(UnreadImportantHome));
+
     public Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
         ViewedPosts.Add(postId);
@@ -471,6 +489,7 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public Task<ApiResult<PostResponse>> ConfirmPostReadAsync(Guid communityId, Guid postId, CancellationToken cancellationToken)
     {
         Calls.Add($"confirm:{postId}");
+        ConfirmedPosts.Add((communityId, postId));
         var post = (Find(postId) ?? SamplePost("x", PostStatuses.Published)) with { ConfirmedByMe = true };
         Store(post);
         return Task.FromResult(new ApiResult<PostResponse>(HttpStatusCode.OK, post));

@@ -1,4 +1,5 @@
-@* Published announcements of a community or one channel, newest first, with "load more" (CT-030). *@
+@* Published announcements of a community or one channel, newest first, with "load more" (CT-030); without a community,
+   the home feed across the user's communities (CT-035). *@
 @using COne.Web.Components.Communities
 @using COne.Contracts.Posts
 @implements IAsyncDisposable
@@ -24,8 +25,8 @@
         <RadzenStack Gap="1rem">
             @foreach (var post in _posts)
             {
-                <PostCard Post="@post" TimeZoneId="@TimeZoneId" CanPin="@(CanPin && !Archive)" OnPin="TogglePinAsync"
-                          OnConfirm="ConfirmAsync" CurrentUserId="@CurrentUserId" Compact="true"
+                <PostCard Post="@post" TimeZoneId="@TimeZoneId" CanPin="@(CanPin && !Archive && CommunityId is not null)" OnPin="TogglePinAsync"
+                          OnConfirm="ConfirmAsync" CurrentUserId="@CurrentUserId" Compact="true" ShowCommunity="@(CommunityId is null)"
                           OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
             }
         </RadzenStack>
@@ -44,10 +45,11 @@
     private int _page;
     private bool _loading;
     private IAsyncDisposable? _subscription;
-    private Guid _subscribedTo;
+    private Guid? _subscribedTo;
 
-    [Parameter, EditorRequired]
-    public Guid CommunityId { get; set; }
+    /// <summary>Null: the home feed across every community the user belongs to (CT-035).</summary>
+    [Parameter]
+    public Guid? CommunityId { get; set; }
 
     [Parameter]
     public Guid? ChannelId { get; set; }
@@ -81,16 +83,22 @@
             if (_subscription is not null)
             {
                 await _subscription.DisposeAsync();
+                _subscription = null;
             }
 
-            _subscription = await FeedEvents.SubscribeAsync(CommunityId, OnFeedEventAsync, CancellationToken.None);
+            // Live updates come per community; the home feed reloads when it is opened or filtered.
+            if (CommunityId is { } community)
+            {
+                _subscription = await FeedEvents.SubscribeAsync(community, OnFeedEventAsync, CancellationToken.None);
+            }
+
             _subscribedTo = CommunityId;
         }
     }
 
     private async Task ConfirmAsync(PostResponse post)
     {
-        var result = await SessionGuard.RunAsync(Navigation, () => Api.ConfirmPostReadAsync(CommunityId, post.Id, CancellationToken.None));
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ConfirmPostReadAsync(post.CommunityId, post.Id, CancellationToken.None));
         if (result is { IsSuccess: true, Value: { } confirmed } && _posts is not null)
         {
             _posts = [.. _posts.Select(p => p.Id == confirmed.Id ? confirmed : p)];
@@ -99,7 +107,7 @@
 
     private async Task TogglePinAsync(PostResponse post)
     {
-        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetPostPinnedAsync(CommunityId, post.Id, !post.IsPinned, CancellationToken.None));
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.SetPostPinnedAsync(post.CommunityId, post.Id, !post.IsPinned, CancellationToken.None));
         _message = result is { Status: System.Net.HttpStatusCode.Conflict } ? "Post_PinLimit" : null;
         if (result is { IsSuccess: true })
         {
@@ -121,12 +129,12 @@
 
     private async Task ReloadPostAsync(Guid postId)
     {
-        if (_posts?.Any(p => p.Id == postId) != true)
+        if (_posts?.FirstOrDefault(p => p.Id == postId) is not { } shown)
         {
             return;
         }
 
-        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(CommunityId, postId, CancellationToken.None));
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.GetPostAsync(shown.CommunityId, postId, CancellationToken.None));
         if (result?.Value is { } post && _posts is not null)
         {
             _posts = [.. _posts.Select(p => p.Id == postId ? post : p)];
@@ -154,9 +162,11 @@
     private async Task LoadMoreAsync()
     {
         _loading = true;
-        var result = await SessionGuard.RunAsync(Navigation, () => Archive
-            ? Api.ListArchivedPostsAsync(CommunityId, _page + 1, PageSize, CancellationToken.None)
-            : Api.ListPostsAsync(CommunityId, ChannelId, _page + 1, PageSize, CancellationToken.None, ImportantOnly));
+        var result = await SessionGuard.RunAsync(Navigation, () => CommunityId is not { } community
+            ? Api.ListHomeFeedAsync(_page + 1, PageSize, CancellationToken.None, ImportantOnly)
+            : Archive
+                ? Api.ListArchivedPostsAsync(community, _page + 1, PageSize, CancellationToken.None)
+                : Api.ListPostsAsync(community, ChannelId, _page + 1, PageSize, CancellationToken.None, ImportantOnly));
         _loading = false;
         if (result?.Value is not { } page)
         {

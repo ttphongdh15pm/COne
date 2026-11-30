@@ -55,6 +55,33 @@ public sealed class PostRepository(AppDbContext context) : IPostRepository
         return new PostPage(await WithAttachmentsAsync([.. rows.Select(r => (r.post, r.author))], cancellationToken), total);
     }
 
+    public async Task<PostPage> ListHomeAsync(
+        Guid userId, DateTimeOffset now, int skip, int take, bool importantOnly, CancellationToken cancellationToken)
+    {
+        var query =
+            from post in context.Posts.AsNoTracking()
+            join community in context.Communities.AsNoTracking() on post.CommunityId equals community.Id
+            join membership in context.Memberships.AsNoTracking() on post.CommunityId equals membership.CommunityId
+            join author in context.Users.AsNoTracking() on post.AuthorId equals author.Id
+            where membership.UserId == userId && (membership.ExpiresAt == null || membership.ExpiresAt > now) && !community.IsArchived
+                  && post.Status == PostStatus.Published && (post.ExpiresAt == null || post.ExpiresAt > now)
+                  && (!importantOnly || post.Importance != Importance.Normal)
+                  && (post.HiddenAt == null || post.AuthorId == userId)
+            select new { post, author, community.Name };
+
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query
+            // The user's decision: urgent, then important, then the rest, newest first in each; pinning counts only in its community.
+            .OrderByDescending(r => r.post.Importance == Importance.Urgent ? 2 : r.post.Importance == Importance.Important ? 1 : 0)
+            .ThenByDescending(r => r.post.PublishAt)
+            .ThenByDescending(r => r.post.Id)
+            .Skip(skip).Take(take)
+            .ToListAsync(cancellationToken);
+        var names = rows.ToDictionary(r => r.post.Id, r => r.Name);
+        var items = await WithAttachmentsAsync([.. rows.Select(r => (r.post, r.author))], cancellationToken);
+        return new PostPage([.. items.Select(i => i with { CommunityName = names[i.Post.Id] })], total);
+    }
+
     public async Task<IReadOnlyList<PostRow>> ListDraftsAsync(Guid communityId, Guid authorId, CancellationToken cancellationToken)
     {
         var rows = await (

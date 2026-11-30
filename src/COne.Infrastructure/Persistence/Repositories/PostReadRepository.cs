@@ -25,6 +25,18 @@ public sealed class PostReadRepository(AppDbContext context) : IPostReadReposito
                         && !context.PostReads.Any(r => r.PostId == p.Id && r.UserId == userId))
             .CountAsync(cancellationToken);
 
+    // The same posts as the home feed (PostRepository.ListHomeAsync), counted like the community badge above.
+    public Task<int> CountUnreadImportantHomeAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (from p in context.Posts.AsNoTracking()
+         join community in context.Communities.AsNoTracking() on p.CommunityId equals community.Id
+         join membership in context.Memberships.AsNoTracking() on p.CommunityId equals membership.CommunityId
+         where membership.UserId == userId && (membership.ExpiresAt == null || membership.ExpiresAt > now) && !community.IsArchived
+               && p.Status == PostStatus.Published && p.Importance != Importance.Normal && p.AuthorId != userId
+               && (p.ExpiresAt == null || p.ExpiresAt > now) && p.HiddenAt == null
+               && !context.PostReads.Any(r => r.PostId == p.Id && r.UserId == userId)
+         select p.Id)
+        .CountAsync(cancellationToken);
+
     public Task<PostRead?> FindAsync(Guid postId, Guid userId, CancellationToken cancellationToken) =>
         context.PostReads.FirstOrDefaultAsync(r => r.PostId == postId && r.UserId == userId, cancellationToken);
 

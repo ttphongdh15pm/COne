@@ -1,11 +1,55 @@
 @page "/"
+@* The home feed (CT-035): announcements of every community the user belongs to, urgent and important first. *@
+@using COne.Web.Api
+@using COne.Contracts.Users
+@using COne.Web.Components.Communities
+@using COne.Web.Components.Posts
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
 
 <PageTitle>@T["Nav_Feed"] · @T["App_Title"]</PageTitle>
 
-<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Nav_Feed"]</RadzenText>
-<AuthorizeView>
-    <Authorized>
-        <RadzenText id="welcome">@T.Format("Home_Welcome", context.User.FindFirst("name")?.Value ?? string.Empty)</RadzenText>
-    </Authorized>
-</AuthorizeView>
-<RadzenText>@T["Page_ComingSoon"]</RadzenText>
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+    <RadzenStack Gap="0">
+        <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1" class="rz-m-0">@T["Nav_Feed"]</RadzenText>
+        <AuthorizeView>
+            <Authorized>
+                <RadzenText id="welcome" class="rz-m-0">@T.Format("Home_Welcome", context.User.FindFirst("name")?.Value ?? string.Empty)</RadzenText>
+            </Authorized>
+        </AuthorizeView>
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" AlignItems="AlignItems.Center" id="feed-filter" role="group" aria-label="@T["Post_Filter"]">
+        <RadzenButton id="filter-all" Size="ButtonSize.Small" Text="@T["Post_FilterAll"]" aria-pressed="@((!_importantOnly).ToString().ToLowerInvariant())"
+                      ButtonStyle="@(_importantOnly ? ButtonStyle.Light : ButtonStyle.Primary)" Click="@(() => _importantOnly = false)" />
+        <RadzenButton id="filter-important" Size="ButtonSize.Small" Icon="priority_high" aria-pressed="@(_importantOnly.ToString().ToLowerInvariant())"
+                      ButtonStyle="@(_importantOnly ? ButtonStyle.Primary : ButtonStyle.Light)" Click="@(() => _importantOnly = true)">
+            @T["Post_FilterImportant"]
+            @if (_unreadImportant > 0)
+            {
+                <RadzenBadge id="unread-important" BadgeStyle="BadgeStyle.Danger" IsPill="true" class="rz-ms-1"
+                             Text="@_unreadImportant.ToString(T.Culture)" title="@T.Format("Post_UnreadImportant", _unreadImportant)" />
+            }
+        </RadzenButton>
+    </RadzenStack>
+</RadzenStack>
+
+@if (_ready)
+{
+    <div class="rz-mt-4">
+        <PostFeed CurrentUserId="@_me?.Id" TimeZoneId="@_me?.TimeZoneId" ImportantOnly="@_importantOnly" />
+    </div>
+}
+
+@code {
+    private bool _ready;
+    private bool _importantOnly;
+    private int _unreadImportant;
+    private MeResponse? _me;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _me = await SessionGuard.RunAsync(Navigation, () => Api.GetMeAsync(CancellationToken.None));
+        _unreadImportant = (await SessionGuard.RunAsync(Navigation, () => Api.CountUnreadImportantHomeAsync(CancellationToken.None)))?.Count ?? 0;
+        _ready = true;
+    }
+}

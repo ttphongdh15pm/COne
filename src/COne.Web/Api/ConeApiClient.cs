@@ -140,6 +140,12 @@ public interface IConeApiClient
     /// <summary>Important and urgent posts the user has not opened (FR-27). Null when it cannot be read.</summary>
     Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken);
 
+    /// <summary>The home feed: posts of every community the user belongs to, each with its community name (CT-035).</summary>
+    Task<ApiResult<PagedResponse<PostResponse>>> ListHomeFeedAsync(int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false);
+
+    /// <summary>Unread important and urgent posts over the whole home feed (CT-035, FR-27). Null when it cannot be read.</summary>
+    Task<UnreadCountResponse?> CountUnreadImportantHomeAsync(CancellationToken cancellationToken);
+
     /// <summary>The user opened the post (FR-23, FR-27).</summary>
     Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken);
 
@@ -445,6 +451,14 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
     public async Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken) =>
         (await SendAsync<UnreadCountResponse>(HttpMethod.Get, $"api/communities/{communityId}/posts/important/unread", null, cancellationToken)
             .ConfigureAwait(false)).Value;
+
+    public Task<ApiResult<PagedResponse<PostResponse>>> ListHomeFeedAsync(
+        int page, int pageSize, CancellationToken cancellationToken, bool importantOnly = false) =>
+        SendAsync<PagedResponse<PostResponse>>(
+            HttpMethod.Get, $"api/me/feed?page={page}&pageSize={pageSize}{(importantOnly ? "&important=true" : string.Empty)}", null, cancellationToken);
+
+    public async Task<UnreadCountResponse?> CountUnreadImportantHomeAsync(CancellationToken cancellationToken) =>
+        (await SendAsync<UnreadCountResponse>(HttpMethod.Get, "api/me/feed/important/unread", null, cancellationToken).ConfigureAwait(false)).Value;
 
     public Task<HttpStatusCode> RecordPostViewAsync(Guid communityId, Guid postId, CancellationToken cancellationToken) =>
         SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/posts/{postId}/view", null, cancellationToken);
