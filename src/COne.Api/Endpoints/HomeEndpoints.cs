@@ -19,7 +19,7 @@ public static class HomeEndpoints
 
     public static IEndpointRouteBuilder MapHomeEndpoints(this IEndpointRouteBuilder app)
     {
-        var home = app.MapGroup("/api/me/feed").WithTags("Home").RequireAuthorization();
+        var home = app.MapGroup("/api/me/feed").WithTags("Home").RequireAuthorization().RequireCurrentUser();
         home.MapGet("/", ListAsync).WithName("ListHomeFeed");
 
         // FR-27: the badge of unread important and urgent posts over the whole home feed.
