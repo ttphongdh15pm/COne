@@ -263,8 +263,9 @@ General rules:
 - Members report a post or comment (`ReportContent`) with a reason (Spam, Harassment, Inappropriate, Misinformation, Other + note) into `content_reports`. One open report per person and item; nobody reports their own content.
 - Moderators and owners (`HandleReports`) see one queue entry per reported item, with reasons and notes but **not who reported**. Their decision (keep, hide or delete, optionally with a warning of at most 200 characters) closes every open report of the item.
 - **Hidden** (`posts.hidden_at`, `comments.hidden_at`): left out of feeds, post pages, the unread count, email, new-post notifications and comment lists, except for the author and `HandleReports`; a hidden comment looks deleted to others (a placeholder without reactions while it has replies). Every endpoint that names a hidden post or comment (comments, reactions, read confirmation, bookmarks) answers 404 to others (`HiddenContentAccess`). No @mention or read reminder goes out of hidden content. Saved leaves hidden posts out for everyone but the author. Moderators show it again with `DELETE .../hidden`.
+- Nobody moderates their own content: it is left out of their queue and count, and resolve, hide and show again give 403 (the user's decision).
 - Resolving runs in one transaction that locks the item's open reports (`FOR UPDATE`): of two concurrent decisions one applies, the other gets 404.
-- Reporters get `report.resolved.action` or `report.resolved.kept` (in-app), never which action; a warned author gets `moderation.warning` (in-app and email) with the moderator's message.
+- Reporters get `report.resolved.action` or `report.resolved.kept` (in-app), never which action; a warned author gets `moderation.warning` (in-app and email, no unsubscribe) with the moderator's message.
 
 ---
 

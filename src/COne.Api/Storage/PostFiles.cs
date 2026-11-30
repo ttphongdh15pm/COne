@@ -58,7 +58,7 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             CoverScanStatus = post.CoverImageKey is { } coverKey ? scans[coverKey].ToString() : null,
             IsHidden = post.IsHidden,
             CanReport = post.IsPublished && post.AuthorId != currentUserId,
-            CanUnhide = post.IsHidden && canModerate,
+            CanUnhide = post.IsHidden && canModerate && post.AuthorId != currentUserId,
         };
     }
 

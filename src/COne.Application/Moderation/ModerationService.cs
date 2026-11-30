@@ -43,11 +43,11 @@ public interface IModerationRepository
     /// <summary>Everything saved until <see cref="IModerationTransaction.CommitAsync"/> is undone when it is disposed without commit.</summary>
     Task<IModerationTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
 
-    /// <summary>Oldest first: the item reported first comes first.</summary>
-    Task<IReadOnlyList<ReportQueueItem>> ListQueueAsync(Guid communityId, CancellationToken cancellationToken);
+    /// <summary>Oldest first: the item reported first comes first. Items written by <paramref name="moderatorId"/> are left out.</summary>
+    Task<IReadOnlyList<ReportQueueItem>> ListQueueAsync(Guid communityId, Guid moderatorId, CancellationToken cancellationToken);
 
-    /// <summary>How many items wait in the queue.</summary>
-    Task<int> CountQueueAsync(Guid communityId, CancellationToken cancellationToken);
+    /// <summary>How many items wait in the queue of <paramref name="moderatorId"/>.</summary>
+    Task<int> CountQueueAsync(Guid communityId, Guid moderatorId, CancellationToken cancellationToken);
 
     void AddNotification(Notification notification);
 
@@ -140,12 +140,12 @@ public sealed class ModerationService(
     /// <summary>Null when the user may not handle reports.</summary>
     public async Task<IReadOnlyList<ReportQueueItem>?> ListQueueAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken) =>
         await CanModerateAsync(user, communityId, cancellationToken).ConfigureAwait(false)
-            ? await moderation.ListQueueAsync(communityId, cancellationToken).ConfigureAwait(false)
+            ? await moderation.ListQueueAsync(communityId, user.UserId, cancellationToken).ConfigureAwait(false)
             : null;
 
     public async Task<int?> CountQueueAsync(CurrentUser user, Guid communityId, CancellationToken cancellationToken) =>
         await CanModerateAsync(user, communityId, cancellationToken).ConfigureAwait(false)
-            ? await moderation.CountQueueAsync(communityId, cancellationToken).ConfigureAwait(false)
+            ? await moderation.CountQueueAsync(communityId, user.UserId, cancellationToken).ConfigureAwait(false)
             : null;
 
     /// <summary>Applies the decision, closes every open report of the item and tells the reporters (and the author if warned).</summary>
@@ -174,6 +174,12 @@ public sealed class ModerationService(
             if (target is null)
             {
                 return ModerationStatus.NotFound;
+            }
+
+            // The user's decision: nobody handles reports about their own content; another moderator or owner does.
+            if (target.Value.AuthorId == user.UserId)
+            {
+                return ModerationStatus.Forbidden;
             }
 
             var now = timeProvider.GetUtcNow();
@@ -246,6 +252,18 @@ public sealed class ModerationService(
     {
         ArgumentNullException.ThrowIfNull(user);
         if (!await CanModerateAsync(user, communityId, cancellationToken).ConfigureAwait(false))
+        {
+            return ModerationStatus.Forbidden;
+        }
+
+        var target = await FindTargetAsync(communityId, targetType, postId, commentId, cancellationToken).ConfigureAwait(false);
+        if (target is null)
+        {
+            return ModerationStatus.NotFound;
+        }
+
+        // Nor do they hide or show again their own content.
+        if (target.Value.AuthorId == user.UserId)
         {
             return ModerationStatus.Forbidden;
         }

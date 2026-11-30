@@ -115,7 +115,7 @@ public static class CommentEndpoints
             {
                 IsHidden = !gone && comment.IsHidden,
                 CanReport = !gone && !mine,
-                CanUnhide = !gone && comment.IsHidden && list.CanSeeHidden,
+                CanUnhide = !gone && !mine && comment.IsHidden && list.CanSeeHidden,
             };
         }
 

@@ -137,7 +137,7 @@ public sealed class ModerationTests(ApiFactory factory) : IClassFixture<ApiFacto
         feed.Items.ShouldNotContain(p => p.Id == s.Post.Id);
         var asAuthor = (await s.Author.GetFromJsonAsync<PostResponse>(PostUrl(s))).ShouldNotBeNull();
         asAuthor.IsHidden.ShouldBeTrue();
-        asAuthor.CanUnhide.ShouldBeTrue(); // The author is the owner here, who also moderates.
+        asAuthor.CanUnhide.ShouldBeFalse(); // The author is the owner here, but nobody moderates their own content.
         var asModerator = (await s.Moderator.GetFromJsonAsync<PostResponse>(PostUrl(s))).ShouldNotBeNull();
         asModerator.CanUnhide.ShouldBeTrue();
 
@@ -238,17 +238,36 @@ public sealed class ModerationTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Two_moderators_deciding_at_once_give_one_decision_and_one_notification()
     {
         using var s = await SetupAsync();
-        (await ReportAsync(s.Reporter, s, ReportReasons.Spam)).ShouldBe(HttpStatusCode.NoContent);
+        using var created = await s.Bystander.PostAsJsonAsync(PostUrl(s, "/comments"), new CreateCommentRequest("<p>Spam</p>", null));
+        var commentId = (await created.Content.ReadFromJsonAsync<CommentListResponse>()).ShouldNotBeNull().Comments.ShouldHaveSingleItem().Id;
+        (await ReportAsync(s.Reporter, s, ReportReasons.Spam, commentId: commentId)).ShouldBe(HttpStatusCode.NoContent);
 
         var statuses = await Task.WhenAll(
-            ResolveAsync(s.Moderator, s, ModerationActions.Keep, "First"),
-            ResolveAsync(s.Author, s, ModerationActions.Hide, "Second"));
+            ResolveAsync(s.Moderator, s, ModerationActions.Keep, "First", commentId),
+            ResolveAsync(s.Author, s, ModerationActions.Hide, "Second", commentId));
 
         statuses.Count(c => c == HttpStatusCode.NoContent).ShouldBe(1);
         statuses.Count(c => c == HttpStatusCode.NotFound).ShouldBe(1);
         ((await factory.CountNotificationsAsync(s.ReporterId, ModerationNotificationTypes.Kept))
          + (await factory.CountNotificationsAsync(s.ReporterId, ModerationNotificationTypes.ActionTaken))).ShouldBe(1);
-        (await factory.CountNotificationsAsync(s.AuthorId, ModerationNotificationTypes.Warning)).ShouldBe(1);
+        (await factory.CountNotificationsAsync(s.BystanderId, ModerationNotificationTypes.Warning)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Moderators_do_not_handle_reports_about_their_own_content()
+    {
+        using var s = await SetupAsync();
+        (await ReportAsync(s.Reporter, s, ReportReasons.Spam, "The owner advertises")).ShouldBe(HttpStatusCode.NoContent);
+
+        // The post is the owner's: not in their queue, and they may not decide or hide it; the other moderator does.
+        (await QueueAsync(s.Author, s)).ShouldBeEmpty();
+        (await s.Author.GetFromJsonAsync<ReportCountResponse>(Url($"/api/communities/{s.CommunityId}/reports/count"))).ShouldNotBeNull().Open.ShouldBe(0);
+        (await ResolveAsync(s.Author, s, ModerationActions.Keep)).ShouldBe(HttpStatusCode.Forbidden);
+        (await s.Author.PutAsync(PostUrl(s, "/hidden"), null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await QueueAsync(s.Moderator, s)).ShouldHaveSingleItem();
+
+        (await ResolveAsync(s.Moderator, s, ModerationActions.Hide)).ShouldBe(HttpStatusCode.NoContent);
+        (await s.Author.DeleteAsync(PostUrl(s, "/hidden"))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

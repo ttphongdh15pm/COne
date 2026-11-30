@@ -205,6 +205,7 @@ public sealed class NotificationEmailJobTests
         NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.InfectedAdmin).ShouldBeFalse();
         NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.ScanFailed).ShouldBeFalse();
         NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.Infected).ShouldBeTrue();
+        NotificationEmailPolicy.CanUnsubscribe(COne.Application.Moderation.ModerationNotificationTypes.Warning).ShouldBeFalse();
 
         // Every email type has a display name for the email footer and the unsubscribe page.
         NotificationTexts.NamedTypes.Order().ShouldBe(NotificationEmailPolicy.Types.Order());

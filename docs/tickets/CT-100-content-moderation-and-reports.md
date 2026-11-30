@@ -61,5 +61,7 @@ sprint: 7
 
 ## Open questions
 
-- Should authors be able to unsubscribe from moderator warnings by email? Today they can, like other email types.
-- A moderator or owner whose own content is reported sees those reports (notes included) in the queue and can resolve them. Keep it, or hide reports about one's own content from the queue?
+_None._ Answered by the user on 2026-11-30:
+
+- Moderator warnings are always emailed; authors cannot unsubscribe from them (`NotificationEmailPolicy.CanUnsubscribe`).
+- Nobody handles reports about their own content: those items are left out of their queue and count, and resolving, hiding or showing again their own post or comment gives 403. Another moderator or owner decides. A community whose only moderator is the author keeps the item open until someone else gets the role.

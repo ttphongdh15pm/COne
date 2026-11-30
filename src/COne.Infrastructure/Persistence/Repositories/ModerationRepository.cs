@@ -66,7 +66,7 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
     public async Task<IModerationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         new Transaction(await context.Database.BeginTransactionAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<ReportQueueItem>> ListQueueAsync(Guid communityId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ReportQueueItem>> ListQueueAsync(Guid communityId, Guid moderatorId, CancellationToken cancellationToken)
     {
         var reports = await context.ContentReports.AsNoTracking()
             .Where(r => r.CommunityId == communityId && r.Status == ReportStatus.Open)
@@ -95,11 +95,16 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
 
             if (group.Key.TargetType == ReportTarget.Post)
             {
+                if (post.AuthorId == moderatorId)
+                {
+                    continue;
+                }
+
                 items.Add(new ReportQueueItem(
                     ReportTarget.Post, post.Id, post.Id, post.Title, null, post.AuthorId, names.GetValueOrDefault(post.AuthorId, string.Empty),
                     post.IsHidden, [.. group]));
             }
-            else if (comments.TryGetValue(group.Key.TargetId, out var comment))
+            else if (comments.TryGetValue(group.Key.TargetId, out var comment) && comment.AuthorId != moderatorId)
             {
                 items.Add(new ReportQueueItem(
                     ReportTarget.Comment, comment.Id, post.Id, post.Title, comment.BodyHtml, comment.AuthorId,
@@ -111,11 +116,12 @@ public sealed class ModerationRepository(AppDbContext context) : IModerationRepo
     }
 
     // The same items as the queue, counted in the database: reports of content deleted in the meantime do not count.
-    public Task<int> CountQueueAsync(Guid communityId, CancellationToken cancellationToken) =>
+    public Task<int> CountQueueAsync(Guid communityId, Guid moderatorId, CancellationToken cancellationToken) =>
         context.ContentReports.AsNoTracking()
             .Where(r => r.CommunityId == communityId && r.Status == ReportStatus.Open)
-            .Where(r => context.Posts.Any(p => p.Id == r.PostId)
-                        && (r.TargetType == ReportTarget.Post || context.Comments.Any(c => c.Id == r.TargetId && c.DeletedAt == null)))
+            .Where(r => (r.TargetType == ReportTarget.Post && context.Posts.Any(p => p.Id == r.PostId && p.AuthorId != moderatorId))
+                        || (r.TargetType == ReportTarget.Comment && context.Posts.Any(p => p.Id == r.PostId)
+                            && context.Comments.Any(c => c.Id == r.TargetId && c.DeletedAt == null && c.AuthorId != moderatorId)))
             .Select(r => new { r.TargetType, r.TargetId })
             .Distinct()
             .CountAsync(cancellationToken);
