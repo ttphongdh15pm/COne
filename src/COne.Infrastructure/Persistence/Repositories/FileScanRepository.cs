@@ -73,7 +73,7 @@ public sealed class FileScanRepository(AppDbContext context) : IFileScanReposito
             WHERE p.cover_image_key IS NOT NULL AND p.deleted_at IS NULL
             UNION ALL
             SELECT c.cover_image_key, c.id,
-                   CASE WHEN split_part(c.cover_image_key, '/', 3) ~ '^[0-9a-f]{{32}}$'
+                   CASE WHEN split_part(c.cover_image_key, '/', 3) ~ '^[0-9a-f]+$' AND length(split_part(c.cover_image_key, '/', 3)) = 32
                         THEN split_part(c.cover_image_key, '/', 3)::uuid
                         ELSE '00000000-0000-0000-0000-000000000000'::uuid END,
                    'cover', 'Pending', 0, {now}, {longAgo}
