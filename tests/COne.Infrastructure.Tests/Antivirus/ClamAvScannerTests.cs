@@ -88,13 +88,37 @@ public sealed class ClamAvScannerTests(ClamAvFixture clamav) : IClassFixture<Cla
     }
 
     [Fact]
-    public async Task ScanAsync_accepts_files_above_clamds_default_25_mb_limit()
+    public async Task ScanAsync_accepts_a_file_at_the_upload_limit()
     {
-        // deploy/clamav/clamd.conf raises the stream limit above the 100 MB upload limit.
-        var bytes = new byte[30 * 1024 * 1024];
-        new Random(104).NextBytes(bytes);
-        using var content = new MemoryStream(bytes);
+        // 100 MB: above clamd's built-in stream limit, below the 110 MB of deploy/clamav/clamd.conf.
+        using var content = new MemoryStream(RandomBytes(100 * 1024 * 1024));
 
         (await clamav.Scanner().ScanAsync(content, CancellationToken.None)).Infected.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ScanAsync_refuses_a_stream_above_the_configured_limit_and_never_calls_it_clean()
+    {
+        // Proves the mounted clamd.conf is the one in effect: 115 MB is above its StreamMaxLength.
+        using var content = new MemoryStream(RandomBytes(115 * 1024 * 1024));
+
+        var exception = await Should.ThrowAsync<Exception>(() => clamav.Scanner().ScanAsync(content, CancellationToken.None));
+
+        exception.Message.ShouldContain("ClamAV");
+    }
+
+    [Fact]
+    public void Parse_reports_encrypted_and_oversized_archives_as_incomplete()
+    {
+        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Incomplete.ShouldBeTrue();
+        ClamAvScanner.Parse("stream: Heuristics.Limits.Exceeded.MaxFileSize FOUND\0").Incomplete.ShouldBeTrue();
+        ClamAvScanner.Parse("stream: Heuristics.Encrypted.Zip FOUND\0").Infected.ShouldBeFalse();
+    }
+
+    private static byte[] RandomBytes(int length)
+    {
+        var bytes = new byte[length];
+        new Random(104).NextBytes(bytes);
+        return bytes;
     }
 }

@@ -24,13 +24,12 @@ public sealed record CreatePostRequest(string Title, string? BodyHtml, bool Requ
 /// <summary>Null options keep the current setting.</summary>
 public sealed record UpdatePostRequest(string Title, string? BodyHtml, bool? RequiresReadConfirmation = null, string? Importance = null);
 
-/// <summary><see cref="DownloadUrl"/> is short-lived (5 minutes); fetch the post again for a new one.</summary>
 /// <summary>
-/// <see cref="DownloadUrl"/> is null until the virus scan says clean (CT-104); <see cref="ScanStatus"/> is one of
-/// <see cref="FileScanStates"/>.
+/// <see cref="DownloadUrl"/> is short-lived (5 minutes; fetch the post again for a new one) and null until the virus scan
+/// says clean (CT-104). <see cref="ScanStatus"/> is one of <see cref="FileScanStates"/>.
 /// </summary>
 public sealed record AttachmentResponse(
-    Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl, string ScanStatus = FileScanStates.Clean);
+    Guid Id, string FileName, string ContentType, long SizeBytes, string? DownloadUrl, string ScanStatus);
 
 /// <summary>Virus scan states of a file (CT-104). Only <see cref="Clean"/> files can be downloaded.</summary>
 public static class FileScanStates
@@ -67,7 +66,8 @@ public sealed record PostResponse(
     bool CanViewReadStats = false,
     IReadOnlyList<ReactionResponse>? Reactions = null,
     bool CanReact = false,
-    bool SavedByMe = false);
+    bool SavedByMe = false,
+    string? CoverScanStatus = null);
 
 /// <summary>
 /// One emoji on a post or comment (CT-071). <see cref="People"/> holds up to 20 names, the current user first;

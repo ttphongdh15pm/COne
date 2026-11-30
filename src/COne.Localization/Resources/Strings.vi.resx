@@ -942,4 +942,7 @@
   <data name="Attachment_ScanFailed" xml:space="preserve">
     <value>Đã chặn: chưa kiểm tra virus xong</value>
   </data>
+  <data name="Email_SecurityAlwaysSent" xml:space="preserve">
+    <value>Cảnh báo bảo mật cho quản trị viên luôn được gửi qua email.</value>
+  </data>
 </root>

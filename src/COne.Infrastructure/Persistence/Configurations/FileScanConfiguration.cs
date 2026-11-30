@@ -19,7 +19,8 @@ public sealed class FileScanConfiguration : IEntityTypeConfiguration<FileScan>
         builder.Property(s => s.LastError).HasMaxLength(FileScan.MaxErrorLength);
         builder.Ignore(s => s.IsDownloadable);
 
-        // The sweep looks for scans that were never run.
-        builder.HasIndex(s => s.CreatedAt).HasFilter("status = 'Pending'").HasDatabaseName("ix_file_scans_pending");
+        // The sweep looks for pending scans that were queued long ago; the admin list goes by status.
+        builder.HasIndex(s => s.QueuedAt).HasFilter("status = 'Pending'").HasDatabaseName("ix_file_scans_queued");
+        builder.HasIndex(s => new { s.Status, s.CreatedAt }).HasDatabaseName("ix_file_scans_status");
     }
 }

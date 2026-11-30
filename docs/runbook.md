@@ -68,4 +68,5 @@ Following the backup table in the TECH_SPEC (TS-15): copy the `seaweed_data` vol
 - `deploy/clamav/clamd.conf` is mounted over the image's config; keep its socket and user lines when you change it.
 - A file whose scan fails 4 times stays blocked, and system admins get a notification. List them with `GET /api/admin/file-scans?status=Failed` and scan one again with `POST /api/admin/file-scans/rescan` (`{"storageKey": "..."}`), as a user with the `cone-admin` role.
 - Infected files are moved to the `cone-quarantine` bucket and are never served. To inspect one, use the SeaweedFS S3 API with the admin credentials; delete it when done.
-- System admins are recognised from their last sign-in: someone who just got the `cone-admin` role receives virus alerts after signing in once.
+- System admins are recognised from their last sign-in: someone who just got the `cone-admin` role receives virus alerts after signing in once, and someone whose role was removed keeps receiving them until they sign in again.
+- Password-protected archives and documents are blocked ("could not be checked"); a rescan blocks them again. The uploader must share such files unprotected.

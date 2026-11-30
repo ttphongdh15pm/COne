@@ -38,8 +38,12 @@ public static class NotificationEmailPolicy
 
     public static bool SendsEmail(string type) => EmailTypes.Contains(type);
 
-    /// <summary>TS-11.4: urgent posts always reach people, so their email has no unsubscribe link.</summary>
-    public static bool CanUnsubscribe(string type) => SendsEmail(type) && type != PostNotificationTypes.Urgent;
+    /// <summary>
+    /// TS-11.4: urgent posts always reach people, so their email has no unsubscribe link. Neither have the admins' security
+    /// alerts (CT-104, the user's decision); uploaders may stop the email about their own blocked file.
+    /// </summary>
+    public static bool CanUnsubscribe(string type) =>
+        SendsEmail(type) && type is not (PostNotificationTypes.Urgent or FileScanNotificationTypes.InfectedAdmin or FileScanNotificationTypes.ScanFailed);
 
     /// <summary>Sent on its own, at once; everything else is batched.</summary>
     public static bool IsImmediate(Notification notification)

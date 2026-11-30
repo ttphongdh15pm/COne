@@ -91,6 +91,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<IFileStorage>().FindAsync(bucket, key, CancellationToken.None);
     }
 
+    /// <summary>The storage key a community's cover was saved under (finished uploads move to a new key, CT-104).</summary>
+    public async Task<string?> CoverKeyAsync(Guid communityId)
+    {
+        using var scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Communities
+            .Where(c => c.Id == communityId).Select(c => c.CoverImageKey).FirstOrDefaultAsync();
+    }
+
+    public async Task<string> AttachmentKeyAsync(Guid attachmentId)
+    {
+        using var scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Attachments
+            .Where(a => a.Id == attachmentId).Select(a => a.StorageKey).SingleAsync();
+    }
+
     /// <summary>Runs the Worker's scan job for one file, as Hangfire would.</summary>
     public async Task ScanAsync(string key)
     {

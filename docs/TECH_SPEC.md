@@ -375,11 +375,14 @@ sequenceDiagram
 
 **Virus scanning (CT-104, NFR-01)**
 
+- **Sealed key:** when an upload is reported finished, the Api copies the object to a new key and deletes the old one. The pre-signed upload URL (valid 15 minutes) only writes the old key, so nobody can replace a file after its clean scan.
 - Every finished upload gets a row in `file_scans` (key, community, uploader, status `Pending` / `Clean` / `Infected` / `Failed`) and a Hangfire job `FileScanJob.ScanAsync`. The Worker streams the object from the store to clamd (`INSTREAM` over TCP, `antivirus:3310`); nothing touches the Worker's disk.
 - **Downloads only after a clean scan (TS-16):** the Api builds no download URL for a file whose scan is not `Clean` (attachments carry `ScanStatus`; covers stay hidden). A key without a scan row counts as pending (fail closed).
 - Infected: the object moves to `cone-quarantine` (never exposed) before the status is written; the uploader gets `file.infected`, every system admin `file.infected.admin` (high priority, emailed at once). System admins are found through `users.is_system_admin`, copied from the `cone-admin` realm role at every sign-in.
-- An attempt that cannot finish is retried by Hangfire (1, 5, 15 minutes); after 4 attempts the file stays `Failed` (blocked) and the admins get `file.scan.failed`. Admins list blocked files and rescan failed ones: `GET /api/admin/file-scans?status=Failed`, `POST /api/admin/file-scans/rescan`. An infected file is never released through the app.
-- The recurring job `file-scan-sweep` (every 5 minutes) gives a pending scan to every referenced file that has none (files uploaded before CT-104) and requeues scans still pending after 5 minutes.
+- A job first claims the scan (`claimed_until`, conditional update), so a second job for the same file does nothing. An attempt that cannot finish (scanner down or slower than 5 minutes, store or quarantine move failing) is retried by Hangfire (1, 5, 15 minutes); after 4 attempts the file stays `Failed` (blocked) and the admins get `file.scan.failed`.
+- **Fail closed (the user's decision):** encrypted archives and documents, and archives above the scan limits, come back from clamd as `Heuristics.Encrypted.*` / `Heuristics.Limits.Exceeded.*` (`AlertEncrypted`, `AlertExceedsMax`) and are blocked as `Failed` at once, with the admins told.
+- Email: the admins' alerts (`file.infected.admin`, `file.scan.failed`) cannot be unsubscribed; the uploader may stop `file.infected` emails (the user's decision). Admins list blocked files and rescan failed ones: `GET /api/admin/file-scans?status=Failed`, `POST /api/admin/file-scans/rescan`. An infected file is never released through the app.
+- When the Worker starts it queues `BackfillAsync`, which gives a pending scan to every referenced file that has none (files uploaded before CT-104). The recurring job `file-scan-sweep` (every 5 minutes) requeues pending scans that no job holds, were queued more than 30 minutes ago and have no Hangfire retry still due, 500 at a time.
 - `deploy/clamav/clamd.conf` keeps the image's settings and raises `StreamMaxLength` to 110 MB (clamd's default 25 MB is below the upload limit). Signatures update themselves (freshclam in the same container, volume `clamav_db`).
 
 ---

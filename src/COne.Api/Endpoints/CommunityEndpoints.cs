@@ -138,5 +138,6 @@ public static class CommunityEndpoints
     internal static CommunityResponse ToResponse(
         CoverImages covers, FileScanStatuses scans, Community community, MembershipRole? role, Guid? defaultChannelId) =>
         new(community.Id, community.Name, community.Slug, community.Description, community.Visibility.ToString(),
-            community.IsArchived, role?.ToString(), defaultChannelId, CoverImageUrl: covers.UrlFor(community, scans));
+            community.IsArchived, role?.ToString(), defaultChannelId, CoverImageUrl: covers.UrlFor(community, scans),
+            CoverScanStatus: community.CoverImageKey is { } key ? scans[key].ToString() : null);
 }

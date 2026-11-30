@@ -201,6 +201,11 @@ public sealed class NotificationEmailJobTests
         NotificationEmailPolicy.CanUnsubscribe(PostNotificationTypes.Urgent).ShouldBeFalse();
         NotificationEmailPolicy.CanUnsubscribe(CommentServiceMention).ShouldBeTrue();
 
+        // CT-104: admins cannot stop security alerts; uploaders can stop theirs.
+        NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.InfectedAdmin).ShouldBeFalse();
+        NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.ScanFailed).ShouldBeFalse();
+        NotificationEmailPolicy.CanUnsubscribe(COne.Application.Files.FileScanNotificationTypes.Infected).ShouldBeTrue();
+
         // Every email type has a display name for the email footer and the unsubscribe page.
         NotificationTexts.NamedTypes.Order().ShouldBe(NotificationEmailPolicy.Types.Order());
     }

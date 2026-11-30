@@ -566,7 +566,7 @@ internal sealed class FakeConeApiClient : IConeApiClient
         var post = Find(postId) ?? SamplePost("x", PostStatuses.Draft) with { Id = postId };
         post = uploadPath.EndsWith("/cover", StringComparison.Ordinal)
             ? post with { CoverImageUrl = "https://site.test/cone-uploads/cover.png?sig" }
-            : post with { Attachments = [.. post.Attachments, new AttachmentResponse(Guid.CreateVersion7(), request.FileName ?? "file", "text/plain", 5, "https://site.test/f?sig")] };
+            : post with { Attachments = [.. post.Attachments, new AttachmentResponse(Guid.CreateVersion7(), request.FileName ?? "file", "text/plain", 5, "https://site.test/f?sig", FileScanStates.Clean)] };
         Store(post);
         return Task.FromResult(new ApiResult<TResult>(HttpStatusCode.OK, post as TResult));
     }

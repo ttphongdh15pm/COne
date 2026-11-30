@@ -1,0 +1,21 @@
+@* The virus scan state of a file (CT-104): nothing once it is clean, otherwise why there is no link. *@
+@using COne.Contracts.Posts
+
+@switch (Status)
+{
+    case FileScanStates.Pending:
+        <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Light" Text="@T["Attachment_Scanning"]" />
+        break;
+    case FileScanStates.Infected:
+        <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Danger" Text="@T["Attachment_Blocked"]" />
+        break;
+    case FileScanStates.Failed:
+        <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Warning" Text="@T["Attachment_ScanFailed"]" />
+        break;
+}
+
+@code {
+    /// <summary>A <see cref="FileScanStates"/> value; null or Clean shows nothing.</summary>
+    [Parameter]
+    public string? Status { get; set; }
+}

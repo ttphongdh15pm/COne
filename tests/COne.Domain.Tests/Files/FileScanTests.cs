@@ -71,8 +71,8 @@ public sealed class FileScanTests
         var infected = Create();
         infected.MarkInfected("Eicar-Test-Signature", Now);
 
-        failed.Rescan().ShouldBeTrue();
-        infected.Rescan().ShouldBeFalse();
+        failed.Rescan(Now).ShouldBeTrue();
+        infected.Rescan(Now).ShouldBeFalse();
 
         failed.Status.ShouldBe(FileScanStatus.Pending);
         failed.Attempts.ShouldBe(0);

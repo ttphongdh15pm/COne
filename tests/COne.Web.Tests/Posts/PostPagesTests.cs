@@ -233,7 +233,7 @@ public sealed class PostPagesTests : IDisposable
         var edited = FakeConeApiClient.SamplePost("Updated rules", PostStatuses.Published) with
         {
             EditedAt = DateTimeOffset.UnixEpoch,
-            Attachments = [new AttachmentResponse(Guid.CreateVersion7(), "rules.pdf", "application/pdf", 2048, "https://site.test/rules.pdf?sig")],
+            Attachments = [new AttachmentResponse(Guid.CreateVersion7(), "rules.pdf", "application/pdf", 2048, "https://site.test/rules.pdf?sig", FileScanStates.Clean)],
         };
         _api.Posts.Add(edited);
         _api.Posts.Add(FakeConeApiClient.SamplePost("Secret draft", PostStatuses.Draft));

@@ -8,7 +8,11 @@ public static class CommunityVisibilities
     public const string InviteOnly = "InviteOnly";
 }
 
-/// <summary>Role values: "Owner", "Moderator", "Member", "Guest"; null when not a member.</summary>
+/// <summary>
+/// Role values: "Owner", "Moderator", "Member", "Guest"; null when not a member. <see cref="CoverScanStatus"/> is the virus
+/// scan state of the cover (a <c>FileScanStates</c> value) or null without a cover; <see cref="CoverImageUrl"/> stays null
+/// until it is clean (CT-104).
+/// </summary>
 public sealed record CommunityResponse(
     Guid Id,
     string Name,
@@ -19,7 +23,8 @@ public sealed record CommunityResponse(
     string? MyRole,
     Guid? DefaultChannelId,
     bool JoinRequestPending = false,
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    string? CoverScanStatus = null);
 
 public sealed record CreateCommunityRequest(string Name, string? Description, string Visibility);
 

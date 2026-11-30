@@ -51,7 +51,10 @@ public sealed class PostFiles(IFileStorage storage, UploadLimits limits)
             post.ExpiresAt,
             post.RequiresReadConfirmation,
             confirmedByMe,
-            post.IsPublished && (post.AuthorId == currentUserId || canViewAnyStats));
+            post.IsPublished && (post.AuthorId == currentUserId || canViewAnyStats))
+        {
+            CoverScanStatus = post.CoverImageKey is { } coverKey ? scans[coverKey].ToString() : null,
+        };
     }
 
     /// <summary>Best effort: a file left behind only wastes space.</summary>

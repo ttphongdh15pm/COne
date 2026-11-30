@@ -1,3 +1,4 @@
+@using COne.Web.Components.Files
 @* One announcement in a feed or a preview (CT-030). The body is HTML cleaned by the Api (ADR-0006). *@
 @using COne.Web.Components.Communities
 @inject IConeApiClient Api
@@ -124,18 +125,7 @@
                         }
                         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">(@FileSizes.Format(attachment.SizeBytes))</RadzenText>
                         @* CT-104: no link until the virus scan says clean. *@
-                        @switch (attachment.ScanStatus)
-                        {
-                            case FileScanStates.Pending:
-                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Light" Text="@T["Attachment_Scanning"]" />
-                                break;
-                            case FileScanStates.Infected:
-                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Danger" Text="@T["Attachment_Blocked"]" />
-                                break;
-                            case FileScanStates.Failed:
-                                <RadzenBadge class="attachment-scan" BadgeStyle="BadgeStyle.Warning" Text="@T["Attachment_ScanFailed"]" />
-                                break;
-                        }
+                        <FileScanBadge Status="@attachment.ScanStatus" />
                     </RadzenStack>
                 }
             </RadzenStack>

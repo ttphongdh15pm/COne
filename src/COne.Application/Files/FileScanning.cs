@@ -5,8 +5,11 @@ using COne.Domain.Notifications;
 
 namespace COne.Application.Files;
 
-/// <summary>The outcome of one virus scan.</summary>
-public sealed record VirusScanResult(bool Infected, string? VirusName)
+/// <summary>
+/// The outcome of one virus scan. <see cref="Incomplete"/>: the scanner could not look at everything (an encrypted file, or
+/// an archive above the scan limits), so the file is blocked as if the scan failed (fail closed, the user's decision).
+/// </summary>
+public sealed record VirusScanResult(bool Infected, string? VirusName, bool Incomplete = false)
 {
     public static readonly VirusScanResult Clean = new(false, null);
 }
@@ -42,8 +45,18 @@ public interface IFileScanRepository
     /// <summary>Adds the scan unless the key already has one.</summary>
     Task AddAsync(FileScan scan, CancellationToken cancellationToken);
 
-    /// <summary>Pending scans created before <paramref name="createdBefore"/>, oldest first.</summary>
-    Task<IReadOnlyList<string>> ListStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+    /// <summary>
+    /// Atomically lets one job work on a pending scan until <paramref name="claimUntil"/>. False when it is not pending or
+    /// another job holds it: then the caller must do nothing.
+    /// </summary>
+    Task<bool> TryClaimAsync(string storageKey, DateTimeOffset now, DateTimeOffset claimUntil, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Pending scans that no job holds, that were queued before <paramref name="queuedBefore"/> and whose last attempt was
+    /// before <paramref name="lastAttemptBefore"/> (so no Hangfire retry is still due); marks them queued at <paramref name="now"/>.
+    /// </summary>
+    Task<IReadOnlyList<string>> TakeStalePendingAsync(
+        DateTimeOffset now, DateTimeOffset queuedBefore, DateTimeOffset lastAttemptBefore, int take, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gives every file the app refers to (attachments, post and community covers) a pending scan when it has none, for
@@ -90,40 +103,42 @@ public sealed class FileScanJob(
     /// <summary>The first try plus Hangfire's three retries.</summary>
     public const int MaxAttempts = 4;
 
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(5);
+    /// <summary>A job holds the scan this long: above the scanner's own 5-minute limit.</summary>
+    public static readonly TimeSpan ClaimFor = TimeSpan.FromMinutes(15);
+
+    /// <summary>A queued scan that has not run by then is queued again.</summary>
+    public static readonly TimeSpan RequeueAfter = TimeSpan.FromMinutes(30);
+
+    /// <summary>Longer than the gap before Hangfire's last retry (15 minutes), so a due retry is never duplicated.</summary>
+    public static readonly TimeSpan RetryWindow = TimeSpan.FromMinutes(25);
 
     private const int SweepBatch = 500;
 
     public async Task ScanAsync(string storageKey, CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
+
+        // Claim first, load second: a second job for the same file (sweep, retry, rescan) stops here.
+        if (!await scans.TryClaimAsync(storageKey, now, now + ClaimFor, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
         var scan = await scans.FindAsync(storageKey, cancellationToken).ConfigureAwait(false);
         if (scan is null || scan.Status != FileScanStatus.Pending)
         {
             return;
         }
 
-        VirusScanResult result;
         try
         {
-            var stream = await storage.OpenReadAsync(StorageBucket.Uploads, storageKey, cancellationToken).ConfigureAwait(false);
-            if (stream is null)
-            {
-                // Nothing left to download (the upload was deleted): nothing to alert anyone about either.
-                scan.RecordError("NotFound", timeProvider.GetUtcNow());
-                scan.MarkFailed(timeProvider.GetUtcNow());
-                await scans.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            await using (stream.ConfigureAwait(false))
-            {
-                result = await scanner.ScanAsync(stream, cancellationToken).ConfigureAwait(false);
-            }
+            await ScanAndRecordAsync(scan, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            var now = timeProvider.GetUtcNow();
-            scan.RecordError(exception.GetType().Name, now);
+            // Scanner down or too slow, the store failing, the quarantine move or the save failing: count it.
+            var failedAt = timeProvider.GetUtcNow();
+            scan.RecordError(exception.GetType().Name, failedAt);
             if (scan.Attempts < MaxAttempts)
             {
                 await scans.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
@@ -131,9 +146,65 @@ public sealed class FileScanJob(
             }
 
             // Fail closed: the file stays blocked until an admin scans it again.
-            scan.MarkFailed(now);
+            scan.MarkFailed(failedAt);
             await NotifyAdminsAsync(scan, FileScanNotificationTypes.ScanFailed, null, cancellationToken).ConfigureAwait(false);
             await scans.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Every 5 minutes: scans queued long ago that never ran (a lost queue entry, a Worker restart) are queued again.
+    /// </summary>
+    /// <returns>How many scans were queued.</returns>
+    public async Task<int> SweepAsync(CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var stale = await scans.TakeStalePendingAsync(now, now - RequeueAfter, now - RetryWindow, SweepBatch, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var key in stale)
+        {
+            jobs.Enqueue<FileScanJob>(job => job.ScanAsync(key, CancellationToken.None));
+        }
+
+        return stale.Count;
+    }
+
+    /// <summary>Once when the Worker starts: every file the app refers to that has no scan yet gets one (files from before CT-104).</summary>
+    public Task<int> BackfillAsync(CancellationToken cancellationToken) => scans.AddMissingAsync(timeProvider.GetUtcNow(), cancellationToken);
+
+    private async Task ScanAndRecordAsync(FileScan scan, CancellationToken cancellationToken)
+    {
+        var stream = await storage.OpenReadAsync(StorageBucket.Uploads, scan.StorageKey, cancellationToken).ConfigureAwait(false);
+        if (stream is null)
+        {
+            // A retry after the quarantine move succeeded but the save did not: finish the infected path.
+            if (await storage.FindAsync(StorageBucket.Quarantine, scan.StorageKey, cancellationToken).ConfigureAwait(false) is not null)
+            {
+                await RecordInfectedAsync(scan, scan.VirusName ?? "unknown", cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            // Nothing left to download (the upload was deleted): nothing to alert anyone about either.
+            scan.RecordError("NotFound", timeProvider.GetUtcNow());
+            scan.MarkFailed(timeProvider.GetUtcNow());
+            await scans.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        VirusScanResult result;
+        await using (stream.ConfigureAwait(false))
+        {
+            result = await scanner.ScanAsync(stream, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (result.Incomplete)
+        {
+            // Encrypted or above the scan limits: blocked as not checked (fail closed), never retried.
+            var now = timeProvider.GetUtcNow();
+            scan.RecordError(result.VirusName ?? "Incomplete", now);
+            scan.MarkFailed(now);
+            await NotifyAdminsAsync(scan, FileScanNotificationTypes.ScanFailed, null, cancellationToken).ConfigureAwait(false);
+            await scans.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -145,8 +216,13 @@ public sealed class FileScanJob(
         }
 
         // Out of the bucket that downloads come from first; the status only says what already happened.
-        await storage.MoveAsync(StorageBucket.Uploads, StorageBucket.Quarantine, storageKey, cancellationToken).ConfigureAwait(false);
-        scan.MarkInfected(result.VirusName ?? "unknown", timeProvider.GetUtcNow());
+        await storage.MoveAsync(StorageBucket.Uploads, StorageBucket.Quarantine, scan.StorageKey, cancellationToken).ConfigureAwait(false);
+        await RecordInfectedAsync(scan, result.VirusName ?? "unknown", cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RecordInfectedAsync(FileScan scan, string virusName, CancellationToken cancellationToken)
+    {
+        scan.MarkInfected(virusName, timeProvider.GetUtcNow());
         var community = await scans.FindCommunityNameAsync(scan.CommunityId, cancellationToken).ConfigureAwait(false);
         if (scan.UploaderId != Guid.Empty)
         {
@@ -155,21 +231,6 @@ public sealed class FileScanJob(
 
         await NotifyAdminsAsync(scan, FileScanNotificationTypes.InfectedAdmin, community, cancellationToken).ConfigureAwait(false);
         await scans.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
-    }
-
-    /// <summary>Every 5 minutes: files the app refers to get a scan, and scans that were never run are queued again.</summary>
-    /// <returns>How many scans were queued.</returns>
-    public async Task<int> SweepAsync(CancellationToken cancellationToken)
-    {
-        var now = timeProvider.GetUtcNow();
-        await scans.AddMissingAsync(now, cancellationToken).ConfigureAwait(false);
-        var stale = await scans.ListStalePendingAsync(now - StaleAfter, SweepBatch, cancellationToken).ConfigureAwait(false);
-        foreach (var key in stale)
-        {
-            jobs.Enqueue<FileScanJob>(job => job.ScanAsync(key, CancellationToken.None));
-        }
-
-        return stale.Count;
     }
 
     private async Task NotifyAdminsAsync(FileScan scan, string type, string? community, CancellationToken cancellationToken)
@@ -247,7 +308,7 @@ public sealed class FileScanService(IFileScanRepository scans, IFileScanSchedule
             return RescanStatus.NotFound;
         }
 
-        if (!scan.Rescan())
+        if (!scan.Rescan(timeProvider.GetUtcNow()))
         {
             return RescanStatus.NotFailed;
         }

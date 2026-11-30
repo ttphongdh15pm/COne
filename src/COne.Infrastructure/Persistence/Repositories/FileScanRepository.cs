@@ -22,40 +22,67 @@ public sealed class FileScanRepository(AppDbContext context) : IFileScanReposito
         var status = scan.Status.ToString();
         return context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            INSERT INTO file_scans (storage_key, community_id, uploader_id, file_name, status, attempts, created_at)
-            VALUES ({scan.StorageKey}, {scan.CommunityId}, {scan.UploaderId}, {scan.FileName}, {status}, 0, {scan.CreatedAt})
+            INSERT INTO file_scans (storage_key, community_id, uploader_id, file_name, status, attempts, created_at, queued_at)
+            VALUES ({scan.StorageKey}, {scan.CommunityId}, {scan.UploaderId}, {scan.FileName}, {status}, 0, {scan.CreatedAt}, {scan.QueuedAt})
             ON CONFLICT (storage_key) DO NOTHING
             """,
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> ListStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken) =>
-        await context.FileScans.AsNoTracking()
-            .Where(s => s.Status == FileScanStatus.Pending && s.CreatedAt < createdBefore)
-            .OrderBy(s => s.CreatedAt)
+    public async Task<bool> TryClaimAsync(string storageKey, DateTimeOffset now, DateTimeOffset claimUntil, CancellationToken cancellationToken) =>
+        await context.FileScans
+            .Where(s => s.StorageKey == storageKey && s.Status == FileScanStatus.Pending && (s.ClaimedUntil == null || s.ClaimedUntil < now))
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ClaimedUntil, claimUntil), cancellationToken)
+        == 1;
+
+    public async Task<IReadOnlyList<string>> TakeStalePendingAsync(
+        DateTimeOffset now, DateTimeOffset queuedBefore, DateTimeOffset lastAttemptBefore, int take, CancellationToken cancellationToken)
+    {
+        var keys = await context.FileScans.AsNoTracking()
+            .Where(s => s.Status == FileScanStatus.Pending
+                && (s.ClaimedUntil == null || s.ClaimedUntil < now)
+                && s.QueuedAt < queuedBefore
+                && (s.LastAttemptAt == null || s.LastAttemptAt < lastAttemptBefore))
+            .OrderBy(s => s.QueuedAt)
             .Select(s => s.StorageKey)
             .Take(take)
             .ToListAsync(cancellationToken);
+        if (keys.Count > 0)
+        {
+            await context.FileScans.Where(s => keys.Contains(s.StorageKey))
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.QueuedAt, now), cancellationToken);
+        }
 
-    // Deleted posts are left out: their files are no longer shown. Covers of communities have no known uploader.
-    public Task<int> AddMissingAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        context.Database.ExecuteSqlInterpolatedAsync(
+        return keys;
+    }
+
+    // Deleted posts are left out: their files are no longer shown. A cover's uploader is the user id in its key
+    // ("covers/{community}/{user}/..."). queued_at is far in the past, so the next sweep queues them, 500 at a time.
+    public Task<int> AddMissingAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var longAgo = DateTimeOffset.UnixEpoch;
+        return context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            INSERT INTO file_scans (storage_key, community_id, uploader_id, file_name, status, attempts, created_at)
-            SELECT a.storage_key, p.community_id, p.author_id, a.file_name, 'Pending', 0, {now}
+            INSERT INTO file_scans (storage_key, community_id, uploader_id, file_name, status, attempts, created_at, queued_at)
+            SELECT a.storage_key, p.community_id, p.author_id, a.file_name, 'Pending', 0, {now}, {longAgo}
             FROM attachments a JOIN posts p ON p.id = a.post_id
             WHERE p.deleted_at IS NULL
             UNION ALL
-            SELECT p.cover_image_key, p.community_id, p.author_id, 'cover', 'Pending', 0, {now}
+            SELECT p.cover_image_key, p.community_id, p.author_id, 'cover', 'Pending', 0, {now}, {longAgo}
             FROM posts p
             WHERE p.cover_image_key IS NOT NULL AND p.deleted_at IS NULL
             UNION ALL
-            SELECT c.cover_image_key, c.id, '00000000-0000-0000-0000-000000000000', 'cover', 'Pending', 0, {now}
+            SELECT c.cover_image_key, c.id,
+                   CASE WHEN split_part(c.cover_image_key, '/', 3) ~ '^[0-9a-f]{{32}}$'
+                        THEN split_part(c.cover_image_key, '/', 3)::uuid
+                        ELSE '00000000-0000-0000-0000-000000000000'::uuid END,
+                   'cover', 'Pending', 0, {now}, {longAgo}
             FROM communities c
             WHERE c.cover_image_key IS NOT NULL
             ON CONFLICT (storage_key) DO NOTHING
             """,
             cancellationToken);
+    }
 
     public async Task<IReadOnlyList<FileScan>> ListByStatusAsync(FileScanStatus status, int take, CancellationToken cancellationToken) =>
         await context.FileScans.AsNoTracking()

@@ -50,8 +50,46 @@ public sealed class ClamAvScanner(AntivirusOptions options) : IVirusScanner
         ArgumentNullException.ThrowIfNull(content);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(options.Timeout);
-        var token = timeout.Token;
+        try
+        {
+            return await ScanCoreAsync(content, timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Our own time limit, not a shutdown: an error to count and retry, never a silent cancel.
+            throw new TimeoutException($"ClamAV did not answer within {options.Timeout}.");
+        }
+    }
 
+    /// <summary>
+    /// "stream: OK", "stream: Eicar-Test-Signature FOUND", or "... ERROR". With AlertExceedsMax and AlertEncrypted on
+    /// (deploy/clamav/clamd.conf), what clamd could not fully scan comes back as a Heuristics.Limits.Exceeded.* or
+    /// Heuristics.Encrypted.* finding: that is an incomplete scan, not a virus.
+    /// </summary>
+    public static VirusScanResult Parse(string reply)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+        var text = reply.TrimEnd('\0', '\n', '\r', ' ');
+        if (text.EndsWith(" OK", StringComparison.Ordinal))
+        {
+            return VirusScanResult.Clean;
+        }
+
+        if (text.EndsWith(" FOUND", StringComparison.Ordinal))
+        {
+            var name = text[..^" FOUND".Length];
+            var colon = name.IndexOf(": ", StringComparison.Ordinal);
+            name = (colon >= 0 ? name[(colon + 2)..] : name).Trim();
+            var incomplete = name.StartsWith("Heuristics.Limits.Exceeded", StringComparison.Ordinal)
+                || name.StartsWith("Heuristics.Encrypted", StringComparison.Ordinal);
+            return incomplete ? new VirusScanResult(false, name, Incomplete: true) : new VirusScanResult(true, name);
+        }
+
+        throw new InvalidOperationException($"ClamAV did not scan the file: {text}");
+    }
+
+    private async Task<VirusScanResult> ScanCoreAsync(Stream content, CancellationToken token)
+    {
         using var client = new TcpClient();
         await client.ConnectAsync(options.Host, options.Port, token).ConfigureAwait(false);
         var network = client.GetStream();
@@ -67,35 +105,35 @@ public sealed class ClamAvScanner(AntivirusOptions options) : IVirusScanner
                     BinaryPrimitives.WriteUInt32BigEndian(buffer, (uint)read);
                     await network.WriteAsync(buffer.AsMemory(0, read + 4), token).ConfigureAwait(false);
                 }
+
+                await network.WriteAsync(new byte[4], token).ConfigureAwait(false);
+            }
+            catch (IOException exception)
+            {
+                // clamd answers and closes when it refuses a stream (for example above StreamMaxLength): keep its reason.
+                var reason = await TryReadReplyAsync(network, token).ConfigureAwait(false);
+                throw new IOException($"ClamAV closed the stream: {reason ?? exception.Message}", exception);
             }
             finally
             {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
 
-            await network.WriteAsync(new byte[4], token).ConfigureAwait(false);
             return Parse(await ReadReplyAsync(network, token).ConfigureAwait(false));
         }
     }
 
-    /// <summary>"stream: OK", "stream: Eicar-Test-Signature FOUND", or "... ERROR".</summary>
-    public static VirusScanResult Parse(string reply)
+    private static async Task<string?> TryReadReplyAsync(NetworkStream network, CancellationToken token)
     {
-        ArgumentNullException.ThrowIfNull(reply);
-        var text = reply.TrimEnd('\0', '\n', '\r', ' ');
-        if (text.EndsWith(" OK", StringComparison.Ordinal))
+        try
         {
-            return VirusScanResult.Clean;
+            var reply = await ReadReplyAsync(network, token).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(reply) ? null : reply.TrimEnd('\0');
         }
-
-        if (text.EndsWith(" FOUND", StringComparison.Ordinal))
+        catch (IOException)
         {
-            var name = text[..^" FOUND".Length];
-            var colon = name.IndexOf(": ", StringComparison.Ordinal);
-            return new VirusScanResult(true, (colon >= 0 ? name[(colon + 2)..] : name).Trim());
+            return null;
         }
-
-        throw new InvalidOperationException($"ClamAV did not scan the file: {text}");
     }
 
     private static async Task<string> ReadReplyAsync(NetworkStream network, CancellationToken cancellationToken)

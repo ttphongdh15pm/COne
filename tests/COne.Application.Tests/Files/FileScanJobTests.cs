@@ -108,15 +108,85 @@ public sealed class FileScanJobTests
     }
 
     [Fact]
-    public async Task SweepAsync_adds_missing_scans_and_queues_stale_ones()
+    public async Task SweepAsync_queues_stale_scans()
     {
         _scans.Stale.Add(Key);
 
         var queued = await Job().SweepAsync(CancellationToken.None);
 
         queued.ShouldBe(1);
-        _scans.MissingAdded.ShouldBeTrue();
         _jobs.Queued.ShouldHaveSingleItem().ShouldContain(nameof(FileScanJob.ScanAsync));
+    }
+
+    [Fact]
+    public async Task BackfillAsync_gives_older_files_a_scan()
+    {
+        await Job().BackfillAsync(CancellationToken.None);
+
+        _scans.MissingAdded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ScanAsync_does_nothing_while_another_job_holds_the_scan()
+    {
+        _scans.HeldElsewhere.Add(Key);
+
+        await Job().ScanAsync(Key, CancellationToken.None);
+
+        _scanner.Calls.ShouldBe(0);
+        Scan.Status.ShouldBe(FileScanStatus.Pending);
+    }
+
+    [Fact]
+    public async Task A_scanner_timeout_counts_as_a_failed_attempt()
+    {
+        _scanner.TimeOut = true;
+
+        await Should.ThrowAsync<TaskCanceledException>(() => Job().ScanAsync(Key, CancellationToken.None));
+
+        Scan.Attempts.ShouldBe(1);
+        Scan.LastError.ShouldBe(nameof(TaskCanceledException));
+    }
+
+    [Fact]
+    public async Task An_encrypted_or_too_large_archive_is_blocked_at_once_and_reported_to_the_admins()
+    {
+        // The user's decision: what cannot be fully checked is blocked (fail closed).
+        _scanner.Result = new VirusScanResult(false, "Heuristics.Encrypted.Zip", Incomplete: true);
+
+        await Job().ScanAsync(Key, CancellationToken.None);
+
+        Scan.Status.ShouldBe(FileScanStatus.Failed);
+        Scan.LastError.ShouldBe("Heuristics.Encrypted.Zip");
+        _storage.Uploads.ShouldContainKey(Key);
+        _scans.Notifications.ShouldHaveSingleItem().Type.ShouldBe(FileScanNotificationTypes.ScanFailed);
+    }
+
+    [Fact]
+    public async Task A_failed_quarantine_move_is_retried_and_the_file_stays_blocked()
+    {
+        _scanner.Result = new VirusScanResult(true, "Eicar-Test-Signature");
+        _storage.FailMove = true;
+
+        await Should.ThrowAsync<IOException>(() => Job().ScanAsync(Key, CancellationToken.None));
+
+        Scan.Status.ShouldBe(FileScanStatus.Pending);
+        Scan.Attempts.ShouldBe(1);
+        _scans.Notifications.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_retry_after_the_file_was_already_quarantined_still_reports_it()
+    {
+        // The move worked but the save did not: the next attempt finds the file in quarantine.
+        _storage.Quarantine[Key] = _storage.Uploads[Key];
+        _storage.Uploads.Clear();
+
+        await Job().ScanAsync(Key, CancellationToken.None);
+
+        Scan.Status.ShouldBe(FileScanStatus.Infected);
+        _scans.Notifications.ShouldContain(n => n.Type == FileScanNotificationTypes.Infected);
+        _scans.Notifications.ShouldContain(n => n.Type == FileScanNotificationTypes.InfectedAdmin);
     }
 
     [Fact]
@@ -152,11 +222,19 @@ public sealed class FileScanJobTests
 
         public bool Fail { get; set; }
 
+        public bool TimeOut { get; set; }
+
         public int Calls { get; private set; }
 
         public Task<VirusScanResult> ScanAsync(Stream content, CancellationToken cancellationToken)
         {
             Calls++;
+            if (TimeOut)
+            {
+                // What a socket timeout looks like when the job itself is not being stopped.
+                throw new TaskCanceledException("timed out");
+            }
+
             return Fail ? throw new IOException("clamd is down") : Task.FromResult(Result);
         }
     }
@@ -167,15 +245,28 @@ public sealed class FileScanJobTests
 
         public Dictionary<string, string> Quarantine { get; } = [];
 
+        public Task<StoredObject?> FindAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) =>
+            Task.FromResult(bucket == StorageBucket.Quarantine && Quarantine.ContainsKey(key) ? new StoredObject(key, 1, "text/plain") : null);
+
         public Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) =>
             Task.FromResult<Stream?>(Uploads.TryGetValue(key, out var text) ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)) : null);
 
         public Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken)
         {
+            if (FailMove)
+            {
+                throw new IOException("store is down");
+            }
+
             Quarantine[key] = Uploads[key];
             Uploads.Remove(key);
             return Task.CompletedTask;
         }
+
+        public bool FailMove { get; set; }
+
+        public Task CopyAsync(StorageBucket bucket, string sourceKey, string destinationKey, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task EnsureBucketsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
@@ -194,7 +285,6 @@ public sealed class FileScanJobTests
         public Task AbortMultipartUploadAsync(StorageBucket bucket, string key, string uploadId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<StoredObject?> FindAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Uri CreateDownloadUrl(StorageBucket bucket, string key, string fileName, bool inline, TimeSpan validFor) =>
             throw new NotSupportedException();
@@ -241,7 +331,13 @@ public sealed class FileScanJobTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<string>> ListStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken) =>
+        public HashSet<string> HeldElsewhere { get; } = [];
+
+        public Task<bool> TryClaimAsync(string storageKey, DateTimeOffset now, DateTimeOffset claimUntil, CancellationToken cancellationToken) =>
+            Task.FromResult(!HeldElsewhere.Contains(storageKey) && Items.TryGetValue(storageKey, out var scan) && scan.Status == FileScanStatus.Pending);
+
+        public Task<IReadOnlyList<string>> TakeStalePendingAsync(
+            DateTimeOffset now, DateTimeOffset queuedBefore, DateTimeOffset lastAttemptBefore, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>(Stale);
 
         public Task<int> AddMissingAsync(DateTimeOffset now, CancellationToken cancellationToken)

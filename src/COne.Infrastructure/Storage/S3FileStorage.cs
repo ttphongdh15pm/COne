@@ -147,6 +147,11 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
     }
 
+    public Task CopyAsync(StorageBucket bucket, string sourceKey, string destinationKey, CancellationToken cancellationToken) =>
+        _client.CopyObjectAsync(
+            new CopyObjectRequest { SourceBucket = Name(bucket), SourceKey = sourceKey, DestinationBucket = Name(bucket), DestinationKey = destinationKey },
+            cancellationToken);
+
     public async Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken)
     {
         await _client.CopyObjectAsync(

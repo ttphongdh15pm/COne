@@ -7,7 +7,8 @@ using Hangfire;
 namespace COne.Worker;
 
 /// <summary>Registers the recurring jobs (TS-10) once the worker starts; AddOrUpdate keeps one definition per id.</summary>
-public sealed partial class RecurringJobsRegistration(IRecurringJobManager recurringJobs, ILogger<RecurringJobsRegistration> logger) : IHostedService
+public sealed partial class RecurringJobsRegistration(
+    IRecurringJobManager recurringJobs, IBackgroundJobClient jobs, ILogger<RecurringJobsRegistration> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -22,9 +23,10 @@ public sealed partial class RecurringJobsRegistration(IRecurringJobManager recur
         recurringJobs.AddOrUpdate<NotificationEmailJob>(
             NotificationEmailJob.DigestRecurringJobId, job => job.QueueDigestsAsync(CancellationToken.None), "*/15 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 
-        // CT-104: files without a scan get one, and scans that were never run are queued again.
+        // CT-104: scans that were never run are queued again. Files from before CT-104 get a scan once per start.
         recurringJobs.AddOrUpdate<FileScanJob>(
             FileScanJob.SweepRecurringJobId, job => job.SweepAsync(CancellationToken.None), "*/5 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+        jobs.Enqueue<FileScanJob>(job => job.BackfillAsync(CancellationToken.None));
         LogRegistered(logger, 4);
         return Task.CompletedTask;
     }

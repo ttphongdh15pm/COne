@@ -47,7 +47,7 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
 
     private static Uri PostUrl(Setup s, string suffix = "") => Url($"/api/communities/{s.Community.Id}/posts/{s.Draft.Id}{suffix}");
 
-    private static async Task<(string Key, PostResponse Post)> AttachAsync(Setup s, string fileName, string content)
+    private async Task<(string Key, PostResponse Post, UploadTicketResponse Ticket)> AttachAsync(Setup s, string fileName, string content)
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(content);
         using var start = await s.Owner.PostAsJsonAsync(PostUrl(s, "/attachments/uploads"), new StartUploadRequest(fileName, "text/plain", bytes.Length));
@@ -62,7 +62,16 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         using var complete = await s.Owner.PostAsJsonAsync(PostUrl(s, "/attachments/uploads/complete"), new CompleteUploadRequest(ticket.Key, null, null, fileName));
         complete.StatusCode.ShouldBe(HttpStatusCode.OK);
-        return (ticket.Key, (await complete.Content.ReadFromJsonAsync<PostResponse>()).ShouldNotBeNull());
+        var post = (await complete.Content.ReadFromJsonAsync<PostResponse>()).ShouldNotBeNull();
+        return (await factory.AttachmentKeyAsync(post.Attachments.Single(a => a.FileName == fileName).Id), post, ticket);
+    }
+
+    private static async Task PutAsync(Uri url, string contentType, byte[] bytes)
+    {
+        using var browser = new HttpClient();
+        using var body = new ByteArrayContent(bytes);
+        body.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        (await browser.PutAsync(url, body)).EnsureSuccessStatusCode();
     }
 
     private static async Task<AttachmentResponse> ReadAttachmentAsync(Setup s) =>
@@ -80,7 +89,7 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
         factory.Scans.Inline = false;
         using var s = await DraftAsync();
 
-        var (key, uploaded) = await AttachAsync(s, "rules.txt", "hello");
+        var (key, uploaded, _) = await AttachAsync(s, "rules.txt", "hello");
 
         var pending = uploaded.Attachments.ShouldHaveSingleItem();
         pending.ScanStatus.ShouldBe(FileScanStates.Pending);
@@ -96,13 +105,28 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task Uploading_again_to_the_same_url_after_a_clean_scan_changes_nothing_that_is_served()
+    {
+        using var s = await DraftAsync();
+        var (key, _, ticket) = await AttachAsync(s, "notes.txt", "hello");
+        key.ShouldNotBe(ticket.Key);
+
+        // The upload URL is still valid: the second PUT lands on the old key, which nothing serves.
+        await PutAsync(ticket.Url.ShouldNotBeNull(), ticket.ContentType, System.Text.Encoding.UTF8.GetBytes("EICAR swapped"));
+
+        var attachment = await ReadAttachmentAsync(s);
+        using var browser = new HttpClient();
+        (await browser.GetStringAsync(new Uri(attachment.DownloadUrl.ShouldNotBeNull()))).ShouldBe("hello");
+    }
+
+    [Fact]
     public async Task An_infected_file_is_quarantined_never_downloadable_and_reported_to_the_uploader_and_admins()
     {
         using var admin = factory.CreateNewUserClient(AdminRole);
         var adminMe = (await admin.GetFromJsonAsync<MeResponse>(Url("/api/me"))).ShouldNotBeNull();
         using var s = await DraftAsync();
 
-        var (key, uploaded) = await AttachAsync(s, "invoice.txt", "this is EICAR test content");
+        var (key, uploaded, _) = await AttachAsync(s, "invoice.txt", "this is EICAR test content");
 
         var attachment = uploaded.Attachments.ShouldHaveSingleItem();
         attachment.ScanStatus.ShouldBe(FileScanStates.Infected);
@@ -133,7 +157,7 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
             Url($"/api/communities/{s.Community.Id}/cover/uploads/complete"), new CompleteUploadRequest(ticket.Key, null, null));
         (await complete.Content.ReadFromJsonAsync<CommunityResponse>()).ShouldNotBeNull().CoverImageUrl.ShouldBeNull();
 
-        await factory.ScanAsync(ticket.Key);
+        await factory.ScanAsync((await factory.CoverKeyAsync(s.Community.Id)).ShouldNotBeNull());
 
         (await s.Owner.GetFromJsonAsync<CommunityResponse>(Url($"/api/communities/{s.Community.Id}"))).ShouldNotBeNull().CoverImageUrl.ShouldNotBeNull();
     }
@@ -146,7 +170,7 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
         using var admin = factory.CreateNewUserClient(AdminRole);
         (await admin.GetFromJsonAsync<MeResponse>(Url("/api/me"))).ShouldNotBeNull();
         using var s = await DraftAsync();
-        var (key, _) = await AttachAsync(s, "big.txt", "hello");
+        var (key, _, _) = await AttachAsync(s, "big.txt", "hello");
 
         for (var attempt = 1; attempt < FileScanJob.MaxAttempts; attempt++)
         {
@@ -188,7 +212,7 @@ public sealed class FileScanTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         factory.Scans.Inline = false;
         using var s = await DraftAsync();
-        var (key, _) = await AttachAsync(s, "old.txt", "hello");
+        var (key, _, _) = await AttachAsync(s, "old.txt", "hello");
 
         // As if it was uploaded before CT-104: no scan row at all.
         using (var scope = factory.Services.CreateScope())

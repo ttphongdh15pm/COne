@@ -942,4 +942,7 @@
   <data name="Attachment_ScanFailed" xml:space="preserve">
     <value>Blocked: the virus check could not finish</value>
   </data>
+  <data name="Email_SecurityAlwaysSent" xml:space="preserve">
+    <value>Security alerts for administrators are always sent by email.</value>
+  </data>
 </root>

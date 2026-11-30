@@ -56,4 +56,7 @@ public interface IFileStorage
 
     /// <summary>Copies the object to <paramref name="to"/> under the same key, then deletes it from <paramref name="from"/>.</summary>
     Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken);
+
+    /// <summary>Server-side copy inside one bucket; nothing passes through the Api.</summary>
+    Task CopyAsync(StorageBucket bucket, string sourceKey, string destinationKey, CancellationToken cancellationToken);
 }

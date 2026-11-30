@@ -97,6 +97,22 @@ public sealed class UploadServiceTests
     }
 
     [Fact]
+    public async Task CompleteAsync_moves_the_file_to_a_key_no_upload_url_can_write()
+    {
+        // CT-104: a second PUT to the still-valid upload URL must not replace a file after its clean scan.
+        var ticket = (await Service().StartAsync(Documents, CommunityId, UserId, "a.pdf", "application/pdf", 10, CancellationToken.None)).Ticket.ShouldNotBeNull();
+        _storage.Objects[ticket.Key] = new StoredObject(ticket.Key, 10, "application/pdf");
+
+        var stored = (await Service().CompleteAsync(Documents, CommunityId, UserId, ticket.Key, null, null, CancellationToken.None)).Object.ShouldNotBeNull();
+
+        stored.Key.ShouldNotBe(ticket.Key);
+        stored.Key.ShouldEndWith(".pdf");
+        UploadService.Owns(Documents, CommunityId, UserId, stored.Key).ShouldBeTrue();
+        _storage.Objects.ShouldContainKey(stored.Key);
+        _storage.Objects.ShouldNotContainKey(ticket.Key);
+    }
+
+    [Fact]
     public async Task CompleteAsync_deletes_files_that_break_the_limits()
     {
         var ticket = (await Service().StartAsync(Covers, CommunityId, UserId, "c.png", "image/png", 10, CancellationToken.None)).Ticket.ShouldNotBeNull();
@@ -171,5 +187,11 @@ public sealed class UploadServiceTests
         public Task<Stream?> OpenReadAsync(StorageBucket bucket, string key, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task MoveAsync(StorageBucket from, StorageBucket to, string key, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task CopyAsync(StorageBucket bucket, string sourceKey, string destinationKey, CancellationToken cancellationToken)
+        {
+            Objects[destinationKey] = Objects[sourceKey] with { Key = destinationKey };
+            return Task.CompletedTask;
+        }
     }
 }

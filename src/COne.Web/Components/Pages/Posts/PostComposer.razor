@@ -1,6 +1,7 @@
 @page "/communities/{CommunityId:guid}/posts/new"
 @page "/communities/{CommunityId:guid}/posts/{PostId:guid}/edit"
 @using System.Net
+@using COne.Web.Components.Files
 @using COne.Contracts.Content
 @using COne.Contracts.Users
 @using Microsoft.JSInterop
@@ -63,9 +64,18 @@ else
         <RadzenCard Variant="Variant.Outlined">
             <RadzenStack Gap="0.5rem">
                 <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">@T["Post_Cover"]</RadzenText>
-                @if (_post?.CoverImageUrl is { } cover)
+                @if (_post is { } withCover && (withCover.CoverScanStatus is not null || withCover.CoverImageUrl is not null))
                 {
-                    <img id="post-cover-preview" src="@cover" alt="@T["Post_CoverAlt"]" class="community-cover" style="max-width: 32rem" />
+                    @if (withCover.CoverImageUrl is { } cover)
+                    {
+                        <img id="post-cover-preview" src="@cover" alt="@T["Post_CoverAlt"]" class="community-cover" style="max-width: 32rem" />
+                    }
+                    else
+                    {
+                        @* CT-104: the picture shows once its virus scan is clean. *@
+                        <span id="post-cover-scan"><FileScanBadge Status="@withCover.CoverScanStatus" /></span>
+                    }
+
                     <RadzenButton id="remove-post-cover" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="delete" Text="@T["Cover_Remove"]" Click="RemoveCoverAsync" />
                 }
                 <input id="post-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @ref="_coverInput" @onchange="UploadCoverAsync" disabled="@_uploading" />

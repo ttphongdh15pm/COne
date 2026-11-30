@@ -2,6 +2,7 @@ using System.Net;
 using Bunit;
 using COne.Contracts.Communities;
 using COne.Contracts.Files;
+using COne.Contracts.Posts;
 using COne.Web.Api;
 using COne.Web.Components.Communities;
 using COne.Web.Localization;
@@ -81,6 +82,27 @@ public sealed class CoverImageUploadTests : IDisposable
 
         component.WaitForAssertion(() => component.Find("#cover-message").TextContent.ShouldContain("did not finish"));
         _api.CoverCompleted.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_cover_waiting_for_its_virus_scan_says_so_and_can_still_be_removed()
+    {
+        // CT-104: no picture until the scan is clean, but the owner can take it back.
+        var community = FakeConeApiClient.Sample("Team", "Owner") with { CoverScanStatus = FileScanStates.Pending };
+        var component = Render(community);
+
+        component.FindAll("#cover-preview").ShouldBeEmpty();
+        component.Find("#cover-scan").TextContent.ShouldContain("Checking for viruses");
+        component.Find("#cover-remove");
+    }
+
+    [Fact]
+    public void An_infected_cover_is_reported()
+    {
+        var component = Render(FakeConeApiClient.Sample("Team", "Owner") with { CoverScanStatus = FileScanStates.Infected });
+
+        component.Find("#cover-scan").TextContent.ShouldContain("virus was found");
+        component.Find("#cover-remove");
     }
 
     [Fact]

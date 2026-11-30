@@ -48,6 +48,14 @@ public sealed class FileScan
 
     public DateTimeOffset? ScannedAt { get; private set; }
 
+    /// <summary>When a scan job was last queued for it (upload, sweep, rescan).</summary>
+    public DateTimeOffset QueuedAt { get; private set; }
+
+    public DateTimeOffset? LastAttemptAt { get; private set; }
+
+    /// <summary>A running job holds the scan until then, so a second job for the same file does nothing.</summary>
+    public DateTimeOffset? ClaimedUntil { get; private set; }
+
     public bool IsDownloadable => Status == FileScanStatus.Clean;
 
     public static FileScan Create(string storageKey, Guid communityId, Guid uploaderId, string fileName, DateTimeOffset now) => new()
@@ -58,11 +66,12 @@ public sealed class FileScan
         FileName = Truncate(string.IsNullOrWhiteSpace(fileName) ? Path.GetFileName(storageKey) : fileName.Trim(), 255),
         Status = FileScanStatus.Pending,
         CreatedAt = Guard.Utc(now, nameof(now)),
+        QueuedAt = now,
     };
 
     public void MarkClean(DateTimeOffset now)
     {
-        Attempts++;
+        Finish(now);
         Status = FileScanStatus.Clean;
         VirusName = null;
         LastError = null;
@@ -72,7 +81,7 @@ public sealed class FileScan
     public void MarkInfected(string virusName, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(virusName);
-        Attempts++;
+        Finish(now);
         Status = FileScanStatus.Infected;
         VirusName = Truncate(virusName.Trim(), MaxVirusNameLength);
         LastError = null;
@@ -83,8 +92,7 @@ public sealed class FileScan
     public void RecordError(string error, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
-        Guard.Utc(now, nameof(now));
-        Attempts++;
+        Finish(now);
         LastError = Truncate(error, MaxErrorLength);
     }
 
@@ -99,7 +107,7 @@ public sealed class FileScan
     }
 
     /// <summary>An admin asks for a new scan of a failed file. An infected file stays in quarantine.</summary>
-    public bool Rescan()
+    public bool Rescan(DateTimeOffset now)
     {
         if (Status != FileScanStatus.Failed)
         {
@@ -109,7 +117,21 @@ public sealed class FileScan
         Status = FileScanStatus.Pending;
         Attempts = 0;
         ScannedAt = null;
+        LastAttemptAt = null;
+        ClaimedUntil = null;
+        QueuedAt = Guard.Utc(now, nameof(now));
         return true;
+    }
+
+    /// <summary>The scan was queued again (sweep or rescan).</summary>
+    public void Queued(DateTimeOffset now) => QueuedAt = Guard.Utc(now, nameof(now));
+
+    // One attempt is over: count it and let the next job claim the scan.
+    private void Finish(DateTimeOffset now)
+    {
+        Attempts++;
+        LastAttemptAt = Guard.Utc(now, nameof(now));
+        ClaimedUntil = null;
     }
 
     private static string Truncate(string value, int maxLength) => value.Length > maxLength ? value[..maxLength] : value;

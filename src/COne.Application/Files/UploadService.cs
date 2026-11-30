@@ -116,7 +116,12 @@ public sealed partial class UploadService(IFileStorage storage, UploadLimits lim
             return new CompleteUploadResult(check);
         }
 
-        return new CompleteUploadResult(UploadStatus.Ok, stored);
+        // CT-104: the upload URL stays valid for a while, so the uploader could replace the object after its clean scan.
+        // The finished file is copied to a new key that no upload URL can write to; that key is what gets scanned and served.
+        var sealedKey = $"{Prefix(purpose, communityId, userId)}{Guid.CreateVersion7():N}{Extension(key)}";
+        await storage.CopyAsync(StorageBucket.Uploads, key, sealedKey, cancellationToken).ConfigureAwait(false);
+        await storage.DeleteAsync(StorageBucket.Uploads, key, cancellationToken).ConfigureAwait(false);
+        return new CompleteUploadResult(UploadStatus.Ok, stored with { Key = sealedKey });
     }
 
     public async Task<UploadStatus> AbortAsync(

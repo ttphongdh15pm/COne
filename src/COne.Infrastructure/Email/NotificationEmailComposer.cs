@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using COne.Application.Communities;
+using COne.Application.Files;
 using COne.Application.Notifications;
 using COne.Domain.Notifications;
 using COne.Infrastructure.Persistence;
@@ -39,7 +40,8 @@ public sealed class NotificationEmailComposer(AppDbContext context, EmailOptions
             ? items[0].Text
             : string.Format(culture, T("Email_DigestSubject", culture), notifications.Count);
         var stoppable = notifications.Select(n => n.Type).Distinct().Where(NotificationEmailPolicy.CanUnsubscribe).ToList();
-        var hasUrgent = notifications.Any(n => !NotificationEmailPolicy.CanUnsubscribe(n.Type));
+        var hasUrgent = notifications.Any(n => n.Type == PostNotificationTypes.Urgent);
+        var hasSecurity = notifications.Any(n => n.Type is FileScanNotificationTypes.InfectedAdmin or FileScanNotificationTypes.ScanFailed);
 
         var html = new StringBuilder();
         var text = new StringBuilder();
@@ -81,6 +83,12 @@ public sealed class NotificationEmailComposer(AppDbContext context, EmailOptions
         {
             html.Append(CultureInfo.InvariantCulture, $"<br>{Encode(T("Email_UrgentAlwaysSent", culture))}");
             text.AppendLine(T("Email_UrgentAlwaysSent", culture));
+        }
+
+        if (hasSecurity)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<br>{Encode(T("Email_SecurityAlwaysSent", culture))}");
+            text.AppendLine(T("Email_SecurityAlwaysSent", culture));
         }
 
         html.Append("</p>");

@@ -67,13 +67,16 @@ public sealed class CommunityCoverTests(ApiFactory factory) : IClassFixture<ApiF
         var first = await StartAsync(owner, community.Id);
         await PutAsync(first, Png);
         (await CompleteAsync(owner, community.Id, first)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var firstKey = (await factory.CoverKeyAsync(community.Id)).ShouldNotBeNull();
 
         var second = await StartAsync(owner, community.Id);
         await PutAsync(second, Png);
         (await CompleteAsync(owner, community.Id, second)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var secondKey = (await factory.CoverKeyAsync(community.Id)).ShouldNotBeNull();
 
-        (await factory.FindStoredAsync(first.Key)).ShouldBeNull();
-        (await factory.FindStoredAsync(second.Key)).ShouldNotBeNull();
+        secondKey.ShouldNotBe(firstKey);
+        (await factory.FindStoredAsync(firstKey)).ShouldBeNull();
+        (await factory.FindStoredAsync(secondKey)).ShouldNotBeNull();
     }
 
     [Fact]
@@ -84,12 +87,13 @@ public sealed class CommunityCoverTests(ApiFactory factory) : IClassFixture<ApiF
         var ticket = await StartAsync(owner, community.Id);
         await PutAsync(ticket, Png);
         (await CompleteAsync(owner, community.Id, ticket)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var key = (await factory.CoverKeyAsync(community.Id)).ShouldNotBeNull();
 
         using var remove = await owner.DeleteAsync(Url($"/api/communities/{community.Id}/cover"));
 
         remove.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await remove.Content.ReadFromJsonAsync<CommunityResponse>()).ShouldNotBeNull().CoverImageUrl.ShouldBeNull();
-        (await factory.FindStoredAsync(ticket.Key)).ShouldBeNull();
+        (await factory.FindStoredAsync(key)).ShouldBeNull();
     }
 
     [Fact]
