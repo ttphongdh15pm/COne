@@ -208,6 +208,12 @@ The real file is `deploy/compose.yaml` in the repository; when this document and
 - Every API checks permissions through one shared policy layer: `can(user, action, resource)`
 - Permission matrix: section TS-6.3 (approved on 2026-11-28)
 
+**User administration (CT-013, FR-03)**
+- `/admin/users` (web) and `/api/admin/users` (Api), for system admins only. The list is every Keycloak account, read through the **Keycloak Admin REST API**; accounts that never signed in to COne show as such.
+- The Api calls Keycloak with the confidential client `cone-api-admin` (client credentials; service account with `realm-management` `view-users`, `query-users`, `manage-users`, `view-realm`), secret `CONE_API_ADMIN_CLIENT_SECRET`, configuration section `IdentityAdmin` (`BaseUrl`, `ClientSecret`). Plain HTTP, no SDK (ADR-0001). Not configured or not reachable: 503.
+- **Lock:** disable the Keycloak account, end its sessions (`POST /users/{id}/logout`) and set `users.is_active = false`. The Api resolves the current user on every request, so a locked user's still-valid token gets **401** with problem type `https://cone/errors/account-locked` from the next call; the web then sends them to sign in, where Keycloak refuses the account. `GET /api/me` answers 403 with the same type and the web shows "Your account is locked". An admin cannot lock their own account (the user's decision 2026-12-01). Unlock reverses all of it.
+- **Admin role:** `cone-admin` is granted or revoked in Keycloak; permission checks read it from the token, so it applies at the user's next token refresh (at most 15 minutes) or sign-in. `GET /api/me` returns `IsSystemAdmin`; the web stores it as the `cone:admin` claim at sign-in, only to show the link in the user menu.
+
 ### TS-6.3 Permission matrix (approved on 2026-11-28)
 
 **Implementation (CT-011):**
