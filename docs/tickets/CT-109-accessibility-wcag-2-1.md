@@ -5,7 +5,7 @@ epic: EP-11
 type: NFR
 priority: P1
 points: 6
-status: in-progress
+status: review
 depends_on: []
 depends_note: "The UI stories"
 urs: [NFR-08]
@@ -48,8 +48,15 @@ sprint: 8
   - Contrast: COne's own colours are checked by a test. The Radzen theme's own colours (buttons, links, inputs) need one pass with a contrast checker in the browser (for example the browser's DevTools or the WebAIM checker) on the pages above.
   - Keyboard: on the web, skip link, focus ring, no positive tabindex, Radzen keyboard support; still to try by hand: every page with Tab, Shift+Tab, Enter, Space, Escape in dialogs, the emoji picker and the editor (shortcuts are CT-040's open check). The desktop app is checked when it is built (CT-014).
   - Screen readers: by hand with NVDA (Firefox or Chrome on Windows), Narrator (Edge) and VoiceOver (Safari): the page title is read on navigation, headings and landmarks list correctly, buttons and fields say what they do, the Important/Urgent words are read, messages after Save/Lock/Report are announced.
+- Review fixes:
+  - The checker also covers ARIA widgets (Radzen's dropdown `combobox`, radio groups, the editor's `contenteditable`), elements that can take focus inside `aria-hidden`, and `aria-labelledby` that points nowhere.
+  - Labels: language picker, importance, a member's role and guest end date (with the member's name), channel rows (with the channel's name), visibility group, the editor (post body, comment, reply, edit: `role="textbox"`, `aria-multiline`, `aria-label` set by `cone-editor.js` from `data-editor-label`).
+  - The skip link moves focus to `<main>` (a plain `#main-content` would navigate home because of `<base href="/">`); the menu is a `nav` landmark, the header `banner`.
+  - The theme's state colours (danger, success, info, warning) carried white badge text at 2.2-3.7:1; they are replaced by AA shades (`--cone-danger` and so on), checked by the contrast test, together with the skip link. Archived channels use the darker grey.
+  - Pinned posts say "Pinned" to screen readers; the report form's and the reactions' error messages are announced (`role="alert"`); the unread badge's count is part of the button's name.
+- Left for later (minor): heading levels jump from the page's h1 to the cards' h3; the native language names have no `lang`; after sending a report or opening "who reacted", focus is not moved; more pages and states (open forms, errors) could join the automatic check.
 - Seen once each on CI and passed on rerun, not caused by this ticket: `PostPagesTests.Moderators_schedule_a_draft_in_their_time_zone` (the editor's JS call did not complete in time) and `FileScanTests` (upload completion answered 500, SeaweedFS in the test container). Worth a small ticket to make them reliable.
-- Changed files: `src/COne.Web/wwwroot/app.css`, `Components/Layout/MainLayout.razor`, `Posts/PostCard.razor`, `Pages/Posts/PostDetail.razor`, `Pages/Posts/PostComposer.razor`, `Pages/Communities/ChannelManager.razor`, `Pages/Communities/CommunityMembers.razor`, `Communities/InvitePanel.razor`, `Communities/CoverImageUpload.razor`; resx (4 keys); `tests/COne.Web.Tests/Accessibility/*`.
+- Changed files: `src/COne.Web/wwwroot/app.css`, `wwwroot/js/cone-editor.js`, `Components/Layout/MainLayout.razor`, `Layout/LanguagePicker.razor`, `RichText/RichTextEditor.razor`, `Posts/CommentSection.razor`, `Posts/ReactionBar.razor`, `Moderation/ReportForm.razor`, `Communities/CommunityEditor.razor`, `Communities/ChannelList.razor`, `Pages/Home.razor`, `Pages/Communities/CommunityDetail.razor`, `Posts/PostCard.razor`, `Pages/Posts/PostDetail.razor`, `Pages/Posts/PostComposer.razor`, `Pages/Communities/ChannelManager.razor`, `Pages/Communities/CommunityMembers.razor`, `Communities/InvitePanel.razor`, `Communities/CoverImageUpload.razor`; resx (4 keys); `tests/COne.Web.Tests/Accessibility/*`.
 
 ## Open questions
 
