@@ -41,7 +41,7 @@
         {
             <div id="new-comment" class="rz-my-2">
                 <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_draft" ValueChanged="@((string v) => _draft = v)" Height="120px"
-                                MentionCommunityId="@CommunityId" />
+                                MentionCommunityId="@CommunityId" Label="@T["Comment_Label"]" />
                 <RadzenButton id="send-comment" class="rz-mt-2" Icon="send" Text="@T["Comment_Send"]" IsBusy="@_busy" Click="@(() => SendAsync(null))" />
             </div>
         }
@@ -65,7 +65,7 @@
                         {
                             <div class="comment-reply-editor">
                                 <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_replyDraft" ValueChanged="@((string v) => _replyDraft = v)" Height="100px"
-                                                MentionCommunityId="@CommunityId" />
+                                                MentionCommunityId="@CommunityId" Label="@T["Comment_ReplyLabel"]" />
                                 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-2">
                                     <RadzenButton class="send-reply" Size="ButtonSize.Small" Icon="send" Text="@T["Comment_Send"]" IsBusy="@_busy"
                                                   Click="@(() => SendAsync(thread.Id))" />
@@ -132,7 +132,7 @@
                 @if (_editing == comment.Id)
                 {
                     <RichTextEditor Profile="@RichTextProfiles.Comment" Value="@_editDraft" ValueChanged="@((string v) => _editDraft = v)" Height="100px"
-                                    MentionCommunityId="@CommunityId" />
+                                    MentionCommunityId="@CommunityId" Label="@T["Comment_EditLabel"]" />
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" class="rz-mt-2">
                         <RadzenButton class="save-comment" Size="ButtonSize.Small" Text="@T["Comment_Save"]" IsBusy="@_busy" Click="@(() => SaveEditAsync(comment.Id))" />
                         <RadzenButton Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Text="@T["Community_Cancel"]" Click="@(() => _editing = null)" />

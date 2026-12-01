@@ -75,6 +75,10 @@
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>What a screen reader says for the writing area (CT-109); the editable div has no label of its own.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
     private bool IsFull => Profile != RichTextProfiles.Comment;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -87,7 +91,7 @@
         _module = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/cone-editor.js");
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("attach", _root, new { linkTitle = T["Editor_Link"] });
+            await _module.InvokeVoidAsync("attach", _root, new { linkTitle = T["Editor_Link"], label = Label ?? T["Editor_Label"] });
         }
 
         _emoji = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/cone-emoji.js");

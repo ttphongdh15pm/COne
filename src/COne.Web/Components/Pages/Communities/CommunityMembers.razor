@@ -101,10 +101,12 @@ else
                     @if (MemberRoles.CanChangeRoles(_community.MyRole) && !isMe)
                     {
                         <RadzenDropDown id="@($"member-role-{i}")" TValue="string" @bind-Value="@edit.Role" Data="@_roleOptions"
-                                        TextProperty="Text" ValueProperty="Value" Style="width: 10rem" />
+                                        TextProperty="Text" ValueProperty="Value" Style="width: 10rem"
+                                        aria-label="@T.Format("Member_RoleFor", member.DisplayName)" />
                         @if (edit.Role == MembershipRoles.Guest)
                         {
-                            <RadzenDatePicker id="@($"member-expiry-{i}")" TValue="DateTime?" @bind-Value="@edit.GuestUntil" DateFormat="d" Min="@DateTime.Today" />
+                            <RadzenDatePicker id="@($"member-expiry-{i}")" TValue="DateTime?" @bind-Value="@edit.GuestUntil" DateFormat="d" Min="@DateTime.Today"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-label"] = T.Format("Member_GuestUntilFor", member.DisplayName) })" />
                         }
                         <RadzenButton id="@($"save-role-{i}")" Size="ButtonSize.Small" Text="@T["Community_Save"]" Click="@(() => SaveRoleAsync(member))"
                                       Disabled="@(edit.Role == MembershipRoles.Guest && edit.GuestUntil is null)" />

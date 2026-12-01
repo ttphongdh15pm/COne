@@ -15,7 +15,7 @@
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
                 @if (Post.IsPinned)
                 {
-                    <RadzenIcon Icon="push_pin" class="post-pinned" title="@T["Post_Pinned"]" />
+                    <RadzenIcon Icon="push_pin" class="post-pinned" title="@T["Post_Pinned"]" role="img" aria-label="@T["Post_Pinned"]" />
                 }
                 @* FR-26 and WCAG 1.4.1: the level is shown with an icon and words, not only by colour. *@
                 @if (Post.Importance == PostImportances.Urgent)

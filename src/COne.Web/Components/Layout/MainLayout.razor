@@ -3,10 +3,11 @@
 <RadzenComponents />
 
 @* CT-109: keyboard users skip the header and menu with the first Tab. *@
-<a class="skip-link" href="#main-content">@T["Layout_SkipToContent"]</a>
+@* The href only shows where it goes: with <base href="/"> a plain #fragment would navigate home, so the click moves focus. *@
+<a class="skip-link" href="#main-content" @onclick="SkipToContentAsync" @onclick:preventDefault>@T["Layout_SkipToContent"]</a>
 
 <RadzenLayout>
-    <RadzenHeader>
+    <RadzenHeader role="banner">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" class="rz-px-4">
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
                 <RadzenSidebarToggle Click="@(() => _sidebarExpanded = !_sidebarExpanded)" />
@@ -19,10 +20,12 @@
         </RadzenStack>
     </RadzenHeader>
     <RadzenSidebar @bind-Expanded="_sidebarExpanded">
-        <NavMenu />
+        <nav aria-label="@T["Layout_Navigation"]">
+            <NavMenu />
+        </nav>
     </RadzenSidebar>
     <RadzenBody>
-        <main id="main-content" class="rz-p-4" tabindex="-1">
+        <main id="main-content" class="rz-p-4" tabindex="-1" @ref="_main">
             @Body
         </main>
     </RadzenBody>
@@ -30,4 +33,7 @@
 
 @code {
     private bool _sidebarExpanded = true;
+    private ElementReference _main;
+
+    private async Task SkipToContentAsync() => await _main.FocusAsync();
 }

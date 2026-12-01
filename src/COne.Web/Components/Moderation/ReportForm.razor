@@ -30,7 +30,7 @@
                             Placeholder="@T[_reason == ReportReasons.Other ? "Report_NoteRequired" : "Report_Note"]" aria-label="@T["Report_Note"]" />
             @if (_error is not null)
             {
-                <RadzenText class="report-error rz-color-danger rz-m-0" TextStyle="TextStyle.Caption">@T[_error]</RadzenText>
+                <RadzenText class="report-error rz-color-danger rz-m-0" TextStyle="TextStyle.Caption" role="alert">@T[_error]</RadzenText>
             }
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
                 <RadzenButton class="report-send" Size="ButtonSize.Small" Text="@T["Report_Send"]" IsBusy="@_busy" Disabled="@(!CanSend)" Click="SendAsync" />

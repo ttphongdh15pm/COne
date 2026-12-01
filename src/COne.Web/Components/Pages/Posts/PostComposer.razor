@@ -43,12 +43,13 @@ else
         <RadzenFormField Text="@T["Post_Title"]" Variant="Variant.Outlined">
             <RadzenTextBox id="post-title" Value="@_title" ValueChanged="@((string value) => { _title = value; _dirty = true; })" MaxLength="200" />
         </RadzenFormField>
-        <RichTextEditor Value="@_html" ValueChanged="@((string value) => { _html = value; _dirty = true; })" Height="360px" />
+        <RichTextEditor Value="@_html" ValueChanged="@((string value) => { _html = value; _dirty = true; })" Height="360px" Label="@T["Post_BodyLabel"]" />
         <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
                 <RadzenLabel Text="@T["Post_Importance"]" Component="Importance" />
                 <RadzenDropDown id="importance" Name="Importance" TValue="string" Data="@ImportanceChoices" TextProperty="Text" ValueProperty="Value"
-                                Value="@_importance" ValueChanged="@((string value) => SetImportance(value))" Style="min-width: 12rem" />
+                                Value="@_importance" ValueChanged="@((string value) => SetImportance(value))" Style="min-width: 12rem"
+                                aria-label="@T["Post_Importance"]" />
             </RadzenStack>
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
                 <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)" AriaLabel="@T["Post_RequireConfirmation"]"

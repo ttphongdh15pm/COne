@@ -93,6 +93,13 @@ export function attach(root, options) {
     }
     content.dataset.coneEditor = "1";
 
+    // CT-109: Radzen's editable div has no role or name; screen readers would only say "editable".
+    content.setAttribute("role", "textbox");
+    content.setAttribute("aria-multiline", "true");
+    if (options && options.label) {
+        content.setAttribute("aria-label", options.label);
+    }
+
     content.addEventListener("keydown", event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && options && options.linkTitle) {
             const button = root.querySelector(`[title="${CSS.escape(options.linkTitle)}"]`);

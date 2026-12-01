@@ -25,7 +25,7 @@ public static class AccessibilityChecker
             problems.Add($"img without alt: {Describe(image)}");
         }
 
-        foreach (var control in elements.Where(IsNamedControl).Where(e => string.IsNullOrWhiteSpace(AccessibleName(e)) && !HasLabel(e, roots)))
+        foreach (var control in elements.Where(IsNamedControl).Where(e => string.IsNullOrWhiteSpace(AccessibleName(e, roots)) && !HasLabel(e, roots)))
         {
             problems.Add($"{control.LocalName} without a name a screen reader can say: {Describe(control)}");
         }
@@ -33,6 +33,12 @@ public static class AccessibilityChecker
         foreach (var field in elements.Where(IsField).Where(f => !HasLabel(f, roots)))
         {
             problems.Add($"form field without a label: {Describe(field)}");
+        }
+
+        // Hidden from screen readers but still reachable with Tab: a stop that says nothing (WCAG 4.1.2).
+        foreach (var silent in roots.SelectMany(e => e.DescendantsAndSelf<IElement>()).Where(e => IsHidden(e) && IsFocusable(e)))
+        {
+            problems.Add($"focusable element hidden from screen readers: {Describe(silent)}");
         }
 
         foreach (var focusable in elements.Where(e => int.TryParse(e.GetAttribute("tabindex"), out var index) && index > 0))
@@ -84,17 +90,33 @@ public static class AccessibilityChecker
         || (element.LocalName == "a" && element.HasAttribute("href"))
         || element.GetAttribute("role") is "button" or "link" or "menuitem" or "tab" or "switch" or "checkbox" or "radio";
 
+    // Native fields, and the ARIA widgets components draw instead (Radzen's dropdown is a div role="combobox", the editor a
+    // contenteditable div).
     private static bool IsField(IElement element) => element.LocalName switch
     {
         "input" => !FieldTypesWithoutLabel.Contains(element.GetAttribute("type") ?? "text", StringComparer.OrdinalIgnoreCase),
         "select" or "textarea" => true,
-        _ => false,
+        _ => element.GetAttribute("contenteditable") is "" or "true"
+             || element.GetAttribute("role") is "combobox" or "listbox" or "textbox" or "searchbox" or "spinbutton" or "slider" or "radiogroup",
     };
+
+    private static bool IsFocusable(IElement element)
+    {
+        if (element.HasAttribute("inert") || element.HasAttribute("disabled") || element.GetAttribute("tabindex") == "-1")
+        {
+            return false;
+        }
+
+        return element.LocalName is "button" or "select" or "textarea"
+               || (element.LocalName == "a" && element.HasAttribute("href"))
+               || (element.LocalName == "input" && element.GetAttribute("type") != "hidden")
+               || (int.TryParse(element.GetAttribute("tabindex"), out var index) && index >= 0);
+    }
 
     private static bool HasLabel(IElement field, IElement[] roots)
     {
         if (!string.IsNullOrWhiteSpace(field.GetAttribute("aria-label")) || !string.IsNullOrWhiteSpace(field.GetAttribute("title"))
-            || field.HasAttribute("aria-labelledby") || field.Closest("label") is not null)
+            || !string.IsNullOrWhiteSpace(LabelledBy(field, roots)) || (IsField(field) && field.Closest("label") is not null))
         {
             return true;
         }
@@ -103,18 +125,21 @@ public static class AccessibilityChecker
             && roots.Any(r => r.DescendantsAndSelf<IElement>().Any(e => e.LocalName == "label" && e.GetAttribute("for") == field.Id));
     }
 
-    /// <summary>What a screen reader would say for a control, roughly: its label attributes, else its text without icons.</summary>
-    public static string AccessibleName(IElement element)
+    /// <summary>
+    /// What a screen reader would say for a control, roughly, in the order of the accessible name rules: aria-labelledby, then
+    /// aria-label, then its text without icons, then an image's alt, then title.
+    /// </summary>
+    public static string AccessibleName(IElement element, IElement[] roots)
     {
         ArgumentNullException.ThrowIfNull(element);
+        if (LabelledBy(element, roots) is { Length: > 0 } labelledBy)
+        {
+            return labelledBy;
+        }
+
         if (element.GetAttribute("aria-label") is { Length: > 0 } label && !string.IsNullOrWhiteSpace(label))
         {
             return label;
-        }
-
-        if (element.HasAttribute("aria-labelledby"))
-        {
-            return element.GetAttribute("aria-labelledby") ?? string.Empty;
         }
 
         var text = string.Concat(element.ChildNodes.Select(SpokenText)).Trim();
@@ -126,6 +151,14 @@ public static class AccessibilityChecker
         // An image inside a link or button names it through its alt text.
         var alt = element.QuerySelectorAll("img").Select(i => i.GetAttribute("alt")).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
         return alt ?? element.GetAttribute("title") ?? string.Empty;
+    }
+
+    // The text of the elements aria-labelledby points at; empty when they do not exist.
+    private static string LabelledBy(IElement element, IElement[] roots)
+    {
+        var ids = (element.GetAttribute("aria-labelledby") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var all = roots.SelectMany(r => r.DescendantsAndSelf<IElement>()).ToList();
+        return string.Join(' ', ids.Select(id => all.FirstOrDefault(e => e.Id == id)?.TextContent.Trim()).Where(t => !string.IsNullOrEmpty(t)));
     }
 
     // Icon ligatures (<i class="rzi">add</i>) are drawn as pictures; a screen reader would read the word, which is no name.

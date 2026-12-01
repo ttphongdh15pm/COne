@@ -1128,4 +1128,28 @@
   <data name="Channel_NameLabel" xml:space="preserve">
     <value>Tên kênh</value>
   </data>
+  <data name="Layout_Navigation" xml:space="preserve">
+    <value>Menu chính</value>
+  </data>
+  <data name="Post_BodyLabel" xml:space="preserve">
+    <value>Nội dung thông báo</value>
+  </data>
+  <data name="Editor_Label" xml:space="preserve">
+    <value>Nội dung</value>
+  </data>
+  <data name="Comment_Label" xml:space="preserve">
+    <value>Bình luận của bạn</value>
+  </data>
+  <data name="Comment_ReplyLabel" xml:space="preserve">
+    <value>Trả lời của bạn</value>
+  </data>
+  <data name="Comment_EditLabel" xml:space="preserve">
+    <value>Sửa bình luận</value>
+  </data>
+  <data name="Member_RoleFor" xml:space="preserve">
+    <value>Vai trò của {0}</value>
+  </data>
+  <data name="Member_GuestUntilFor" xml:space="preserve">
+    <value>Quyền khách của {0} kết thúc vào</value>
+  </data>
 </root>

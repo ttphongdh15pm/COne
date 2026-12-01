@@ -2,7 +2,7 @@
 @inject NavigationManager Navigation
 
 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-    <RadzenLabel Text="@T["Settings_Language"]" Component="language-picker" />
+    <RadzenLabel id="language-picker-label" Text="@T["Settings_Language"]" Component="language-picker" />
     <RadzenDropDown TValue="string"
                     Name="language-picker"
                     Data="@_options"
@@ -10,7 +10,8 @@
                     ValueProperty="@nameof(LanguageOption.Code)"
                     Value="@T.Culture.Name"
                     Change="@OnChange"
-                    Style="width: 10rem" />
+                    Style="width: 10rem"
+                    aria-labelledby="language-picker-label" />
 </RadzenStack>
 
 @code {

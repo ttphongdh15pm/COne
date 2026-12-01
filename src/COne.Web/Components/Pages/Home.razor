@@ -28,6 +28,7 @@
             {
                 <RadzenBadge id="unread-important" BadgeStyle="BadgeStyle.Danger" IsPill="true" class="rz-ms-1"
                              Text="@_unreadImportant.ToString(T.Culture)" title="@T.Format("Post_UnreadImportant", _unreadImportant)" />
+                <span class="visually-hidden">@T.Format("Post_UnreadImportant", _unreadImportant)</span>
             }
         </RadzenButton>
     </RadzenStack>

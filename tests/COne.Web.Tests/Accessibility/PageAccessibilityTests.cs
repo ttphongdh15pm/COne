@@ -133,6 +133,29 @@ public sealed class PageAccessibilityTests : IDisposable
     }
 
     [Fact]
+    public void Pinned_posts_and_errors_reach_screen_readers()
+    {
+        _api.Posts[0] = _api.Posts[0] with { IsPinned = true };
+        var feed = _context.Render<Home>();
+        feed.WaitForAssertion(() => feed.Find(".post-pinned"));
+
+        var pin = feed.Find(".post-pinned");
+        pin.GetAttribute("role").ShouldBe("img");
+        pin.GetAttribute("aria-label").ShouldBe("Pinned");
+        pin.GetAttribute("aria-hidden").ShouldBeNull();
+    }
+
+    [Fact]
+    public void The_skip_link_moves_focus_to_the_page_content()
+    {
+        var layout = _context.Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddMarkupContent(0, "<h1>Page</h1>"))));
+
+        layout.Find("a.skip-link").Click();
+
+        _context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeOfType<ElementReference>();
+    }
+
+    [Fact]
     public void Important_and_urgent_are_said_in_words_not_only_in_colour()
     {
         var feed = _context.Render<Home>();
@@ -147,20 +170,25 @@ public sealed class PageAccessibilityTests : IDisposable
     {
         var bad = _context.Render<MarkupOnly>(p => p.Add(m => m.Html,
             """<h1>One</h1><h1>Two</h1><img src="a.png"><button><i class="rzi">add</i></button><a href="/x"></a>""" +
-            """<input id="q"><span id="q"></span><div tabindex="2">x</div>"""));
+            """<input id="q"><span id="q"></span><div tabindex="2">x</div>""" +
+            """<div role="combobox" tabindex="0">English</div><div contenteditable="true"></div>""" +
+            """<span aria-hidden="true"><button>Hidden</button></span><button aria-labelledby="missing"><i class="rzi">x</i></button>"""));
 
         var problems = AccessibilityChecker.Check(bad, wholePage: true);
 
         problems.ShouldContain(p => p.StartsWith("img without alt", StringComparison.Ordinal));
-        problems.Count(p => p.Contains("without a name", StringComparison.Ordinal)).ShouldBe(2);
-        problems.ShouldContain(p => p.StartsWith("form field without a label", StringComparison.Ordinal));
+        problems.Count(p => p.Contains("without a name", StringComparison.Ordinal)).ShouldBe(3);
+        problems.Count(p => p.StartsWith("form field without a label", StringComparison.Ordinal)).ShouldBe(3);
+        problems.ShouldContain(p => p.StartsWith("focusable element hidden from screen readers", StringComparison.Ordinal));
         problems.ShouldContain(p => p.StartsWith("tabindex", StringComparison.Ordinal));
         problems.ShouldContain("duplicate id \"q\"");
         problems.ShouldContain(p => p.Contains("exactly one h1", StringComparison.Ordinal));
 
         var good = _context.Render<MarkupOnly>(p => p.Add(m => m.Html,
             """<h1>One</h1><img src="a.png" alt=""><button aria-label="Add"><i class="rzi">add</i></button>""" +
-            """<label for="q">Search</label><input id="q"><a href="/x" title="Open">  </a><span aria-hidden="true"><button></button></span>"""));
+            """<label for="q">Search</label><input id="q"><a href="/x" title="Open">  </a>""" +
+            """<span id="lang">Language</span><div role="combobox" aria-labelledby="lang">English</div>""" +
+            """<div contenteditable="true" role="textbox" aria-label="Text"></div><span aria-hidden="true"><input tabindex="-1" inert></span>"""));
         AccessibilityChecker.Check(good, wholePage: true).ShouldBeEmpty();
     }
 
@@ -169,6 +197,12 @@ public sealed class PageAccessibilityTests : IDisposable
     [InlineData("--cone-important-text", "--cone-important-background", 4.5)]
     [InlineData("--cone-urgent-text", "--cone-urgent-background", 4.5)]
     [InlineData("--cone-focus-ring", "#ffffff", 3.0)]
+    [InlineData("#ffffff", "--cone-focus-ring", 4.5)]
+    [InlineData("#ffffff", "--cone-danger", 4.5)]
+    [InlineData("#ffffff", "--cone-success", 4.5)]
+    [InlineData("#ffffff", "--cone-info", 4.5)]
+    [InlineData("#ffffff", "--cone-warning", 4.5)]
+    [InlineData("--cone-danger", "#ffffff", 4.5)]
     public void Colours_cone_sets_itself_have_enough_contrast(string foreground, string background, double minimum)
     {
         var css = File.ReadAllText(AppCss());

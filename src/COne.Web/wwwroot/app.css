@@ -1,7 +1,8 @@
 /* App-wide styles. Prefer Radzen utility classes (rz-p-4, rz-m-0...) and theme variables over custom CSS. */
 
 /* Accessibility (CT-109, WCAG 2.1 AA): the colours COne sets itself. Each text pair is at least 4.5:1, the focus ring 3:1
-   against white; PageAccessibilityTests reads these values and checks the ratios. */
+   against white; PageAccessibilityTests reads these values and checks the ratios. The material theme's state colours
+   (#f44336, #4caf50, #2196f3, #ff9800) carry white badge text at 2.2-3.7:1, so they are replaced by darker shades. */
 :root {
     --cone-text-secondary: #595959;
     --cone-important-text: #5c3c00;
@@ -9,10 +10,24 @@
     --cone-urgent-text: #ffffff;
     --cone-urgent-background: #b3261e;
     --cone-focus-ring: #1a56db;
+    --cone-danger: #c62828;
+    --cone-success: #2e7d32;
+    --cone-info: #1565c0;
+    --cone-warning: #9a5200;
 
-    /* Grey text from the theme (captions, "rz-color-base-600") darkened to the same AA value. */
+    /* Secondary and tertiary grey text: already AA in the theme (6.2:1 and 4.6:1); set to one darker value for margin. */
     --rz-text-secondary-color: var(--cone-text-secondary);
     --rz-base-600: var(--cone-text-secondary);
+
+    /* State colours used by badges, buttons and text such as "rz-color-danger". */
+    --rz-danger: var(--cone-danger);
+    --rz-success: var(--cone-success);
+    --rz-info: var(--cone-info);
+    --rz-warning: var(--cone-warning);
+    --rz-on-danger: #ffffff;
+    --rz-on-success: #ffffff;
+    --rz-on-info: #ffffff;
+    --rz-on-warning: #ffffff;
 }
 
 /* A visible focus ring for keyboard users on everything that can take focus. */
@@ -44,6 +59,16 @@ h1:focus {
 
 #main-content:focus {
     outline: none;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* Community cover images (CT-020). */
@@ -112,7 +137,7 @@ h1:focus {
 }
 
 /* FR-26: important posts are orange, urgent posts red. The label carries an icon and text too (WCAG 1.4.1).
-   Text colours are the darker theme shades so they keep at least 4.5:1 contrast on the light background. */
+   Text colours are COne's own (--cone-*) so they keep at least 4.5:1 contrast on the light background. */
 .post-card.post-important {
     border-left: 4px solid var(--rz-warning);
 }
