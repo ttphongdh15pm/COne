@@ -52,12 +52,19 @@ public sealed class PageAccessibilityTests : IDisposable
         _api.Channels.Add(_general);
         var urgent = FakeConeApiClient.SamplePost("Fire drill", PostStatuses.Published) with
         {
-            CommunityId = _community.Id, ChannelId = _general.Id, Importance = PostImportances.Urgent, RequiresReadConfirmation = true,
-            CommunityName = _community.Name, CanReport = true,
+            CommunityId = _community.Id,
+            ChannelId = _general.Id,
+            Importance = PostImportances.Urgent,
+            RequiresReadConfirmation = true,
+            CommunityName = _community.Name,
+            CanReport = true,
         };
         var important = FakeConeApiClient.SamplePost("Holiday schedule", PostStatuses.Published) with
         {
-            CommunityId = _community.Id, ChannelId = _general.Id, Importance = PostImportances.Important, CommunityName = _community.Name,
+            CommunityId = _community.Id,
+            ChannelId = _general.Id,
+            Importance = PostImportances.Important,
+            CommunityName = _community.Name,
         };
         _api.Posts.AddRange([urgent, important]);
         _api.CommentList = new CommentListResponse(urgent.Id, true, true, true, 1, [FakeConeApiClient.SampleComment("Binh", "<p>Thanks</p>")], true);
