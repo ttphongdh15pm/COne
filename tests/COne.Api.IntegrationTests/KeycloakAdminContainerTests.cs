@@ -26,7 +26,7 @@ public sealed class KeycloakAdminContainerTests : IAsyncLifetime
         .WithEnvironment("CONE_SITE_URL", "http://localhost")
         .WithEnvironment("CONE_WEB_CLIENT_SECRET", "test-web-secret")
         .WithEnvironment("CONE_API_ADMIN_CLIENT_SECRET", ClientSecret)
-        .WithResourceMapping(new FileInfo(RealmFile()), "/opt/keycloak/data/import/")
+        .WithResourceMapping(File.ReadAllBytes(RealmFile()), "/opt/keycloak/data/import/cone-realm.json")
         .WithPortBinding(Port, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(Port).ForPath("/auth/realms/cone")))
         .Build();
