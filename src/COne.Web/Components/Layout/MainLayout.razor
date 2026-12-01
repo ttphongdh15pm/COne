@@ -2,6 +2,9 @@
 
 <RadzenComponents />
 
+@* CT-109: keyboard users skip the header and menu with the first Tab. *@
+<a class="skip-link" href="#main-content">@T["Layout_SkipToContent"]</a>
+
 <RadzenLayout>
     <RadzenHeader>
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" class="rz-px-4">
@@ -19,9 +22,9 @@
         <NavMenu />
     </RadzenSidebar>
     <RadzenBody>
-        <div class="rz-p-4">
+        <main id="main-content" class="rz-p-4" tabindex="-1">
             @Body
-        </div>
+        </main>
     </RadzenBody>
 </RadzenLayout>
 

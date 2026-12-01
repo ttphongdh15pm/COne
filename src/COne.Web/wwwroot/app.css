@@ -1,5 +1,48 @@
 /* App-wide styles. Prefer Radzen utility classes (rz-p-4, rz-m-0...) and theme variables over custom CSS. */
+
+/* Accessibility (CT-109, WCAG 2.1 AA): the colours COne sets itself. Each text pair is at least 4.5:1, the focus ring 3:1
+   against white; PageAccessibilityTests reads these values and checks the ratios. */
+:root {
+    --cone-text-secondary: #595959;
+    --cone-important-text: #5c3c00;
+    --cone-important-background: #fff1cc;
+    --cone-urgent-text: #ffffff;
+    --cone-urgent-background: #b3261e;
+    --cone-focus-ring: #1a56db;
+
+    /* Grey text from the theme (captions, "rz-color-base-600") darkened to the same AA value. */
+    --rz-text-secondary-color: var(--cone-text-secondary);
+    --rz-base-600: var(--cone-text-secondary);
+}
+
+/* A visible focus ring for keyboard users on everything that can take focus. */
+:focus-visible {
+    outline: 2px solid var(--cone-focus-ring);
+    outline-offset: 2px;
+}
+
+/* The page heading takes focus after navigation (FocusOnNavigate) only so screen readers announce it. */
 h1:focus {
+    outline: none;
+}
+
+/* First stop for the Tab key: jumps over the header and menu to the page itself. Hidden until focused. */
+.skip-link {
+    position: absolute;
+    inset-inline-start: 0.5rem;
+    top: -10rem;
+    z-index: 1000;
+    padding: 0.5rem 1rem;
+    color: #ffffff;
+    background: var(--cone-focus-ring);
+    border-radius: var(--rz-border-radius);
+}
+
+.skip-link:focus {
+    top: 0.5rem;
+}
+
+#main-content:focus {
     outline: none;
 }
 
@@ -94,13 +137,13 @@ h1:focus {
 }
 
 .post-level-important {
-    color: var(--rz-warning-darker);
-    background: var(--rz-warning-lighter);
+    color: var(--cone-important-text);
+    background: var(--cone-important-background);
 }
 
 .post-level-urgent {
-    color: var(--rz-on-danger);
-    background: var(--rz-danger);
+    color: var(--cone-urgent-text);
+    background: var(--cone-urgent-background);
 }
 
 /* Feed cards show the start of the body; the full post opens on its own page (CT-034). */

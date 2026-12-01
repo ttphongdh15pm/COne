@@ -1116,4 +1116,7 @@
   <data name="Admin_Users_PartlyLocked" xml:space="preserve">
     <value>Partly locked: lock or unlock again</value>
   </data>
+  <data name="Layout_SkipToContent" xml:space="preserve">
+    <value>Skip to content</value>
+  </data>
 </root>

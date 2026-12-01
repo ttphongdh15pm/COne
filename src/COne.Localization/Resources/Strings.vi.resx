@@ -1116,4 +1116,7 @@
   <data name="Admin_Users_PartlyLocked" xml:space="preserve">
     <value>Khoá chưa hoàn tất: hãy khoá hoặc mở khoá lại</value>
   </data>
+  <data name="Layout_SkipToContent" xml:space="preserve">
+    <value>Chuyển đến nội dung</value>
+  </data>
 </root>
