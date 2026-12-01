@@ -46,7 +46,8 @@ public sealed class KeycloakIdentityAdminTests
         {
             return Json(
                 "[" + $$"""{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","firstName":"Lan","lastName":"Pham","enabled":false}"""
-                + "," + """{"id":"other","username":"binh","email":"binh@tma.com.vn","enabled":true}""" + "]");
+                + "," + """{"id":"other","username":"binh","email":"binh@tma.com.vn","enabled":true}"""
+                + "," + """{"id":"svc","username":"service-account-cone-api-admin","enabled":true}""" + "]");
         }
 
         if (path == Users + "/count")
@@ -69,9 +70,14 @@ public sealed class KeycloakIdentityAdminTests
             return Json($$"""{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","enabled":true}""");
         }
 
-        if (get && path == $"{Users}/{UserId}/role-mappings/realm")
+        if (get && path == $"{Users}/{UserId}/role-mappings/realm/composite")
         {
             return Json("""[{"id":"role-0","name":"default-roles-cone"},{"id":"role-1","name":"cone-admin"}]""");
+        }
+
+        if (get && path == $"{Users}/svc")
+        {
+            return Json("""{"id":"svc","username":"service-account-cone-api-admin","enabled":true}""");
         }
 
         return path == $"{Users}/missing" ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.NoContent);
@@ -84,14 +90,15 @@ public sealed class KeycloakIdentityAdminTests
     }
 
     [Fact]
-    public async Task ListAsync_pages_searches_filters_and_marks_admins()
+    public async Task ListAsync_pages_filters_marks_admins_and_hides_service_accounts()
     {
         var (admin, handler) = Create();
         using var owned = admin;
 
-        var page = await admin.ListAsync("lan pham", enabled: false, skip: 25, take: 25, CancellationToken.None);
+        var page = await admin.ListAsync(null, enabled: false, skip: 25, take: 25, CancellationToken.None);
 
         page.Total.ShouldBe(7);
+        page.Items.Count.ShouldBe(2);
         var lan = page.Items[0];
         lan.DisplayName.ShouldBe("Lan Pham");
         lan.Enabled.ShouldBeFalse();
@@ -102,12 +109,81 @@ public sealed class KeycloakIdentityAdminTests
         handler.Requests[0].Path.ShouldBe("/auth/realms/cone/protocol/openid-connect/token");
         handler.Requests[0].Body.ShouldNotBeNull().ShouldContain("grant_type=client_credentials");
         handler.Requests[0].Body.ShouldNotBeNull().ShouldContain("client_id=cone-api-admin");
-        handler.Requests[1].Path.ShouldBe("/auth/admin/realms/cone/users?briefRepresentation=true&first=25&max=25&search=lan%20pham&enabled=false");
+        handler.Requests[1].Path.ShouldBe("/auth/admin/realms/cone/users?briefRepresentation=true&first=25&max=25&enabled=false");
         handler.Requests[1].Auth.ShouldBe("Bearer service-token");
-        handler.Requests[2].Path.ShouldBe("/auth/admin/realms/cone/users/count?search=lan%20pham&enabled=false");
+        handler.Requests[2].Path.ShouldBe("/auth/admin/realms/cone/users/count?enabled=false");
 
         // The service token is reused while it is valid.
+        await admin.ListAsync(null, null, 0, 25, CancellationToken.None);
         handler.Requests.Count(r => r.Path.Contains("openid-connect/token", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ListAsync_searches_anywhere_and_probes_the_next_page_when_also_filtering()
+    {
+        var (admin, handler) = Create();
+        using var owned = admin;
+
+        var page = await admin.ListAsync("lan *pham", enabled: false, skip: 0, take: 1, CancellationToken.None);
+
+        handler.Requests[1].Path.ShouldBe("/auth/admin/realms/cone/users?briefRepresentation=true&first=0&max=2&search=%2Alan%20pham%2A&enabled=false");
+        handler.Requests.ShouldNotContain(r => r.Path.Contains("/count", StringComparison.Ordinal));
+        page.Items.ShouldHaveSingleItem().DisplayName.ShouldBe("Lan Pham");
+        page.Total.ShouldBe(2); // One more row exists, so the pager offers a next page.
+    }
+
+    [Fact]
+    public async Task A_rejected_token_is_renewed_once_and_a_missing_account_is_reported()
+    {
+        var tokens = 0;
+        var (admin, handler) = Create((request, body) =>
+        {
+            var path = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path.EndsWith("/token", StringComparison.Ordinal))
+            {
+                tokens++;
+                return Json($$"""{"access_token":"token-{{tokens}}","expires_in":300}""");
+            }
+
+            if (request.Headers.Authorization?.Parameter == "token-1")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            return path.EndsWith("/gone", StringComparison.Ordinal) ? new HttpResponseMessage(HttpStatusCode.NotFound) : Keycloak(request, body);
+        });
+        using var owned = admin;
+
+        await admin.SetEnabledAsync(UserId, true, CancellationToken.None);
+        await Should.ThrowAsync<IdentityAccountNotFoundException>(() => admin.SetEnabledAsync("gone", false, CancellationToken.None));
+
+        tokens.ShouldBe(2);
+        handler.Requests.Single(r => r.Method == HttpMethod.Put && r.Auth == "Bearer token-2" && r.Path.EndsWith(UserId, StringComparison.Ordinal))
+            .Body.ShouldBe("""{"enabled":true}""");
+    }
+
+    [Fact]
+    public async Task The_service_token_is_renewed_shortly_before_it_expires()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 1, 6, 0, 0, TimeSpan.Zero));
+        var handler = new Handler(Keycloak);
+        using var admin = new KeycloakIdentityAdmin(Options, new HttpClient(handler), clock);
+
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => admin.SetEnabledAsync(UserId, true, CancellationToken.None)));
+        clock.Now = clock.Now.AddSeconds(269);
+        await admin.SetEnabledAsync(UserId, true, CancellationToken.None);
+        handler.Requests.Count(r => r.Path.EndsWith("/token", StringComparison.Ordinal)).ShouldBe(1);
+
+        clock.Now = clock.Now.AddSeconds(2); // 300 s lifetime, renewed 30 s early.
+        await admin.SetEnabledAsync(UserId, true, CancellationToken.None);
+        handler.Requests.Count(r => r.Path.EndsWith("/token", StringComparison.Ordinal)).ShouldBe(2);
+    }
+
+    private sealed class ManualClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     [Fact]
@@ -142,6 +218,7 @@ public sealed class KeycloakIdentityAdminTests
         found.IsAdmin.ShouldBeTrue();
         found.Enabled.ShouldBeTrue();
         (await admin.FindAsync("missing", CancellationToken.None)).ShouldBeNull();
+        (await admin.FindAsync("svc", CancellationToken.None)).ShouldBeNull(); // A service account cannot be locked from COne.
     }
 
     [Fact]

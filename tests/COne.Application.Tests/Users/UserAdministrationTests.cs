@@ -38,6 +38,36 @@ public sealed class UserAdministrationTests
     }
 
     [Fact]
+    public async Task A_lock_that_fails_half_way_has_already_cut_the_user_off_and_can_be_repeated()
+    {
+        var admin = Local("admin");
+        var member = Local("member");
+        var current = new CurrentUser(admin.Id, IsSystemAdmin: true);
+        _identity.FailOn = "logout";
+
+        await Should.ThrowAsync<IdentityAdminUnavailableException>(() => CreateSut().SetLockedAsync(current, "member", true, CancellationToken.None));
+        member.IsActive.ShouldBeFalse(); // Fails closed: COne refuses the user before Keycloak is touched.
+
+        _identity.FailOn = null;
+        (await CreateSut().SetLockedAsync(current, "member", true, CancellationToken.None)).ShouldBe(UserAdminStatus.Ok);
+        _identity.Calls.ShouldBe(["disable:member", "disable:member", "logout:member"]);
+    }
+
+    [Fact]
+    public async Task An_unlock_that_fails_in_keycloak_keeps_the_user_locked_in_cone()
+    {
+        var admin = Local("admin");
+        var member = Local("member");
+        member.Lock(Now);
+        _identity.FailOn = "enable";
+
+        await Should.ThrowAsync<IdentityAdminUnavailableException>(
+            () => CreateSut().SetLockedAsync(new CurrentUser(admin.Id, true), "member", false, CancellationToken.None));
+
+        member.IsActive.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Admins_cannot_lock_themselves_and_others_cannot_administer()
     {
         var admin = Local("admin");
@@ -74,6 +104,9 @@ public sealed class UserAdministrationTests
 
         public (string? Search, bool? Enabled, int Skip, int Take) LastList { get; private set; }
 
+        /// <summary>The call ("disable", "enable", "logout") that throws as if Keycloak went down.</summary>
+        public string? FailOn { get; set; }
+
         public Task<IdentityAccountPage> ListAsync(string? search, bool? enabled, int skip, int take, CancellationToken cancellationToken)
         {
             LastList = (search, enabled, skip, take);
@@ -83,15 +116,19 @@ public sealed class UserAdministrationTests
         public Task<IdentityAccount?> FindAsync(string externalId, CancellationToken cancellationToken) =>
             Task.FromResult(Accounts.GetValueOrDefault(externalId));
 
-        public Task SetEnabledAsync(string externalId, bool enabled, CancellationToken cancellationToken)
-        {
-            Calls.Add($"{(enabled ? "enable" : "disable")}:{externalId}");
-            return Task.CompletedTask;
-        }
+        public Task SetEnabledAsync(string externalId, bool enabled, CancellationToken cancellationToken) =>
+            Record(enabled ? "enable" : "disable", externalId);
 
-        public Task SignOutEverywhereAsync(string externalId, CancellationToken cancellationToken)
+        public Task SignOutEverywhereAsync(string externalId, CancellationToken cancellationToken) => Record("logout", externalId);
+
+        private Task Record(string call, string externalId)
         {
-            Calls.Add($"logout:{externalId}");
+            if (FailOn == call)
+            {
+                throw new IdentityAdminUnavailableException("Keycloak is down (test).");
+            }
+
+            Calls.Add($"{call}:{externalId}");
             return Task.CompletedTask;
         }
 

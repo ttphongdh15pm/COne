@@ -30,7 +30,8 @@ public sealed partial class HubNotificationPush(
         {
             var notifications = await context.Notifications.AsNoTracking()
                 .Include(n => n.Deliveries)
-                .Where(n => chunk.Contains(n.Id))
+                // CT-013: nothing reaches the open tabs of a locked user; the rows stay pending in their list.
+                .Where(n => chunk.Contains(n.Id) && context.Users.Any(u => u.Id == n.UserId && u.IsActive))
                 .ToListAsync(cancellationToken);
 
             foreach (var notification in notifications)

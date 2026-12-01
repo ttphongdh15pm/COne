@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using COne.Api.Authorization;
+using COne.Application.Users;
 using Hangfire;
+using Microsoft.AspNetCore.Authentication;
 using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -37,6 +39,20 @@ public static class JobsDashboard
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.ExpireTimeSpan = TimeSpan.FromHours(1);
                 options.ForwardChallenge = OidcScheme;
+
+                // CT-013: a locked admin, or one whose Admin role was removed, loses the dashboard on the next request,
+                // not when this cookie expires. users.is_system_admin follows the role from the user's latest token.
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var subject = context.Principal?.FindFirstValue("sub");
+                    var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                    var user = subject is null ? null : await users.FindByExternalIdAsync(subject, context.HttpContext.RequestAborted);
+                    if (user is not { IsActive: true, IsSystemAdmin: true })
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieScheme);
+                    }
+                };
             })
             .AddOpenIdConnect(OidcScheme, options =>
             {

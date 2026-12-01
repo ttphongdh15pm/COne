@@ -81,28 +81,38 @@ public sealed class KeycloakIdentityAdmin(IdentityAdminOptions options, HttpClie
 
     public async Task<IdentityAccountPage> ListAsync(string? search, bool? enabled, int skip, int take, CancellationToken cancellationToken)
     {
-        var filter = (search is null ? string.Empty : $"&search={Uri.EscapeDataString(search)}")
+        // Keycloak 22+ matches the start of a word by default; *term* matches anywhere, as people expect from a search box.
+        var term = search?.Replace("*", string.Empty, StringComparison.Ordinal).Replace("\"", string.Empty, StringComparison.Ordinal).Trim();
+        var filter = (string.IsNullOrEmpty(term) ? string.Empty : $"&search={Uri.EscapeDataString($"*{term}*")}")
             + (enabled is null ? string.Empty : $"&enabled={(enabled.Value ? "true" : "false")}");
+
+        // /users/count ignores "enabled" when "search" is set: then one extra row tells whether another page follows.
+        var probe = !string.IsNullOrEmpty(term) && enabled is not null;
         var users = await GetAsync<List<KeycloakUser>>(
-            $"{Admin}/users?briefRepresentation=true&first={skip.ToString(CultureInfo.InvariantCulture)}&max={take.ToString(CultureInfo.InvariantCulture)}{filter}",
+            $"{Admin}/users?briefRepresentation=true&first={skip.ToString(CultureInfo.InvariantCulture)}&max={(probe ? take + 1 : take).ToString(CultureInfo.InvariantCulture)}{filter}",
             cancellationToken).ConfigureAwait(false) ?? [];
-        var total = await GetAsync<int>($"{Admin}/users/count?{filter.TrimStart('&')}", cancellationToken).ConfigureAwait(false);
+        var people = users.Where(u => !u.IsServiceAccount).ToList();
+        var total = probe
+            ? skip + Math.Min(people.Count, take) + (people.Count > take ? 1 : 0)
+            : await GetAsync<int>($"{Admin}/users/count?{filter.TrimStart('&')}", cancellationToken).ConfigureAwait(false);
         var admins = (await GetAsync<List<KeycloakUser>>(
                 $"{Admin}/roles/{Uri.EscapeDataString(options.AdminRole)}/users?briefRepresentation=true&first=0&max={MaxAdmins}", cancellationToken)
             .ConfigureAwait(false) ?? []).Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
-        return new IdentityAccountPage([.. users.Select(u => u.ToAccount(admins.Contains(u.Id)))], total);
+        return new IdentityAccountPage([.. people.Take(take).Select(u => u.ToAccount(admins.Contains(u.Id)))], total);
     }
 
     public async Task<IdentityAccount?> FindAsync(string externalId, CancellationToken cancellationToken)
     {
         var user = await GetAsync<KeycloakUser>($"{Admin}/users/{Uri.EscapeDataString(externalId)}", cancellationToken, notFoundIsNull: true)
             .ConfigureAwait(false);
-        if (user is null)
+        if (user is null || user.IsServiceAccount)
         {
             return null;
         }
 
-        var roles = await GetAsync<List<KeycloakRole>>($"{Admin}/users/{Uri.EscapeDataString(externalId)}/role-mappings/realm", cancellationToken)
+        // Composite: the role may come through a group or another role, as it does in the token.
+        var roles = await GetAsync<List<KeycloakRole>>(
+                $"{Admin}/users/{Uri.EscapeDataString(externalId)}/role-mappings/realm/composite", cancellationToken)
             .ConfigureAwait(false) ?? [];
         return user.ToAccount(roles.Any(r => string.Equals(r.Name, options.AdminRole, StringComparison.Ordinal)));
     }
@@ -136,9 +146,16 @@ public sealed class KeycloakIdentityAdmin(IdentityAdminOptions options, HttpClie
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(false);
     }
 
+    // Changes name one account: 404 means it was deleted in the meantime.
     private async Task SendAsync(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
+        using var owned = content;
         using var response = await SendCoreAsync(method, path, content, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new IdentityAccountNotFoundException($"Keycloak has no account at {path}.");
+        }
+
         EnsureSuccess(response, path);
     }
 
@@ -148,10 +165,31 @@ public sealed class KeycloakIdentityAdmin(IdentityAdminOptions options, HttpClie
         timeout.CancelAfter(options.Timeout);
         try
         {
-            var token = await TokenAsync(timeout.Token).ConfigureAwait(false);
-            using var request = new HttpRequestMessage(method, new Uri(options.BaseAddress, path)) { Content = content };
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            return await http.SendAsync(request, timeout.Token).ConfigureAwait(false);
+            var body = content is null ? null : await content.ReadAsByteArrayAsync(timeout.Token).ConfigureAwait(false);
+            var mediaType = content?.Headers.ContentType;
+            for (var attempt = 0; ; attempt++)
+            {
+                var token = await TokenAsync(timeout.Token).ConfigureAwait(false);
+                using var request = new HttpRequestMessage(method, new Uri(options.BaseAddress, path));
+                if (body is not null)
+                {
+                    request.Content = new ByteArrayContent(body);
+                    request.Content.Headers.ContentType = mediaType;
+                }
+
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                var response = await http.SendAsync(request, timeout.Token).ConfigureAwait(false);
+
+                // A token Keycloak no longer accepts (revoked, or the secret was rotated): fetch a new one once.
+                if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0)
+                {
+                    response.Dispose();
+                    await ForgetTokenAsync(token, timeout.Token).ConfigureAwait(false);
+                    continue;
+                }
+
+                return response;
+            }
         }
         catch (HttpRequestException exception)
         {
@@ -160,6 +198,22 @@ public sealed class KeycloakIdentityAdmin(IdentityAdminOptions options, HttpClie
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             throw new IdentityAdminUnavailableException($"Keycloak did not answer within {options.Timeout}.", exception);
+        }
+    }
+
+    private async Task ForgetTokenAsync(string token, CancellationToken cancellationToken)
+    {
+        await _tokenLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_token == token)
+            {
+                _token = null;
+            }
+        }
+        finally
+        {
+            _tokenLock.Release();
         }
     }
 
@@ -225,6 +279,9 @@ public sealed class KeycloakIdentityAdmin(IdentityAdminOptions options, HttpClie
         [property: JsonPropertyName("lastName")] string? LastName,
         [property: JsonPropertyName("enabled")] bool Enabled)
     {
+        // Technical users of clients such as cone-api-admin itself; never shown or changed from COne.
+        public bool IsServiceAccount => Username?.StartsWith("service-account-", StringComparison.Ordinal) == true;
+
         public IdentityAccount ToAccount(bool isAdmin)
         {
             var name = string.Join(' ', new[] { FirstName, LastName }.Where(n => !string.IsNullOrWhiteSpace(n))).Trim();

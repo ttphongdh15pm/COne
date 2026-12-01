@@ -11,6 +11,24 @@ public sealed record IdentityAccount(string ExternalId, string Username, string 
 
 public sealed record IdentityAccountPage(IReadOnlyList<IdentityAccount> Items, int Total);
 
+/// <summary>Thrown when the account disappeared from the identity provider between reading and changing it.</summary>
+public sealed class IdentityAccountNotFoundException : Exception
+{
+    public IdentityAccountNotFoundException()
+    {
+    }
+
+    public IdentityAccountNotFoundException(string message)
+        : base(message)
+    {
+    }
+
+    public IdentityAccountNotFoundException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
 /// <summary>Thrown when the identity provider cannot be reached or COne has no admin client for it.</summary>
 public sealed class IdentityAdminUnavailableException : Exception
 {
@@ -32,7 +50,9 @@ public sealed class IdentityAdminUnavailableException : Exception
 /// <summary>
 /// Port to the identity provider's administration (Keycloak, CT-013). Keycloak is the source of truth for accounts, whether
 /// they are enabled, and the system admin role (TS-6.2). Implemented in Infrastructure; throws
-/// <see cref="IdentityAdminUnavailableException"/> when Keycloak cannot be reached.
+/// <see cref="IdentityAdminUnavailableException"/> when Keycloak cannot be reached and
+/// <see cref="IdentityAccountNotFoundException"/> when a change targets an account that is gone. Service accounts (technical
+/// clients) are never listed or found, so nobody can lock COne's own admin client.
 /// </summary>
 public interface IIdentityAdmin
 {
@@ -74,6 +94,9 @@ public sealed class UserAdministration(IIdentityAdmin identity, IUserRepository 
 {
     public const int MaxPageSize = 100;
 
+    // Keeps (page - 1) * pageSize inside an int.
+    private const int MaxPage = int.MaxValue / MaxPageSize;
+
     /// <returns>Null when the user is not a system admin.</returns>
     public async Task<UserAdminPage?> ListAsync(
         CurrentUser user, string? search, bool? locked, int page, int pageSize, CancellationToken cancellationToken)
@@ -84,7 +107,7 @@ public sealed class UserAdministration(IIdentityAdmin identity, IUserRepository 
             return null;
         }
 
-        page = Math.Max(page, 1);
+        page = Math.Clamp(page, 1, MaxPage);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
         var accounts = await identity.ListAsync(
             string.IsNullOrWhiteSpace(search) ? null : search.Trim(), locked is null ? null : !locked, (page - 1) * pageSize, pageSize, cancellationToken)
@@ -94,6 +117,7 @@ public sealed class UserAdministration(IIdentityAdmin identity, IUserRepository 
         return new UserAdminPage([.. accounts.Items.Select(a => new UserAdminRow(a, local.GetValueOrDefault(a.ExternalId)))], accounts.Total);
     }
 
+    // FR-03: locking cuts the person off at once; unlocking gives the account back.
     public async Task<UserAdminStatus> SetLockedAsync(CurrentUser user, string externalId, bool locked, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -113,29 +137,47 @@ public sealed class UserAdministration(IIdentityAdmin identity, IUserRepository 
             return UserAdminStatus.Self;
         }
 
-        // Keycloak first: once disabled with its sessions ended, the account cannot get a new token.
-        await identity.SetEnabledAsync(externalId, !locked, cancellationToken).ConfigureAwait(false);
-        if (locked)
-        {
-            await identity.SignOutEverywhereAsync(externalId, cancellationToken).ConfigureAwait(false);
-        }
-
-        // Then COne: the Api refuses the user's still-valid access token from the next request on.
-        if (local is not null)
+        // Both sides are written every time, so repeating a lock or unlock repairs one that failed half-way. The order
+        // fails closed: COne refuses the user before Keycloak is touched, and accepts them again only after Keycloak did.
+        try
         {
             if (locked)
             {
-                local.Lock(timeProvider.GetUtcNow());
+                await SetLocalAsync(local, locked: true, cancellationToken).ConfigureAwait(false);
+                await identity.SetEnabledAsync(externalId, enabled: false, cancellationToken).ConfigureAwait(false);
+                await identity.SignOutEverywhereAsync(externalId, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                local.Unlock(timeProvider.GetUtcNow());
+                await identity.SetEnabledAsync(externalId, enabled: true, cancellationToken).ConfigureAwait(false);
+                await SetLocalAsync(local, locked: false, cancellationToken).ConfigureAwait(false);
             }
-
-            await users.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (IdentityAccountNotFoundException)
+        {
+            return UserAdminStatus.NotFound;
         }
 
         return UserAdminStatus.Ok;
+    }
+
+    private async Task SetLocalAsync(User? local, bool locked, CancellationToken cancellationToken)
+    {
+        if (local is null)
+        {
+            return;
+        }
+
+        if (locked)
+        {
+            local.Lock(timeProvider.GetUtcNow());
+        }
+        else
+        {
+            local.Unlock(timeProvider.GetUtcNow());
+        }
+
+        await users.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<UserAdminStatus> SetAdminAsync(CurrentUser user, string externalId, bool isAdmin, CancellationToken cancellationToken)
@@ -151,8 +193,16 @@ public sealed class UserAdministration(IIdentityAdmin identity, IUserRepository 
             return UserAdminStatus.NotFound;
         }
 
-        // Permission checks read the role from the token, so it applies at the user's next token refresh or sign-in.
-        await identity.SetAdminAsync(externalId, isAdmin, cancellationToken).ConfigureAwait(false);
+        // FR-03. Permission checks read the role from the token, so it applies at the user's next token refresh or sign-in.
+        try
+        {
+            await identity.SetAdminAsync(externalId, isAdmin, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IdentityAccountNotFoundException)
+        {
+            return UserAdminStatus.NotFound;
+        }
+
         return UserAdminStatus.Ok;
     }
 }

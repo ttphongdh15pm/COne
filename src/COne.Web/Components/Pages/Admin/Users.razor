@@ -69,6 +69,11 @@ else
                     {
                         <RadzenBadge class="user-admin" BadgeStyle="BadgeStyle.Info" Text="@T["Admin_Users_Admin"]" />
                     }
+                    @if (user.PartlyLocked)
+                    {
+                        @* A lock or unlock failed half-way: either button sets both Keycloak and COne again. *@
+                        <RadzenBadge class="user-partly" BadgeStyle="BadgeStyle.Warning" Text="@T["Admin_Users_PartlyLocked"]" />
+                    }
                     @if (!user.HasSignedIn)
                     {
                         <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600 user-never">@T["Admin_Users_NeverSignedIn"]</RadzenText>
@@ -79,7 +84,7 @@ else
                             <RadzenButton class="user-unlock" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="lock_open"
                                           Text="@T["Admin_Users_Unlock"]" Disabled="@_busy" Click="@(() => SetLockedAsync(current, false))" />
                         }
-                        else if (!user.IsSelf)
+                        @if ((user.Status != UserStatuses.Locked || user.PartlyLocked) && !user.IsSelf)
                         {
                             <RadzenButton class="user-lock" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="lock"
                                           Text="@T["Admin_Users_Lock"]" Disabled="@_busy" Click="@(() => SetLockedAsync(current, true))" />
@@ -174,8 +179,16 @@ else
     private async Task ChangeAsync(Func<Task<HttpStatusCode>> change)
     {
         _busy = true;
-        var status = await SessionGuard.RunAsync(Navigation, change);
-        _busy = false;
+        HttpStatusCode? status;
+        try
+        {
+            status = await SessionGuard.RunAsync(Navigation, change);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
         if (status is null)
         {
             return;

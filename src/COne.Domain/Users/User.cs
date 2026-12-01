@@ -43,12 +43,14 @@ public sealed class User : Entity
     /// CT-013: an admin locked the account (it is also disabled in Keycloak). A locked user may not use the Api; their posts
     /// and comments stay.
     /// </summary>
+    // FR-03
     public void Lock(DateTimeOffset now)
     {
         IsActive = false;
         UpdatedAt = Guard.Utc(now, nameof(now));
     }
 
+    // FR-03
     public void Unlock(DateTimeOffset now)
     {
         IsActive = true;

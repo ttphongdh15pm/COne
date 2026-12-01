@@ -1113,4 +1113,7 @@
   <data name="Account_Denied_Locked" xml:space="preserve">
     <value>Tài khoản của bạn đã bị khoá. Vui lòng liên hệ quản trị viên.</value>
   </data>
+  <data name="Admin_Users_PartlyLocked" xml:space="preserve">
+    <value>Khoá chưa hoàn tất: hãy khoá hoặc mở khoá lại</value>
+  </data>
 </root>

@@ -1113,4 +1113,7 @@
   <data name="Account_Denied_Locked" xml:space="preserve">
     <value>Your account is locked. Please contact your administrator.</value>
   </data>
+  <data name="Admin_Users_PartlyLocked" xml:space="preserve">
+    <value>Partly locked: lock or unlock again</value>
+  </data>
 </root>

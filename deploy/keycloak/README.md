@@ -20,7 +20,9 @@ Changing this file does not update an existing realm: change it in the admin con
 `CONE_API_ADMIN_CLIENT_SECRET` to `deploy/.env`, then in the admin console (realm `cone`):
 
 1. Clients > Create client: Client ID `cone-api-admin`, Client authentication on, only "Service accounts roles" ticked.
-2. Credentials tab: paste the value of `CONE_API_ADMIN_CLIENT_SECRET` as the client secret (or copy Keycloak's into `.env`).
+2. Credentials tab: copy the client secret Keycloak generated into `CONE_API_ADMIN_CLIENT_SECRET` in `deploy/.env` (the
+   console cannot set a chosen value; `kcadm.sh update clients/<client uuid> -r cone -s secret=<value>` can).
 3. Service accounts roles tab > Assign role > Filter by clients: `realm-management` `view-users`, `query-users`,
-   `manage-users`, `view-realm`.
+   `manage-users`, `view-realm`. `manage-users` lets whoever holds the secret change any account: keep the secret out of
+   shared places like any other.
 4. `docker compose up -d api` so the Api reads the secret.

@@ -20,8 +20,6 @@ internal sealed class InMemoryUserRepository : IUserRepository
     public Task<IReadOnlyList<User>> ListByExternalIdsAsync(IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<User>>([.. Users.Where(u => externalIds.Contains(u.ExternalId))]);
 
-    public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(Users.FirstOrDefault(u => u.Id == id));
 
     public void Add(User user) => Users.Add(user);
 

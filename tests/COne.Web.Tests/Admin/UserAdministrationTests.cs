@@ -114,6 +114,19 @@ public sealed class UserAdministrationTests : IDisposable
     }
 
     [Fact]
+    public void A_partly_locked_account_offers_both_buttons_to_repair_it()
+    {
+        var binh = User("Binh Tran", UserStatuses.Locked) with { PartlyLocked = true };
+        _api.AdminUsers.Add(binh);
+
+        var page = _context.Render<Users>();
+
+        page.WaitForAssertion(() => page.Find($"#user-{binh.Id} .user-partly"));
+        page.Find($"#user-{binh.Id} .user-lock");
+        page.Find($"#user-{binh.Id} .user-unlock");
+    }
+
+    [Fact]
     public void Users_page_says_when_nothing_matches()
     {
         var page = _context.Render<Users>();

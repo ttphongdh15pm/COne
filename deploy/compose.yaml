@@ -92,10 +92,10 @@ services:
       # SignalR backplane (CT-080): lets `docker compose up -d --scale api=2` reach every client from every replica.
       Realtime__Redis: cache:6379
       Realtime__RedisPasswordFile: /run/secrets/cache_password
-      # User administration (CT-013) through the Keycloak admin API with the cone-api-admin client. Empty = the page
-      # answers "not reachable"; scripts/init-secrets adds the value to deploy/.env.
+      # User administration (CT-013) through the Keycloak admin API with the cone-api-admin client; scripts/init-secrets
+      # adds the value to deploy/.env.
       IdentityAdmin__BaseUrl: http://auth:8080/auth
-      IdentityAdmin__ClientSecret: ${CONE_API_ADMIN_CLIENT_SECRET:-}
+      IdentityAdmin__ClientSecret: ${CONE_API_ADMIN_CLIENT_SECRET:?set CONE_API_ADMIN_CLIENT_SECRET in deploy/.env (run scripts/init-secrets)}
     secrets: [db_password, seaweedfs_s3_config, cache_password]
     depends_on:
       db:
@@ -218,7 +218,8 @@ services:
       # Read by import/cone-realm.json.
       CONE_SITE_URL: ${CONE_SITE_URL:-https://localhost:8443}
       CONE_WEB_CLIENT_SECRET: ${CONE_WEB_CLIENT_SECRET:?set CONE_WEB_CLIENT_SECRET in deploy/.env}
-      CONE_API_ADMIN_CLIENT_SECRET: ${CONE_API_ADMIN_CLIENT_SECRET:-}
+      # Required: an empty value would import cone-api-admin, which may manage users, with an empty secret.
+      CONE_API_ADMIN_CLIENT_SECRET: ${CONE_API_ADMIN_CLIENT_SECRET:?set CONE_API_ADMIN_CLIENT_SECRET in deploy/.env (run scripts/init-secrets)}
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro,Z
     depends_on:

@@ -1,9 +1,13 @@
 using System.Net;
 using System.Security.Claims;
 using COne.Api.Jobs;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -50,6 +54,46 @@ public sealed class JobsDashboardTests(ApiFactory factory) : IClassFixture<ApiFa
 
         (await authorization.AuthorizeAsync(admin, null, JobsDashboard.Policy)).Succeeded.ShouldBeTrue();
         (await authorization.AuthorizeAsync(user, null, JobsDashboard.Policy)).Succeeded.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_locked_admin_loses_the_dashboard_cookie_on_the_next_request()
+    {
+        var subject = Guid.NewGuid().ToString("D");
+        using (var api = factory.CreateClientFor(subject, $"{subject}@tma.com.vn", "Ops Admin", "cone-admin"))
+        {
+            (await api.GetAsync(new Uri("/api/me", UriKind.Relative))).EnsureSuccessStatusCode();
+        }
+
+        (await ValidateAsync(subject)).ShouldBeTrue();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<COne.Infrastructure.Persistence.AppDbContext>().Users
+                .Where(u => u.ExternalId == subject)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.IsActive, false));
+        }
+
+        (await ValidateAsync(subject)).ShouldBeFalse();
+        (await ValidateAsync("never-signed-in")).ShouldBeFalse();
+    }
+
+    // Runs the dashboard cookie's validation as the cookie handler does on each request; false when it rejects.
+    private async Task<bool> ValidateAsync(string subject)
+    {
+        using var scope = factory.Services.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(JobsDashboard.CookieScheme);
+        var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("sub", subject), new Claim(JobsDashboard.AdminClaim, "true")], JobsDashboard.CookieScheme));
+        var context = new CookieValidatePrincipalContext(
+            http,
+            new AuthenticationScheme(JobsDashboard.CookieScheme, null, typeof(CookieAuthenticationHandler)),
+            options,
+            new AuthenticationTicket(principal, JobsDashboard.CookieScheme));
+
+        await options.Events.ValidatePrincipal(context);
+        return context.Principal is not null;
     }
 
     [Fact]
