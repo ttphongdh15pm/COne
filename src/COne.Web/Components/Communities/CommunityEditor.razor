@@ -13,8 +13,9 @@
         <RadzenFormField Text="@T["Community_Description"]" Variant="Variant.Outlined">
             <RadzenTextArea id="community-description" Name="Description" @bind-Value="@Model.Description" MaxLength="2000" Rows="3" />
         </RadzenFormField>
-        <RadzenText TextStyle="TextStyle.Subtitle2">@T["Community_Visibility"]</RadzenText>
-        <RadzenRadioButtonList id="community-visibility" @bind-Value="@Model.Visibility" TValue="string" Orientation="Orientation.Vertical">
+        <RadzenText id="community-visibility-label" TextStyle="TextStyle.Subtitle2">@T["Community_Visibility"]</RadzenText>
+        <RadzenRadioButtonList id="community-visibility" @bind-Value="@Model.Visibility" TValue="string" Orientation="Orientation.Vertical"
+                               AriaLabelledBy="community-visibility-label">
             <Items>
                 @foreach (var visibility in CommunityForm.Visibilities)
                 {

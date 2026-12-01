@@ -36,7 +36,7 @@ public static class AccessibilityChecker
         }
 
         // Hidden from screen readers but still reachable with Tab: a stop that says nothing (WCAG 4.1.2).
-        foreach (var silent in roots.SelectMany(e => e.DescendantsAndSelf<IElement>()).Where(e => IsHidden(e) && IsFocusable(e)))
+        foreach (var silent in roots.SelectMany(e => e.DescendantsAndSelf<IElement>()).Where(e => IsAriaHiddenButShown(e) && IsFocusable(e)))
         {
             problems.Add($"focusable element hidden from screen readers: {Describe(silent)}");
         }
@@ -68,6 +68,25 @@ public static class AccessibilityChecker
     {
         var problems = Check(rendered, wholePage);
         problems.ShouldBeEmpty(string.Join(Environment.NewLine, problems));
+    }
+
+    // aria-hidden, but not removed from the page: such an element can still take keyboard focus. Closed popups (display:none,
+    // hidden) cannot.
+    private static bool IsAriaHiddenButShown(IElement element)
+    {
+        var ariaHidden = false;
+        for (var current = element; current is not null; current = current.ParentElement)
+        {
+            if (current.HasAttribute("hidden")
+                || (current.GetAttribute("style") ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Contains("display:none", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            ariaHidden |= current.GetAttribute("aria-hidden") == "true";
+        }
+
+        return ariaHidden;
     }
 
     // Hidden from everyone (and so from screen readers) or only from screen readers.
@@ -115,6 +134,12 @@ public static class AccessibilityChecker
 
     private static bool HasLabel(IElement field, IElement[] roots)
     {
+        // The rich text editor's editable area is named by cone-editor.js from data-editor-label when the browser runs it.
+        if (field.GetAttribute("contenteditable") is not null && !string.IsNullOrWhiteSpace(field.Closest("[data-editor-label]")?.GetAttribute("data-editor-label")))
+        {
+            return true;
+        }
+
         if (!string.IsNullOrWhiteSpace(field.GetAttribute("aria-label")) || !string.IsNullOrWhiteSpace(field.GetAttribute("title"))
             || !string.IsNullOrWhiteSpace(LabelledBy(field, roots)) || (IsField(field) && field.Closest("label") is not null))
         {

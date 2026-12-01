@@ -5,7 +5,8 @@
 @inject IConeApiClient Api
 @inject IJSRuntime JS
 
-<div class="cone-rich-text-editor" @ref="_root">
+@* data-editor-label: cone-editor.js gives the editable area its role and this name (CT-109). *@
+<div class="cone-rich-text-editor" @ref="_root" data-editor-label="@(Label ?? T["Editor_Label"])">
     <RadzenHtmlEditor Value="@Value" ValueChanged="OnValueChangedAsync" Execute="OnExecuteAsync" Paste="OnPasteAsync"
                       Style="@($"height: {Height}")" Disabled="@Disabled">
         <RadzenHtmlEditorUndo Title="@T["Editor_Undo"]" />
