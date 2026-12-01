@@ -4,6 +4,7 @@ using System.Text.Json;
 using COne.Application.Users;
 using COne.Infrastructure.Identity;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 
 namespace COne.Api.IntegrationTests;
@@ -26,7 +27,7 @@ public sealed class KeycloakAdminContainerTests : IAsyncLifetime
         .WithEnvironment("CONE_SITE_URL", "http://localhost")
         .WithEnvironment("CONE_WEB_CLIENT_SECRET", "test-web-secret")
         .WithEnvironment("CONE_API_ADMIN_CLIENT_SECRET", ClientSecret)
-        .WithResourceMapping(File.ReadAllBytes(RealmFile()), "/opt/keycloak/data/import/cone-realm.json")
+        .WithBindMount(RealmFile(), "/opt/keycloak/data/import/cone-realm.json", AccessMode.ReadOnly)
         .WithPortBinding(Port, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(Port).ForPath("/auth/realms/cone")))
         .Build();
