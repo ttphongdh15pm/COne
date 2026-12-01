@@ -51,7 +51,7 @@ else
                                 Value="@_importance" ValueChanged="@((string value) => SetImportance(value))" Style="min-width: 12rem" />
             </RadzenStack>
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
-                <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)"
+                <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)" aria-label="@T["Post_RequireConfirmation"]"
                                 Disabled="@IsUrgent" ValueChanged="@((bool value) => { _requiresConfirmation = value; _dirty = true; })" />
                 <RadzenLabel Text="@T["Post_RequireConfirmation"]" Component="RequiresConfirmation" />
             </RadzenStack>
@@ -78,7 +78,7 @@ else
 
                     <RadzenButton id="remove-post-cover" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="delete" Text="@T["Cover_Remove"]" Click="RemoveCoverAsync" />
                 }
-                <input id="post-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @ref="_coverInput" @onchange="UploadCoverAsync" disabled="@_uploading" />
+                <input id="post-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="@T["A11y_ChooseCover"]" @ref="_coverInput" @onchange="UploadCoverAsync" disabled="@_uploading" />
             </RadzenStack>
         </RadzenCard>
 
@@ -99,7 +99,7 @@ else
                         </RadzenStack>
                     }
                 }
-                <input id="attachment-file" type="file" multiple @ref="_attachmentInput" @onchange="UploadAttachmentsAsync"
+                <input id="attachment-file" type="file" multiple aria-label="@T["A11y_ChooseAttachments"]" @ref="_attachmentInput" @onchange="UploadAttachmentsAsync"
                        disabled="@(_uploading || (_post?.Attachments.Count ?? 0) >= MaxAttachments)" />
                 @if (_uploading)
                 {

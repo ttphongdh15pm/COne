@@ -1119,4 +1119,13 @@
   <data name="Layout_SkipToContent" xml:space="preserve">
     <value>Skip to content</value>
   </data>
+  <data name="A11y_ChooseCover" xml:space="preserve">
+    <value>Choose a cover picture</value>
+  </data>
+  <data name="A11y_ChooseAttachments" xml:space="preserve">
+    <value>Choose files to attach</value>
+  </data>
+  <data name="Channel_NameLabel" xml:space="preserve">
+    <value>Channel name</value>
+  </data>
 </root>

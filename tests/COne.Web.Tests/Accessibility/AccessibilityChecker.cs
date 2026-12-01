@@ -25,7 +25,7 @@ public static class AccessibilityChecker
             problems.Add($"img without alt: {Describe(image)}");
         }
 
-        foreach (var control in elements.Where(IsNamedControl).Where(e => string.IsNullOrWhiteSpace(AccessibleName(e))))
+        foreach (var control in elements.Where(IsNamedControl).Where(e => string.IsNullOrWhiteSpace(AccessibleName(e)) && !HasLabel(e, roots)))
         {
             problems.Add($"{control.LocalName} without a name a screen reader can say: {Describe(control)}");
         }

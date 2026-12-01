@@ -21,7 +21,7 @@ else if (_post is null)
 }
 else
 {
-    <PostCard Post="@_post" TimeZoneId="@_me?.TimeZoneId" CurrentUserId="@_me?.Id" OnConfirm="ConfirmAsync"
+    <PostCard Post="@_post" TimeZoneId="@_me?.TimeZoneId" CurrentUserId="@_me?.Id" OnConfirm="ConfirmAsync" IsPageHeading="true"
               OnEdit="@(p => Navigation.NavigateTo($"communities/{p.CommunityId}/posts/{p.Id}/edit"))" />
     <CommentSection CommunityId="@CommunityId" PostId="@PostId" TimeZoneId="@_me?.TimeZoneId" />
 }

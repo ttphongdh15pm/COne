@@ -81,7 +81,7 @@ else
 
     <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mt-6">@T.Format("Member_Count", _total)</RadzenText>
     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
-        <RadzenTextBox id="member-search" @bind-Value="@_search" Placeholder="@T["Member_SearchMembers"]" Style="min-width: 16rem" />
+        <RadzenTextBox id="member-search" @bind-Value="@_search" Placeholder="@T["Member_SearchMembers"]" aria-label="@T["Member_SearchMembers"]" Style="min-width: 16rem" />
         <RadzenButton id="member-search-submit" Icon="search" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Search"]" Click="SearchMembersAsync" />
     </RadzenStack>
 

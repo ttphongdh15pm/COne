@@ -1119,4 +1119,13 @@
   <data name="Layout_SkipToContent" xml:space="preserve">
     <value>Chuyển đến nội dung</value>
   </data>
+  <data name="A11y_ChooseCover" xml:space="preserve">
+    <value>Chọn ảnh bìa</value>
+  </data>
+  <data name="A11y_ChooseAttachments" xml:space="preserve">
+    <value>Chọn tệp đính kèm</value>
+  </data>
+  <data name="Channel_NameLabel" xml:space="preserve">
+    <value>Tên kênh</value>
+  </data>
 </root>

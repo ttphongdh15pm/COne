@@ -30,7 +30,7 @@
                         <RadzenIcon Icon="priority_high" aria-hidden="true" />@T["Post_Important"]
                     </span>
                 }
-                <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" class="rz-m-0 post-title">
+                <RadzenText TextStyle="TextStyle.H6" TagName="@(IsPageHeading ? TagName.H1 : TagName.H3)" class="rz-m-0 post-title">
                     @if (Compact && Post.Status == PostStatuses.Published)
                     {
                         <a href="@DetailPath" class="post-title-link">@Post.Title</a>
@@ -185,6 +185,10 @@
     /// <summary>Feed view: a short body and a link to the full post. Opening the post counts as reading it (FR-27).</summary>
     [Parameter]
     public bool Compact { get; set; }
+
+    /// <summary>The post is the page (post detail): its title is the page's h1 (CT-109).</summary>
+    [Parameter]
+    public bool IsPageHeading { get; set; }
 
     /// <summary>Show the post's community (home feed, CT-035).</summary>
     [Parameter]

@@ -28,9 +28,9 @@ else
 
     <RadzenCard Variant="Variant.Outlined" class="rz-mt-4">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-            <RadzenTextBox id="new-channel-name" @bind-Value="@_newName" Placeholder="@T["Channel_NewName"]" MaxLength="100" Style="min-width: 16rem" />
+            <RadzenTextBox id="new-channel-name" @bind-Value="@_newName" Placeholder="@T["Channel_NewName"]" aria-label="@T["Channel_NewName"]" MaxLength="100" Style="min-width: 16rem" />
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
-                <RadzenCheckBox id="new-channel-members" @bind-Value="@_newMembersCanPost" Name="NewMembersCanPost" TValue="bool" />
+                <RadzenCheckBox id="new-channel-members" @bind-Value="@_newMembersCanPost" Name="NewMembersCanPost" TValue="bool" aria-label="@T["Channel_MembersCanPost"]" />
                 <RadzenLabel Text="@T["Channel_MembersCanPost"]" Component="NewMembersCanPost" />
             </RadzenStack>
             <RadzenButton id="add-channel" Icon="add" Text="@T["Channel_Add"]" Click="AddAsync" Disabled="@string.IsNullOrWhiteSpace(_newName)" />
@@ -51,9 +51,10 @@ else
                         <RadzenButton id="@($"channel-down-{i}")" Icon="arrow_downward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                                       Disabled="@(i == _channels.Count - 1)" Click="@(() => MoveAsync(i, 1))" title="@T["Channel_MoveDown"]" />
                     </RadzenStack>
-                    <RadzenTextBox id="@($"channel-name-{i}")" @bind-Value="@edit.Name" MaxLength="100" Style="min-width: 14rem" />
+                    <RadzenTextBox id="@($"channel-name-{i}")" @bind-Value="@edit.Name" MaxLength="100" Style="min-width: 14rem" aria-label="@T["Channel_NameLabel"]" />
                     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
-                        <RadzenCheckBox id="@($"channel-members-{i}")" @bind-Value="@edit.MembersCanPost" Name="@($"MembersCanPost{i}")" TValue="bool" />
+                        <RadzenCheckBox id="@($"channel-members-{i}")" @bind-Value="@edit.MembersCanPost" Name="@($"MembersCanPost{i}")" TValue="bool"
+                                        aria-label="@T["Channel_MembersCanPost"]" />
                         <RadzenLabel Text="@T["Channel_MembersCanPost"]" Component="@($"MembersCanPost{i}")" />
                     </RadzenStack>
                     <RadzenButton id="@($"channel-save-{i}")" Text="@T["Community_Save"]" Size="ButtonSize.Small" Click="@(() => SaveAsync(channel))" />

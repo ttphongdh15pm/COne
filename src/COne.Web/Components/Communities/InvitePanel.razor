@@ -7,7 +7,7 @@
     <RadzenStack Gap="0.75rem">
         <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">@T["Member_Invite"]</RadzenText>
         <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
-            <RadzenTextBox id="user-search" @bind-Value="@_search" Placeholder="@T["Member_SearchPeople"]" Style="min-width: 16rem" />
+            <RadzenTextBox id="user-search" @bind-Value="@_search" Placeholder="@T["Member_SearchPeople"]" aria-label="@T["Member_SearchPeople"]" Style="min-width: 16rem" />
             <RadzenButton id="user-search-submit" Icon="search" ButtonStyle="ButtonStyle.Light" Text="@T["Member_Search"]" Click="SearchAsync" />
         </RadzenStack>
         @if (_results.Count > 0)

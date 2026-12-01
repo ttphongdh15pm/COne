@@ -21,7 +21,7 @@
     }
     <RadzenText TextStyle="TextStyle.Body2">@T["Cover_Help"]</RadzenText>
     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
-        <input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @ref="_input" @onchange="UploadAsync" disabled="@_busy" />
+        <input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="@T["A11y_ChooseCover"]" @ref="_input" @onchange="UploadAsync" disabled="@_busy" />
         @if (_busy)
         {
             <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
