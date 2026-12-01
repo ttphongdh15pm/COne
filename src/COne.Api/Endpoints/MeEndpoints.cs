@@ -30,6 +30,13 @@ public static class MeEndpoints
         var displayName = principal.FindFirstValue("name") ?? principal.FindFirstValue("preferred_username") ?? email;
         var result = await provisioning.EnsureUserAsync(new ExternalIdentity(subject, email, displayName, CurrentUserResolver.IsSystemAdmin(principal)), cancellationToken);
 
+        // CT-013: a locked account is refused here too; the web shows the denied page with the reason.
+        if (result.Status == ProvisioningStatus.Locked)
+        {
+            return Results.Problem(
+                title: "Your account is locked.", statusCode: StatusCodes.Status403Forbidden, type: CurrentUserResolver.AccountLockedType);
+        }
+
         if (result.Status == ProvisioningStatus.EmailDomainNotAllowed || result.User is null)
         {
             return Results.Problem(
@@ -38,6 +45,6 @@ public static class MeEndpoints
         }
 
         var user = result.User;
-        return Results.Ok(new MeResponse(user.Id, user.Email, user.DisplayName, user.Locale, user.TimeZoneId));
+        return Results.Ok(new MeResponse(user.Id, user.Email, user.DisplayName, user.Locale, user.TimeZoneId, CurrentUserResolver.IsSystemAdmin(principal)));
     }
 }

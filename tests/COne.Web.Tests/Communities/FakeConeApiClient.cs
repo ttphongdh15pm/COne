@@ -403,6 +403,51 @@ internal sealed class FakeConeApiClient : IConeApiClient
     public Task<UnreadCountResponse?> CountUnreadImportantAsync(Guid communityId, CancellationToken cancellationToken) =>
         Task.FromResult<UnreadCountResponse?>(new UnreadCountResponse(UnreadImportant));
 
+    public List<AdminUserResponse> AdminUsers { get; } = [];
+
+    public List<(string? Search, string? Status, int Page)> UserQueries { get; } = [];
+
+    public List<string> UserChanges { get; } = [];
+
+    public HttpStatusCode UserChangeStatus { get; set; } = HttpStatusCode.NoContent;
+
+    public Task<ApiResult<PagedResponse<AdminUserResponse>>> ListUsersAsync(
+        string? search, string? status, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        UserQueries.Add((search, status, page));
+        var matching = AdminUsers
+            .Where(u => (search is null || u.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) || u.Email.Contains(search, StringComparison.OrdinalIgnoreCase))
+                        && (status is null || u.Status == status))
+            .ToList();
+        var items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new ApiResult<PagedResponse<AdminUserResponse>>(
+            HttpStatusCode.OK, new PagedResponse<AdminUserResponse>(items, matching.Count, page, pageSize)));
+    }
+
+    public Task<HttpStatusCode> SetUserLockedAsync(string userId, bool locked, CancellationToken cancellationToken)
+    {
+        UserChanges.Add($"{(locked ? "lock" : "unlock")}:{userId}");
+        if (UserChangeStatus == HttpStatusCode.NoContent)
+        {
+            var index = AdminUsers.FindIndex(u => u.Id == userId);
+            AdminUsers[index] = AdminUsers[index] with { Status = locked ? UserStatuses.Locked : UserStatuses.Active };
+        }
+
+        return Task.FromResult(UserChangeStatus);
+    }
+
+    public Task<HttpStatusCode> SetUserAdminAsync(string userId, bool isAdmin, CancellationToken cancellationToken)
+    {
+        UserChanges.Add($"{(isAdmin ? "grant" : "revoke")}:{userId}");
+        if (UserChangeStatus == HttpStatusCode.NoContent)
+        {
+            var index = AdminUsers.FindIndex(u => u.Id == userId);
+            AdminUsers[index] = AdminUsers[index] with { IsAdmin = isAdmin };
+        }
+
+        return Task.FromResult(UserChangeStatus);
+    }
+
     public int UnreadImportantHome { get; set; }
 
     public List<(Guid CommunityId, Guid PostId)> ConfirmedPosts { get; } = [];

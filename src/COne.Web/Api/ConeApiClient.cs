@@ -118,6 +118,14 @@ public interface IConeApiClient
     /// <summary>Hides a post (or a comment) or shows it again; moderators only.</summary>
     Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken);
 
+    /// <summary>CT-013: Keycloak accounts for system admins; <paramref name="status"/> is a <c>UserStatuses</c> value or null.</summary>
+    Task<ApiResult<PagedResponse<AdminUserResponse>>> ListUsersAsync(
+        string? search, string? status, int page, int pageSize, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> SetUserLockedAsync(string userId, bool locked, CancellationToken cancellationToken);
+
+    Task<HttpStatusCode> SetUserAdminAsync(string userId, bool isAdmin, CancellationToken cancellationToken);
+
     /// <summary>Starts or stops one email type; 404 for types that cannot be stopped (urgent posts).</summary>
     Task<HttpStatusCode> SetEmailSubscriptionAsync(string type, bool subscribed, CancellationToken cancellationToken);
 
@@ -405,6 +413,21 @@ public sealed class ConeApiClient(HttpClient http, AuthenticationStateProvider a
 
     public Task<HttpStatusCode> ResolveReportAsync(Guid communityId, ResolveReportRequest request, CancellationToken cancellationToken) =>
         SendForStatusAsync(HttpMethod.Post, $"api/communities/{communityId}/reports/resolve", request, cancellationToken);
+
+    public Task<ApiResult<PagedResponse<AdminUserResponse>>> ListUsersAsync(
+        string? search, string? status, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var query = $"api/admin/users?page={page}&pageSize={pageSize}"
+            + (string.IsNullOrWhiteSpace(search) ? string.Empty : $"&search={Uri.EscapeDataString(search.Trim())}")
+            + (string.IsNullOrEmpty(status) ? string.Empty : $"&status={Uri.EscapeDataString(status)}");
+        return SendAsync<PagedResponse<AdminUserResponse>>(HttpMethod.Get, query, null, cancellationToken);
+    }
+
+    public Task<HttpStatusCode> SetUserLockedAsync(string userId, bool locked, CancellationToken cancellationToken) =>
+        SendForStatusAsync(locked ? HttpMethod.Put : HttpMethod.Delete, $"api/admin/users/{Uri.EscapeDataString(userId)}/locked", null, cancellationToken);
+
+    public Task<HttpStatusCode> SetUserAdminAsync(string userId, bool isAdmin, CancellationToken cancellationToken) =>
+        SendForStatusAsync(isAdmin ? HttpMethod.Put : HttpMethod.Delete, $"api/admin/users/{Uri.EscapeDataString(userId)}/admin", null, cancellationToken);
 
     public Task<HttpStatusCode> SetHiddenAsync(Guid communityId, Guid postId, Guid? commentId, bool hidden, CancellationToken cancellationToken) =>
         SendForStatusAsync(

@@ -45,7 +45,14 @@ if (-not (Test-Path $envFile)) {
         -replace '(?m)^KEYCLOAK_ADMIN_PASSWORD=.*$', "KEYCLOAK_ADMIN_PASSWORD=$(New-RandomString 24)" `
         -replace '(?m)^KEYCLOAK_DB_PASSWORD=.*$', "KEYCLOAK_DB_PASSWORD=$(New-RandomString 24)" `
         -replace '(?m)^MEILI_MASTER_KEY=.*$', "MEILI_MASTER_KEY=$(New-RandomString 32)" `
-        -replace '(?m)^CONE_WEB_CLIENT_SECRET=.*$', "CONE_WEB_CLIENT_SECRET=$(New-RandomString 40)"
+        -replace '(?m)^CONE_WEB_CLIENT_SECRET=.*$', "CONE_WEB_CLIENT_SECRET=$(New-RandomString 40)" `
+        -replace '(?m)^CONE_API_ADMIN_CLIENT_SECRET=.*$', "CONE_API_ADMIN_CLIENT_SECRET=$(New-RandomString 40)"
     Write-Utf8NoBom $envFile $content
     Write-Host 'created deploy/.env'
+}
+elseif (-not (Select-String -Path $envFile -Pattern '^CONE_API_ADMIN_CLIENT_SECRET=' -Quiet)) {
+    # Added in CT-013: give an existing .env the new secret (see deploy/keycloak/README.md for the existing realm).
+    $existing = Get-Content $envFile -Raw
+    Write-Utf8NoBom $envFile ($existing.TrimEnd() + "`nCONE_API_ADMIN_CLIENT_SECRET=$(New-RandomString 40)`n")
+    Write-Host 'added CONE_API_ADMIN_CLIENT_SECRET to deploy/.env'
 }

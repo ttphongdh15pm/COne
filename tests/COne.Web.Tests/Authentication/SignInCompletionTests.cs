@@ -33,6 +33,21 @@ public sealed class SignInCompletionTests
         outcome.Status.ShouldBe(SignInStatus.DomainNotAllowed);
     }
 
+    [Fact]
+    public async Task A_locked_account_is_told_so_and_admins_are_recognised()
+    {
+        var locked = await Create(StubHttpHandler.Returning(
+                HttpStatusCode.Forbidden, """{"type":"https://cone/errors/account-locked","title":"Your account is locked.","status":403}"""))
+            .CompleteAsync("t", CancellationToken.None);
+        locked.Status.ShouldBe(SignInStatus.AccountLocked);
+
+        var admin = await Create(StubHttpHandler.Returning(
+                HttpStatusCode.OK,
+                """{"id":"0195f3a2-0000-7000-8000-000000000001","email":"a@tma.com.vn","displayName":"A","locale":"en","timeZoneId":"UTC","isSystemAdmin":true}"""))
+            .CompleteAsync("t", CancellationToken.None);
+        admin.IsSystemAdmin.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.Unauthorized)]

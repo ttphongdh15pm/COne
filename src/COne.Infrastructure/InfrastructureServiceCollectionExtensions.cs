@@ -11,6 +11,7 @@ using COne.Application.Users;
 using COne.Infrastructure.Antivirus;
 using COne.Infrastructure.Content;
 using COne.Infrastructure.Email;
+using COne.Infrastructure.Identity;
 using COne.Infrastructure.Jobs;
 using COne.Infrastructure.Notifications;
 using COne.Infrastructure.Persistence;
@@ -52,6 +53,21 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IFileScanRepository, FileScanRepository>();
         services.AddScoped<IModerationRepository, ModerationRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+
+        // Keycloak administration for the user admin page (CT-013); unavailable (503) when not configured.
+        if (IdentityAdminOptions.From(configuration) is { } identityAdmin)
+        {
+            services.AddSingleton(identityAdmin);
+            services.AddSingleton<IIdentityAdmin>(provider => new KeycloakIdentityAdmin(
+                identityAdmin,
+                new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }, disposeHandler: true),
+                provider.GetRequiredService<TimeProvider>()));
+        }
+        else
+        {
+            services.AddSingleton<IIdentityAdmin, UnavailableIdentityAdmin>();
+        }
+
         services.AddScoped<ICommunityAccessReader, CommunityAccessReader>();
         services.AddScoped<ICommunityRepository, CommunityRepository>();
         services.AddScoped<IChannelRepository, ChannelRepository>();

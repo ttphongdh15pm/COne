@@ -39,6 +39,22 @@ public sealed class User : Entity
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// CT-013: an admin locked the account (it is also disabled in Keycloak). A locked user may not use the Api; their posts
+    /// and comments stay.
+    /// </summary>
+    public void Lock(DateTimeOffset now)
+    {
+        IsActive = false;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
+    public void Unlock(DateTimeOffset now)
+    {
+        IsActive = true;
+        UpdatedAt = Guard.Utc(now, nameof(now));
+    }
+
     /// <returns>True when the flag changed.</returns>
     public bool SetSystemAdmin(bool isSystemAdmin, DateTimeOffset now)
     {

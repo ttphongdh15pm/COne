@@ -10,9 +10,13 @@ public enum SignInStatus
     Ok = 0,
     DomainNotAllowed = 1,
     ApiUnavailable = 2,
+
+    /// <summary>An admin locked the account (CT-013).</summary>
+    AccountLocked = 3,
 }
 
-public sealed record SignInOutcome(SignInStatus Status, string? Locale);
+/// <param name="IsSystemAdmin">Holds the Admin role: the user menu links to the administration page (CT-013).</param>
+public sealed record SignInOutcome(SignInStatus Status, string? Locale, bool IsSystemAdmin = false);
 
 /// <summary>
 /// Runs right after Keycloak signs the user in: calls GET /api/me, which creates the user on first sign-in and
@@ -21,6 +25,9 @@ public sealed record SignInOutcome(SignInStatus Status, string? Locale);
 public sealed partial class SignInCompletion(IHttpClientFactory httpClientFactory, ILogger<SignInCompletion> logger)
 {
     public const string HttpClientName = "cone-api";
+
+    /// <summary>The Api's problem type for a locked account (CT-013).</summary>
+    public const string AccountLockedType = "https://cone/errors/account-locked";
 
     public async Task<SignInOutcome> CompleteAsync(string accessToken, CancellationToken cancellationToken)
     {
@@ -33,7 +40,9 @@ public sealed partial class SignInCompletion(IHttpClientFactory httpClientFactor
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
-                return new SignInOutcome(SignInStatus.DomainNotAllowed, null);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                return new SignInOutcome(
+                    body.Contains(AccountLockedType, StringComparison.Ordinal) ? SignInStatus.AccountLocked : SignInStatus.DomainNotAllowed, null);
             }
 
             if (!response.IsSuccessStatusCode)
@@ -43,7 +52,7 @@ public sealed partial class SignInCompletion(IHttpClientFactory httpClientFactor
             }
 
             var me = await response.Content.ReadFromJsonAsync<MeResponse>(cancellationToken).ConfigureAwait(false);
-            return new SignInOutcome(SignInStatus.Ok, me?.Locale);
+            return new SignInOutcome(SignInStatus.Ok, me?.Locale, me?.IsSystemAdmin == true);
         }
         catch (HttpRequestException exception)
         {

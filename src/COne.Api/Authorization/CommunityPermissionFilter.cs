@@ -26,12 +26,12 @@ public sealed class CommunityPermissionFilter(CommunityPermission permission) : 
 
         Guid? channelId = TryGetRouteGuid(http, ChannelIdRouteKey, out var channel) ? channel : null;
 
-        var user = await http.RequestServices.GetRequiredService<CurrentUserResolver>()
-            .ResolveAsync(http.User, http.RequestAborted)
+        var (user, status) = await http.RequestServices.GetRequiredService<CurrentUserResolver>()
+            .ResolveWithStatusAsync(http.User, http.RequestAborted)
             .ConfigureAwait(false);
         if (user is null)
         {
-            return Results.Problem(title: "Your account may not use this application.", statusCode: StatusCodes.Status403Forbidden);
+            return CurrentUserResolver.Rejected(status);
         }
 
         var outcome = await http.RequestServices.GetRequiredService<CommunityAuthorizer>()

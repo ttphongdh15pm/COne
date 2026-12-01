@@ -1050,4 +1050,67 @@
   <data name="Reports_AlreadyHandled" xml:space="preserve">
     <value>Một người kiểm duyệt khác đã xử lý, hoặc nội dung không còn nữa.</value>
   </data>
+  <data name="Admin_Users_Title" xml:space="preserve">
+    <value>Quản trị người dùng</value>
+  </data>
+  <data name="Admin_Users_RoleNote" xml:space="preserve">
+    <value>Thay đổi quyền Admin có hiệu lực ở lần đăng nhập tiếp theo của người đó, hoặc trong vòng 15 phút.</value>
+  </data>
+  <data name="Admin_Users_Search" xml:space="preserve">
+    <value>Tìm theo tên hoặc email</value>
+  </data>
+  <data name="Admin_Users_Status" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="Admin_Users_All" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="Admin_Users_Active" xml:space="preserve">
+    <value>Đang hoạt động</value>
+  </data>
+  <data name="Admin_Users_Locked" xml:space="preserve">
+    <value>Đã khoá</value>
+  </data>
+  <data name="Admin_Users_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Admin_Users_You" xml:space="preserve">
+    <value>Bạn</value>
+  </data>
+  <data name="Admin_Users_NeverSignedIn" xml:space="preserve">
+    <value>Chưa đăng nhập lần nào</value>
+  </data>
+  <data name="Admin_Users_Lock" xml:space="preserve">
+    <value>Khoá</value>
+  </data>
+  <data name="Admin_Users_Unlock" xml:space="preserve">
+    <value>Mở khoá</value>
+  </data>
+  <data name="Admin_Users_MakeAdmin" xml:space="preserve">
+    <value>Cấp quyền Admin</value>
+  </data>
+  <data name="Admin_Users_RemoveAdmin" xml:space="preserve">
+    <value>Thu hồi quyền Admin</value>
+  </data>
+  <data name="Admin_Users_Empty" xml:space="preserve">
+    <value>Không có tài khoản nào phù hợp.</value>
+  </data>
+  <data name="Admin_Users_Done" xml:space="preserve">
+    <value>Đã lưu.</value>
+  </data>
+  <data name="Admin_Users_Forbidden" xml:space="preserve">
+    <value>Chỉ quản trị hệ thống mới quản lý được người dùng.</value>
+  </data>
+  <data name="Admin_Users_Unavailable" xml:space="preserve">
+    <value>Hiện không kết nối được dịch vụ tài khoản. Vui lòng thử lại sau.</value>
+  </data>
+  <data name="Admin_Users_Self" xml:space="preserve">
+    <value>Bạn không thể khoá tài khoản của chính mình.</value>
+  </data>
+  <data name="Admin_Users_Error" xml:space="preserve">
+    <value>Không thực hiện được. Vui lòng thử lại.</value>
+  </data>
+  <data name="Account_Denied_Locked" xml:space="preserve">
+    <value>Tài khoản của bạn đã bị khoá. Vui lòng liên hệ quản trị viên.</value>
+  </data>
 </root>

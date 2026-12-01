@@ -36,6 +36,11 @@ if [[ ! -f .env ]]; then
       -e "s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=$(rand 24)/" \
       -e "s/^MEILI_MASTER_KEY=.*/MEILI_MASTER_KEY=$(rand 32)/" \
       -e "s/^CONE_WEB_CLIENT_SECRET=.*/CONE_WEB_CLIENT_SECRET=$(rand 40)/" \
+      -e "s/^CONE_API_ADMIN_CLIENT_SECRET=.*/CONE_API_ADMIN_CLIENT_SECRET=$(rand 40)/" \
       .env.example > .env
   echo "created deploy/.env"
+elif ! grep -q '^CONE_API_ADMIN_CLIENT_SECRET=' .env; then
+  # Added in CT-013: give an existing .env the new secret (see deploy/keycloak/README.md for the existing realm).
+  printf '\nCONE_API_ADMIN_CLIENT_SECRET=%s\n' "$(rand 40)" >> .env
+  echo "added CONE_API_ADMIN_CLIENT_SECRET to deploy/.env"
 fi

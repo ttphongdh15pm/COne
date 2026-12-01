@@ -19,6 +19,7 @@ public static class ApplicationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<UserProvisioning>();
+        services.AddScoped<UserAdministration>();
         services.AddScoped<CommunityAuthorizer>();
         services.AddScoped<CommunityService>();
         services.AddScoped<ChannelService>();

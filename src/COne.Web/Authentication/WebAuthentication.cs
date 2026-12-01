@@ -25,6 +25,9 @@ public static class WebAuthentication
     public const string LogoutPath = "/account/logout";
     public const string DeniedPath = "/account/denied";
 
+    /// <summary>Set at sign-in when the user holds the Admin role (CT-013).</summary>
+    public const string AdminClaim = "cone:admin";
+
     public static IServiceCollection AddConeWebAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
@@ -143,6 +146,12 @@ public static class WebAuthentication
             sessionKey,
             new UserTokens(accessToken, response.RefreshToken, response.IdToken, now.AddSeconds(lifetime)));
         identity.AddClaim(new Claim(SessionClaim, sessionKey));
+
+        // CT-013: only shows the administration link; the Api checks the role on every call.
+        if (outcome.IsSystemAdmin)
+        {
+            identity.AddClaim(new Claim(AdminClaim, "true"));
+        }
 
         // First sign-in on this browser: use the language saved in the user's profile (users.locale).
         if (outcome.Locale is { Length: > 0 } locale && !context.Request.Cookies.ContainsKey(CookieRequestCultureProvider.DefaultCookieName))

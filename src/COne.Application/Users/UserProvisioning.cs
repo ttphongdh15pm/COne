@@ -6,6 +6,9 @@ public enum ProvisioningStatus
 {
     Ready = 0,
     EmailDomainNotAllowed = 1,
+
+    /// <summary>CT-013: an admin locked the account.</summary>
+    Locked = 2,
 }
 
 public sealed record ProvisioningResult(ProvisioningStatus Status, User? User);
@@ -38,6 +41,9 @@ public sealed class UserProvisioning(IUserRepository users, EmailDomainPolicy do
             await users.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return new ProvisioningResult(ProvisioningStatus.Ready, user);
+        // CT-013: checked on every call, so a locked user is out at once, even with a token that is still valid.
+        return user.IsActive
+            ? new ProvisioningResult(ProvisioningStatus.Ready, user)
+            : new ProvisioningResult(ProvisioningStatus.Locked, null);
     }
 }

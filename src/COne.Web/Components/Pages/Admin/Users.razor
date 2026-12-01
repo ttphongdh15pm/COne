@@ -1,0 +1,196 @@
+@page "/admin/users"
+@* User administration for system admins (CT-013, FR-03): Keycloak accounts, locking, and the Admin role. *@
+@using System.Net
+@using COne.Contracts.Communities
+@using COne.Contracts.Users
+@using COne.Web.Api
+@using COne.Web.Components.Communities
+@inject IConeApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Admin_Users_Title"] · @T["App_Title"]</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Admin_Users_Title"]</RadzenText>
+<RadzenText TextStyle="TextStyle.Caption" class="rz-color-base-600">@T["Admin_Users_RoleNote"]</RadzenText>
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" class="rz-my-4" Wrap="FlexWrap.Wrap">
+    <RadzenTextBox id="user-search" Placeholder="@T["Admin_Users_Search"]" aria-label="@T["Admin_Users_Search"]" Value="@_search"
+                   ValueChanged="@((string value) => SearchAsync(value))" Style="min-width: 18rem" />
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" id="user-status" role="group" aria-label="@T["Admin_Users_Status"]">
+        @foreach (var (value, key) in StatusOptions)
+        {
+            var current = value;
+            <RadzenButton id="@($"status-{(current ?? "all").ToLowerInvariant()}")" Size="ButtonSize.Small" Text="@T[key]"
+                          aria-pressed="@((_status == current).ToString().ToLowerInvariant())"
+                          ButtonStyle="@(_status == current ? ButtonStyle.Primary : ButtonStyle.Light)" Click="@(() => FilterAsync(current))" />
+        }
+    </RadzenStack>
+</RadzenStack>
+
+@if (_message is not null)
+{
+    <RadzenAlert id="users-message" AlertStyle="@(_failed ? AlertStyle.Danger : AlertStyle.Success)" Shade="Shade.Lighter" AllowClose="false">
+        @T[_message]
+    </RadzenAlert>
+}
+
+@if (_users is null)
+{
+    @if (_message is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    }
+}
+else if (_users.Count == 0)
+{
+    <RadzenText id="users-empty" class="rz-color-base-600">@T["Admin_Users_Empty"]</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.5rem">
+        @foreach (var user in _users)
+        {
+            var current = user;
+            <RadzenCard Variant="Variant.Outlined" id="@($"user-{user.Id}")" class="admin-user">
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                    <RadzenStack Gap="0" Style="min-width: 16rem">
+                        <RadzenText class="rz-m-0">
+                            @user.DisplayName
+                            @if (user.IsSelf)
+                            {
+                                <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@T["Admin_Users_You"]" class="rz-ms-1" />
+                            }
+                        </RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600">@user.Email</RadzenText>
+                    </RadzenStack>
+                    <RadzenBadge class="user-status" BadgeStyle="@(user.Status == UserStatuses.Locked ? BadgeStyle.Danger : BadgeStyle.Success)"
+                                 Text="@T["Admin_Users_" + user.Status]" />
+                    @if (user.IsAdmin)
+                    {
+                        <RadzenBadge class="user-admin" BadgeStyle="BadgeStyle.Info" Text="@T["Admin_Users_Admin"]" />
+                    }
+                    @if (!user.HasSignedIn)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-base-600 user-never">@T["Admin_Users_NeverSignedIn"]</RadzenText>
+                    }
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" class="rz-ms-auto">
+                        @if (user.Status == UserStatuses.Locked)
+                        {
+                            <RadzenButton class="user-unlock" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Icon="lock_open"
+                                          Text="@T["Admin_Users_Unlock"]" Disabled="@_busy" Click="@(() => SetLockedAsync(current, false))" />
+                        }
+                        else if (!user.IsSelf)
+                        {
+                            <RadzenButton class="user-lock" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Icon="lock"
+                                          Text="@T["Admin_Users_Lock"]" Disabled="@_busy" Click="@(() => SetLockedAsync(current, true))" />
+                        }
+                        <RadzenButton class="user-admin-toggle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                      Icon="@(user.IsAdmin ? "remove_moderator" : "add_moderator")"
+                                      Text="@T[user.IsAdmin ? "Admin_Users_RemoveAdmin" : "Admin_Users_MakeAdmin"]" Disabled="@_busy"
+                                      Click="@(() => SetAdminAsync(current, !current.IsAdmin))" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenCard>
+        }
+    </RadzenStack>
+
+    @if (_total > PageSize)
+    {
+        <RadzenPager id="user-pager" class="rz-mt-4" Count="@_total" PageSize="@PageSize" PageNumbersCount="5" PageChanged="PageChangedAsync" />
+    }
+}
+
+@code {
+    public const int PageSize = 25;
+
+    private static readonly (string? Value, string Key)[] StatusOptions =
+        [(null, "Admin_Users_All"), (UserStatuses.Active, "Admin_Users_Active"), (UserStatuses.Locked, "Admin_Users_Locked")];
+
+    private List<AdminUserResponse>? _users;
+    private int _total;
+    private int _page = 1;
+    private string? _search;
+    private string? _status;
+    private string? _message;
+    private bool _failed;
+    private bool _busy;
+    private bool _loadFailed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task SearchAsync(string value)
+    {
+        _search = value;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task FilterAsync(string? status)
+    {
+        _status = status;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task PageChangedAsync(PagerEventArgs args)
+    {
+        _page = args.PageIndex + 1;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await SessionGuard.RunAsync(Navigation, () => Api.ListUsersAsync(_search, _status, _page, PageSize, CancellationToken.None));
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result is { IsSuccess: true, Value: { } page })
+        {
+            _users = [.. page.Items];
+            _total = page.Total;
+            if (_loadFailed)
+            {
+                _message = null;
+                _failed = _loadFailed = false;
+            }
+
+            return;
+        }
+
+        // 403 for non-admins, 503 when Keycloak cannot be reached.
+        _users = null;
+        _failed = _loadFailed = true;
+        _message = Problem(result.Status);
+    }
+
+    private Task SetLockedAsync(AdminUserResponse user, bool locked) =>
+        ChangeAsync(() => Api.SetUserLockedAsync(user.Id, locked, CancellationToken.None));
+
+    private Task SetAdminAsync(AdminUserResponse user, bool isAdmin) =>
+        ChangeAsync(() => Api.SetUserAdminAsync(user.Id, isAdmin, CancellationToken.None));
+
+    private async Task ChangeAsync(Func<Task<HttpStatusCode>> change)
+    {
+        _busy = true;
+        var status = await SessionGuard.RunAsync(Navigation, change);
+        _busy = false;
+        if (status is null)
+        {
+            return;
+        }
+
+        _failed = (int)status.Value >= 300;
+        _message = _failed ? Problem(status.Value) : "Admin_Users_Done";
+        await LoadAsync();
+    }
+
+    private static string Problem(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.Forbidden => "Admin_Users_Forbidden",
+        HttpStatusCode.ServiceUnavailable => "Admin_Users_Unavailable",
+        HttpStatusCode.Conflict => "Admin_Users_Self",
+        _ => "Admin_Users_Error",
+    };
+}

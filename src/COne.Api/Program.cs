@@ -83,6 +83,7 @@ app.MapCommentEndpoints();
 app.MapReactionEndpoints();
 app.MapBookmarkEndpoints();
 app.MapHomeEndpoints();
+app.MapAdminUserEndpoints();
 app.MapNotificationEndpoints();
 app.MapFileScanEndpoints();
 app.MapModerationEndpoints();

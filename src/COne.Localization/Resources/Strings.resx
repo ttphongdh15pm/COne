@@ -1050,4 +1050,67 @@
   <data name="Reports_AlreadyHandled" xml:space="preserve">
     <value>Another moderator already decided, or the content is gone.</value>
   </data>
+  <data name="Admin_Users_Title" xml:space="preserve">
+    <value>User administration</value>
+  </data>
+  <data name="Admin_Users_RoleNote" xml:space="preserve">
+    <value>Changes to the Admin role apply at the person's next sign-in, or within 15 minutes.</value>
+  </data>
+  <data name="Admin_Users_Search" xml:space="preserve">
+    <value>Search by name or email</value>
+  </data>
+  <data name="Admin_Users_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Admin_Users_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Admin_Users_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Admin_Users_Locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Admin_Users_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Admin_Users_You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Admin_Users_NeverSignedIn" xml:space="preserve">
+    <value>Never signed in</value>
+  </data>
+  <data name="Admin_Users_Lock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="Admin_Users_Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Admin_Users_MakeAdmin" xml:space="preserve">
+    <value>Make admin</value>
+  </data>
+  <data name="Admin_Users_RemoveAdmin" xml:space="preserve">
+    <value>Remove admin</value>
+  </data>
+  <data name="Admin_Users_Empty" xml:space="preserve">
+    <value>No accounts match.</value>
+  </data>
+  <data name="Admin_Users_Done" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Admin_Users_Forbidden" xml:space="preserve">
+    <value>Only system admins can manage users.</value>
+  </data>
+  <data name="Admin_Users_Unavailable" xml:space="preserve">
+    <value>The account service is not reachable right now. Please try again later.</value>
+  </data>
+  <data name="Admin_Users_Self" xml:space="preserve">
+    <value>You cannot lock your own account.</value>
+  </data>
+  <data name="Admin_Users_Error" xml:space="preserve">
+    <value>That did not work. Please try again.</value>
+  </data>
+  <data name="Account_Denied_Locked" xml:space="preserve">
+    <value>Your account is locked. Please contact your administrator.</value>
+  </data>
 </root>

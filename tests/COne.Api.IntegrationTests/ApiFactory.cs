@@ -1,6 +1,7 @@
 using COne.Application.Content;
 using COne.Application.Files;
 using COne.Application.Notifications;
+using COne.Application.Users;
 using COne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -73,6 +74,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public ScanControl Scans { get; } = new();
 
     public FakeVirusScanner Scanner { get; } = new();
+
+    /// <summary>Keycloak accounts for the user administration page (CT-013); no Keycloak in tests.</summary>
+    public FakeIdentityAdmin Identities { get; } = new();
 
     /// <summary>Set by <see cref="BackplaneFixture"/>: the Valkey server the SignalR backplane uses (CT-080).</summary>
     public Func<string>? Backplane { get; init; }
@@ -160,6 +164,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<INotificationEmailScheduler>(UrgentEmails);
             services.AddSingleton<IVirusScanner>(Scanner);
+            services.AddSingleton<IIdentityAdmin>(Identities);
             services.AddSingleton<IFileScanScheduler>(provider => new InlineFileScanScheduler(provider.GetRequiredService<IServiceScopeFactory>(), Scans));
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>

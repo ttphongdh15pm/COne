@@ -47,7 +47,8 @@
       "rootUrl": "${CONE_SITE_URL}",
       "baseUrl": "/",
       "redirectUris": [
-        "${CONE_SITE_URL}/signin-oidc", "${CONE_SITE_URL}/ops/signin-oidc"
+        "${CONE_SITE_URL}/signin-oidc",
+        "${CONE_SITE_URL}/ops/signin-oidc"
       ],
       "webOrigins": [
         "${CONE_SITE_URL}"
@@ -100,6 +101,19 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "cone-api-admin",
+      "name": "COne Api (user administration, CT-013)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${CONE_API_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)",
@@ -110,5 +124,20 @@
         "description": "COne system administrator: full access to every community, audit log and settings"
       }
     ]
-  }
+  },
+  "users": [
+    {
+      "username": "service-account-cone-api-admin",
+      "enabled": true,
+      "serviceAccountClientId": "cone-api-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "manage-users",
+          "view-realm"
+        ]
+      }
+    }
+  ]
 }

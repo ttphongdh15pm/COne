@@ -131,6 +131,12 @@ public sealed class CommunityPermissionFilterTests
         public Task<User?> FindByExternalIdAsync(string externalId, CancellationToken cancellationToken) =>
             Task.FromResult(_users.FirstOrDefault(u => u.ExternalId == externalId));
 
+        public Task<IReadOnlyList<User>> ListByExternalIdsAsync(IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<User>>([.. _users.Where(u => externalIds.Contains(u.ExternalId))]);
+
+        public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
+
         public void Add(User user) => _users.Add(user);
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -41,6 +41,23 @@ public sealed class UserProvisioningTests
     }
 
     [Fact]
+    public async Task A_locked_user_is_refused_even_with_a_valid_token_and_comes_back_when_unlocked()
+    {
+        var sut = CreateSut();
+        var identity = new ExternalIdentity("sub-1", "an.nguyen@tma.com.vn", "An Nguyen");
+        var user = (await sut.EnsureUserAsync(identity, CancellationToken.None)).User.ShouldNotBeNull();
+
+        user.Lock(Now);
+        var locked = await sut.EnsureUserAsync(identity, CancellationToken.None);
+        user.Unlock(Now);
+        var unlocked = await sut.EnsureUserAsync(identity, CancellationToken.None);
+
+        locked.Status.ShouldBe(ProvisioningStatus.Locked);
+        locked.User.ShouldBeNull();
+        unlocked.Status.ShouldBe(ProvisioningStatus.Ready);
+    }
+
+    [Fact]
     public async Task Sign_in_keeps_the_admin_role_in_step_with_the_token()
     {
         // CT-104: background jobs find the admins through this flag.

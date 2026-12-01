@@ -8,7 +8,7 @@
 <RadzenStack Gap="1rem" Style="max-width: 36rem">
     <RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1">@T["Account_Denied_Title"]</RadzenText>
     <RadzenAlert AlertStyle="AlertStyle.Warning" AllowClose="false" Shade="Shade.Lighter">
-        @(IsDomainProblem ? T["Account_Denied_Domain"] : T["Account_Denied_Unavailable"])
+        @(IsLocked ? T["Account_Denied_Locked"] : IsDomainProblem ? T["Account_Denied_Domain"] : T["Account_Denied_Unavailable"])
     </RadzenAlert>
     <RadzenLink Path="@WebAuthentication.LoginPath" Text="@T["Account_SignIn_Again"]" />
 </RadzenStack>
@@ -16,6 +16,8 @@
 @code {
     [SupplyParameterFromQuery]
     public string? Reason { get; set; }
+
+    private bool IsLocked => string.Equals(Reason, nameof(SignInStatus.AccountLocked), StringComparison.Ordinal);
 
     private bool IsDomainProblem => string.Equals(Reason, nameof(SignInStatus.DomainNotAllowed), StringComparison.Ordinal);
 }
