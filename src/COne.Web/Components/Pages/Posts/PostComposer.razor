@@ -51,7 +51,7 @@ else
                                 Value="@_importance" ValueChanged="@((string value) => SetImportance(value))" Style="min-width: 12rem" />
             </RadzenStack>
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
-                <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)" aria-label="@T["Post_RequireConfirmation"]"
+                <RadzenCheckBox id="requires-confirmation" TValue="bool" Name="RequiresConfirmation" Value="@(_requiresConfirmation || IsUrgent)" AriaLabel="@T["Post_RequireConfirmation"]"
                                 Disabled="@IsUrgent" ValueChanged="@((bool value) => { _requiresConfirmation = value; _dirty = true; })" />
                 <RadzenLabel Text="@T["Post_RequireConfirmation"]" Component="RequiresConfirmation" />
             </RadzenStack>
