@@ -5,7 +5,7 @@ epic: EP-01
 type: Story
 priority: P1
 points: 2
-status: in-progress
+status: review
 depends_on: [CT-011]
 urs: [FR-03]
 spec: []
@@ -16,9 +16,9 @@ sprint: 7
 
 ## Acceptance criteria
 
-- [ ] User list, search by name/email, filter by status
-- [ ] Lock/unlock accounts; a locked account is signed out immediately
-- [ ] Grant/revoke the Admin role
+- [x] User list, search by name/email, filter by status
+- [x] Lock/unlock accounts; a locked account is signed out immediately
+- [x] Grant/revoke the Admin role
 
 ## Implementation notes
 
@@ -40,7 +40,19 @@ sprint: 7
   - list, search, status filter: integration with a fake `IIdentityAdmin` (real database), unit tests of the Keycloak client against a fake HTTP handler (paths, query, bodies, token), bUnit page test;
   - lock/unlock: integration (Keycloak disabled + sessions ended + user inactive; the next Api call answers 401; unlock restores), self-lock 409, non-admin 403;
   - Admin role: integration (granted/revoked in the fake), bUnit switch.
-- **Risks:** an existing realm does not pick up the new client from `cone-realm.json` (`--import-realm` only creates missing realms): `deploy/keycloak/README.md` gets the manual steps. Open SignalR connections of a locked user stay until they reconnect; they only carry ids, and every reload through the Api answers 401.
+- **Risks:** an existing realm does not pick up the new client from `cone-realm.json` (`--import-realm` only creates missing realms): `deploy/keycloak/README.md` gets the manual steps. Open SignalR connections of a locked user stay until the tab reloads; notifications are no longer pushed to them, and every reload through the Api answers 401.
+
+### Done (2026-12-01)
+
+- As planned, plus the review fixes:
+  - **Fail closed and repairable:** locking marks the COne user inactive before Keycloak is called; unlocking re-enables Keycloak first. Both sides are written every time, so repeating a lock or unlock repairs a half-done one. The list shows "Locked" when either side says so, and "Partly locked" with both buttons when they disagree.
+  - **Locked users everywhere:** Api calls answer 401 `account-locked`; `GET /api/me` 403 with the same type (denied page: "Your account is locked"); no more notification pushes to their open tabs; the jobs dashboard cookie is rejected on the next request when the user is locked or no longer an admin.
+  - **Keycloak details,** checked against a real Keycloak 26.3 with the realm file (`KeycloakAdminContainerTests`): service accounts (such as `cone-api-admin` itself) are never listed or changed; search matches anywhere in names and emails (`*term*`); with search and status together the total comes from a one-row probe (Keycloak's count ignores the status then); the Admin flag reads composite role mappings; a rejected service token is renewed once; a 404 on a change means the account is gone.
+  - **Secrets:** `CONE_API_ADMIN_CLIENT_SECRET` is required by compose for both `auth` and `api` (an empty value would import a user-managing client with an empty secret). Keycloak failures are logged with the status and path only.
+- Not done: users who get `cone-admin` through a group show as admins in "Find" but not in the list's role marker, which reads direct members of the role; COne only grants the role directly.
+- Changed files: `Domain/Users/User.cs`; `Application/Users/UserAdministration.cs`, `UserProvisioning.cs`, `IUserRepository.cs`, `ApplicationServiceCollectionExtensions.cs`; `Infrastructure/Identity/KeycloakIdentityAdmin.cs`, `InfrastructureServiceCollectionExtensions.cs`, `Persistence/Repositories/UserRepository.cs`; `Api/Endpoints/AdminUserEndpoints.cs`, `MeEndpoints.cs`, `Authorization/CurrentUserResolver.cs`, `CurrentUserFilter.cs`, `CommunityPermissionFilter.cs`, `Realtime/HubNotificationPush.cs`, `Jobs/JobsDashboard.cs`, `Program.cs`; `Contracts/Users/AdminUserContracts.cs`, `MeResponse.cs`; `Web/Api/ConeApiClient.cs`, `Authentication/SignInCompletion.cs`, `WebAuthentication.cs`, `Components/Pages/Admin/Users.razor`, `Pages/AccessDenied.razor`, `Layout/UserMenu.razor`; `Localization` resx (22 keys); `deploy/compose.yaml`, `.env.example`, `keycloak/import/cone-realm.json`, `keycloak/README.md`; `scripts/init-secrets.sh`, `.ps1`; `docs/TECH_SPEC.md` (TS-6.2).
+- Tests: integration `AdminUserTests` (list, search, status, never signed in, self, 403, lock cuts the token off at once and unlock restores, admin role, 503), `KeycloakAdminContainerTests` (real Keycloak), `KeycloakIdentityAdminTests` (HTTP calls, token cache and renewal, errors), `JobsDashboardTests` (locked admin loses the cookie); Application `UserAdministrationTests` (fail-closed and repair), `UserProvisioningTests` (locked); bUnit `UserAdministrationTests` (page, filter, search, lock, admin, errors, partly locked, user menu link, denied page); `SignInCompletionTests`.
+- By hand with `compose up`: run `scripts/init-secrets` (existing installs: also the README steps for `cone-api-admin`), sign in as an admin, open the user menu's "User administration", lock a test account and check that its open browser session is sent to sign in and refused, unlock it, grant and remove Admin.
 
 ## Open questions
 
