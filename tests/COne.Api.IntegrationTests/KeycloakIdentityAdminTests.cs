@@ -34,23 +34,47 @@ public sealed class KeycloakIdentityAdminTests
 
     private static HttpResponseMessage Keycloak(HttpRequestMessage request, string? body)
     {
+        const string Users = "/auth/admin/realms/cone/users";
         var path = request.RequestUri?.AbsolutePath ?? string.Empty;
-        return path switch
+        var get = request.Method == HttpMethod.Get;
+        if (path == "/auth/realms/cone/protocol/openid-connect/token")
         {
-            "/auth/realms/cone/protocol/openid-connect/token" => Json("""{"access_token":"service-token","expires_in":300}"""),
-            "/auth/admin/realms/cone/users" => Json(
-                $$"""[{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","firstName":"Lan","lastName":"Pham","enabled":false},
-                      {"id":"other","username":"binh","email":"binh@tma.com.vn","enabled":true}]"""),
-            "/auth/admin/realms/cone/users/count" => Json("7"),
-            "/auth/admin/realms/cone/roles/cone-admin/users" => Json($$"""[{"id":"{{UserId}}","username":"lan"}]"""),
-            "/auth/admin/realms/cone/roles/cone-admin" => Json("""{"id":"role-1","name":"cone-admin"}"""),
-            $"/auth/admin/realms/cone/users/{UserId}" when request.Method == HttpMethod.Get =>
-                Json($$"""{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","enabled":true}"""),
-            $"/auth/admin/realms/cone/users/{UserId}/role-mappings/realm" when request.Method == HttpMethod.Get =>
-                Json("""[{"id":"role-0","name":"default-roles-cone"},{"id":"role-1","name":"cone-admin"}]"""),
-            "/auth/admin/realms/cone/users/missing" => new HttpResponseMessage(HttpStatusCode.NotFound),
-            _ => new HttpResponseMessage(HttpStatusCode.NoContent),
-        };
+            return Json("""{"access_token":"service-token","expires_in":300}""");
+        }
+
+        if (path == Users)
+        {
+            return Json(
+                "[" + $$"""{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","firstName":"Lan","lastName":"Pham","enabled":false}"""
+                + "," + """{"id":"other","username":"binh","email":"binh@tma.com.vn","enabled":true}""" + "]");
+        }
+
+        if (path == Users + "/count")
+        {
+            return Json("7");
+        }
+
+        if (path == "/auth/admin/realms/cone/roles/cone-admin/users")
+        {
+            return Json($$"""[{"id":"{{UserId}}","username":"lan"}]""");
+        }
+
+        if (path == "/auth/admin/realms/cone/roles/cone-admin")
+        {
+            return Json("""{"id":"role-1","name":"cone-admin"}""");
+        }
+
+        if (get && path == $"{Users}/{UserId}")
+        {
+            return Json($$"""{"id":"{{UserId}}","username":"lan","email":"lan@tma.com.vn","enabled":true}""");
+        }
+
+        if (get && path == $"{Users}/{UserId}/role-mappings/realm")
+        {
+            return Json("""[{"id":"role-0","name":"default-roles-cone"},{"id":"role-1","name":"cone-admin"}]""");
+        }
+
+        return path == $"{Users}/missing" ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.NoContent);
     }
 
     private static (KeycloakIdentityAdmin Admin, Handler Handler) Create(Func<HttpRequestMessage, string?, HttpResponseMessage>? respond = null)
