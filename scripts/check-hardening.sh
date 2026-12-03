@@ -101,8 +101,9 @@ if [[ "${1:-}" == "--running" ]]; then
   curl -sk --tlsv1.2 --tls-max 1.2 -o /dev/null "$base/health/live" || fail "TLS 1.2 is refused"
   curl -sk --tlsv1.3 -o /dev/null "$base/health/live" || fail "TLS 1.3 is refused"
   tls11=$(openssl s_client -connect "localhost:${HTTPS_PORT:-8443}" -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0' </dev/null 2>&1 || true)
-  if grep -q "Protocol *: *TLSv1.1" <<<"$tls11"; then
-    fail "TLS 1.1 is accepted"
+  # s_client prints the session block even when the handshake failed; a finished handshake names a real cipher.
+  if grep -E "^New, .*Cipher is " <<<"$tls11" | grep -qv "(NONE)"; then
+    fail "TLS 1.1 is accepted: $(grep -E '^New, |Protocol' <<<"$tls11" | tr '\n' ' ')"
   elif ! grep -qi "alert protocol version" <<<"$tls11"; then
     fail "TLS 1.1 check inconclusive (the server sent no protocol version alert): $(tail -n 3 <<<"$tls11" | tr '\n' ' ')"
   fi
