@@ -185,7 +185,8 @@ services:
     volumes:
       - seaweed_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:9333/cluster/status || exit 1"]
+      # A plain GET: busybox wget --spider sends HEAD, which the server does not answer with 200 (found by CT-111's CI start).
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9333/cluster/status || exit 1"]
       interval: 15s
       retries: 10
     # `edge` lets Caddy forward pre-signed upload and download requests (/cone-uploads/*, /cone-previews/*).
@@ -223,7 +224,8 @@ services:
     volumes:
       - search_data:/meili_data
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:7700/health || exit 1"]
+      # A plain GET (see objectstore); the image ships curl.
+      test: ["CMD-SHELL", "curl -fs http://localhost:7700/health > /dev/null || exit 1"]
       interval: 15s
       retries: 10
     networks: [backend]
