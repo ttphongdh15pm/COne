@@ -63,6 +63,13 @@
 		reverse_proxy auth:8080
 	}
 
+	# Errors Caddy answers itself (for example 502 while a service starts) keep the same headers.
+	handle_errors {
+		import security_headers
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond "{err.status_code} {err.status_text}"
+	}
+
 	# Velopack update feed for the desktop app (CT-015).
 	handle_path /updates/* {
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"

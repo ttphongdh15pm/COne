@@ -32,6 +32,12 @@ if [[ "${1:-}" == "--running" ]]; then
   done
 
   base=https://localhost:${HTTPS_PORT:-8443}
+
+  # Keycloak has no healthcheck in compose (its image has no curl); wait until the realm answers through the proxy.
+  for _ in $(seq 1 60); do
+    curl -skf -o /dev/null "$base/auth/realms/cone" && break
+    sleep 3
+  done
   check_headers() {
     local path=$1 expected_csp=$2
     local headers
@@ -46,7 +52,8 @@ if [[ "${1:-}" == "--running" ]]; then
   check_headers / "frame-ancestors 'none'"
   check_headers /health/live "default-src 'none'"
   check_headers /cone-uploads/missing "default-src 'none'"
-  check_headers /auth/realms/cone/account "frame-ancestors"
+  check_headers /auth/realms/cone "frame-ancestors"
+  check_headers /no-such-page-or-error "frame-ancestors"
 
   # The web app's policy allows scripts only from COne itself.
   csp=$(curl -sk -o /dev/null -D - "$base/" | tr -d '\r' | grep -i '^content-security-policy:' || true)
