@@ -48,9 +48,11 @@ jq -e '.services.objectstore.networks | has("edge") | not' <<<"$config" >/dev/nu
   || fail "objectstore must not be on the edge network"
 
 if [[ "${1:-}" == "--running" ]]; then
-  # Services that run as a non-root user. proxy, objectstore, search and antivirus stay root inside the container,
-  # without capabilities (except the allow-list above); the reasons are next to each service in compose.yaml and in TS-16.
-  for service in web api worker db cache auth preview; do
+  # Every running service uses a non-root user, except these, which stay root inside the container without
+  # capabilities (except the allow-list above); the reasons are next to each service in compose.yaml and in TS-16.
+  root_allowed=" proxy objectstore search antivirus "
+  for service in $(docker compose -f compose.yaml ps --services); do
+    [[ "$root_allowed" == *" $service "* ]] && continue
     user=$(docker inspect --format '{{.Config.User}}' "$(docker compose -f compose.yaml ps -q "$service")")
     [[ -n "$user" && "$user" != "0" && "$user" != 0:* && "$user" != "root" && "$user" != root:* ]] \
       || fail "$service runs as root (user '$user')"
