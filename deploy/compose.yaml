@@ -180,7 +180,8 @@ services:
     <<: *hardened
     # S3-compatible storage (ADR-0003). MinIO is not used: its community images were discontinued.
     image: docker.io/chrislusf/seaweedfs:${SEAWEEDFS_TAG:-3.80}
-    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/run/secrets/seaweedfs_s3_config"]
+    # -ip.bind: listen on every interface, so the healthcheck can reach it on localhost (it otherwise binds the container IP only).
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/run/secrets/seaweedfs_s3_config"]
     secrets: [seaweedfs_s3_config]
     volumes:
       - seaweed_data:/data
