@@ -6,6 +6,19 @@
 
 name: cone
 
+# Least privilege for every container (CT-111, TS-16): no Linux capabilities unless a service adds one back (with the
+# reason next to it) and no privilege gain through setuid programs. CI checks every service carries these.
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+# COne's own services also get a read-only root file system; .NET only writes under /tmp and the user's home
+# (ASP.NET data protection keys, which are not persisted yet, see CT-113).
+x-hardened-app: &hardened-app
+  <<: *hardened
+  read_only: true
+  tmpfs: [/tmp, /home/app]
+
 x-dotnet-env: &dotnet-env
   ConnectionStrings__Default: "Host=db;Port=5432;Database=cone;Username=cone"
   Database__PasswordFile: /run/secrets/db_password
@@ -25,6 +38,11 @@ x-dotnet-env: &dotnet-env
 
 services:
   proxy:
+    <<: *hardened
+    # Binds 80 and 443 inside the container.
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    tmpfs: [/tmp]
     image: docker.io/library/caddy:2.10
     ports:
       # High host ports so rootless Podman works without extra sysctl.
@@ -47,6 +65,7 @@ services:
     networks: [edge]
 
   web:
+    <<: *hardened-app
     # Blazor Web App (ADR-0005). Interactive Server keeps a SignalR circuit per tab:
     # when running more than one replica, the proxy must use sticky sessions.
     build:
@@ -72,6 +91,7 @@ services:
     networks: [edge]
 
   api:
+    <<: *hardened-app
     build:
       context: ..
       dockerfile: src/COne.Api/Dockerfile
@@ -108,6 +128,7 @@ services:
     networks: [edge, backend]
 
   worker:
+    <<: *hardened-app
     build:
       context: ..
       dockerfile: src/COne.Worker/Dockerfile
@@ -133,6 +154,9 @@ services:
     networks: [edge, backend]
 
   db:
+    <<: *hardened
+    # The entrypoint prepares the data and socket folders as root, then runs postgres as its own user.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     image: docker.io/library/postgres:17
     environment:
       POSTGRES_USER: cone
@@ -153,6 +177,7 @@ services:
     networks: [backend]
 
   objectstore:
+    <<: *hardened
     # S3-compatible storage (ADR-0003). MinIO is not used: its community images were discontinued.
     image: docker.io/chrislusf/seaweedfs:${SEAWEEDFS_TAG:-3.80}
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/run/secrets/seaweedfs_s3_config"]
@@ -167,6 +192,11 @@ services:
     networks: [backend, edge]
 
   cache:
+    <<: *hardened
+    # The image's valkey user; the server needs no root at all.
+    user: "999:1000"
+    read_only: true
+    tmpfs: [/tmp, /data]
     # Valkey: the open-source (BSD) Redis-compatible server, only used as the SignalR backplane (CT-080).
     # Messages are not kept, so there is no volume and no persistence.
     image: docker.io/valkey/valkey:8.1-alpine
@@ -183,6 +213,7 @@ services:
     networks: [backend]
 
   search:
+    <<: *hardened
     image: docker.io/getmeili/meilisearch:v1.15
     environment:
       # Meilisearch cannot read secrets from files; the key lives in deploy/.env (never committed).
@@ -198,6 +229,7 @@ services:
     networks: [backend]
 
   auth:
+    <<: *hardened
     image: quay.io/keycloak/keycloak:26.3
     command:
       - start
@@ -229,6 +261,9 @@ services:
     networks: [edge, backend]
 
   antivirus:
+    <<: *hardened
+    # The entrypoint fixes folder owners as root, then clamd and freshclam run as the clamav user.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     image: docker.io/clamav/clamav:1.4
     volumes:
       - clamav_db:/var/lib/clamav
@@ -242,6 +277,7 @@ services:
     networks: [edge, backend]
 
   preview:
+    <<: *hardened
     image: docker.io/gotenberg/gotenberg:8
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:3000/health"]

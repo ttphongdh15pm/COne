@@ -1,47 +1,79 @@
-# Reverse proxy and TLS (docs/TECH_SPEC.md TS-5).
+# Reverse proxy and TLS (docs/TECH_SPEC.md TS-5, TS-16).
 # `tls internal` makes Caddy issue certificates from its own CA. With an organisation CA,
-# replace it with:  tls /etc/caddy/certs/site.crt /etc/caddy/certs/site.key
+# replace it with:  tls /etc/caddy/certs/site.crt /etc/caddy/certs/site.key { protocols tls1.2 tls1.3 }
 {
 	admin off
 }
 
+# Security headers on every response (CT-111). `defer` applies them after the upstream answered, so upstream
+# values (such as Kestrel's Server header) are removed too.
+(security_headers) {
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?X-Frame-Options "DENY"
+		-Server
+		-X-Powered-By
+	}
+}
+
 {$SITE_ADDRESS} {
-	tls internal
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
 	encode zstd gzip
+	import security_headers
 
 	request_body {
 		max_size 100MB
 	}
 
-	# /ops/* is the Hangfire dashboard (admins only, CT-006).
-	@api path /api/* /hubs/* /health/* /ops/*
+	# The Hangfire dashboard (admins only, CT-006) writes small inline scripts, so it gets its own policy.
+	handle /ops/* {
+		header ?Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		reverse_proxy api:8080
+	}
+
+	@api path /api/* /hubs/* /health/*
 	handle @api {
+		header ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 		reverse_proxy api:8080
 	}
 
 	# Pre-signed S3 URLs (CT-005, TS-9). Paths start with the bucket name and the Host header is passed on
 	# unchanged, so the signature made for the public address still matches inside SeaweedFS.
 	# The quarantine bucket is never routed. Same origin as the web app, so browsers need no CORS.
+	# Uploaded files come from the app's own origin: their policy allows no scripts, so an uploaded HTML or SVG file
+	# opened in the browser cannot run code as COne (CT-111).
 	@storage path /cone-uploads/* /cone-previews/*
 	handle @storage {
 		request_body {
 			max_size 64MB
 		}
+		header Content-Security-Policy "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
 		reverse_proxy objectstore:8333
 	}
 
+	# Keycloak sets its own Content-Security-Policy for its pages; ours is only a fallback.
 	handle /auth/* {
+		header ?Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
 		reverse_proxy auth:8080
 	}
 
 	# Velopack update feed for the desktop app (CT-015).
 	handle_path /updates/* {
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 		root * /srv/updates
 		file_server
 	}
 
-	# Everything else is the web app (Blazor pages, static assets, /_blazor SignalR).
+	# Everything else is the web app (Blazor pages, static assets, /_blazor SignalR). Scripts only from COne itself;
+	# inline style attributes are needed by Radzen components.
 	handle {
+		header ?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://{hostport}; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 		reverse_proxy web:8080
 	}
 }

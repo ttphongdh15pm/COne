@@ -7,7 +7,7 @@
     <RadzenTheme Theme="material" @rendermode="InteractiveServer" />
     <link rel="stylesheet" href="@Assets["fonts/noto-color-emoji/noto-color-emoji.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <ImportMap />
+    @* No <ImportMap />: it is an inline script, which the Content-Security-Policy forbids (CT-111). Modules load by plain path. *@
     <title>@T["App_Title"]</title>
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>

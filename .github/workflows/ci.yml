@@ -96,3 +96,23 @@ jobs:
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               docker.io/aquasec/trivy:latest image --exit-code 1 --severity CRITICAL --ignore-unfixed "$image"
           done
+
+      - name: Check least-privilege settings in the compose files (CT-111)
+        run: ./scripts/check-hardening.sh
+
+      # CT-111: the whole stack must start with dropped capabilities, read-only file systems and non-root users.
+      - name: Start the stack
+        working-directory: deploy
+        run: |
+          for name in api worker web; do docker tag "cone/$name:ci" "localhost/cone/$name:dev"; done
+          docker compose -f compose.yaml up -d --no-build --wait --wait-timeout 600
+
+      - name: Check users, headers and TLS of the running stack (CT-111)
+        run: ./scripts/check-hardening.sh --running
+
+      - name: Show the stack when something failed
+        if: failure()
+        working-directory: deploy
+        run: |
+          docker compose -f compose.yaml ps -a
+          docker compose -f compose.yaml logs --tail 60
