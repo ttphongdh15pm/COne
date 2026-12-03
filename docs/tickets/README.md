@@ -45,9 +45,9 @@ Each ticket is a file `CT-<number>-<slug>.md`. **The status lives in each file's
 | EP-08 | Notifications | 3 | 18 |
 | EP-09 | Search | 2 | 10 |
 | EP-10 | Administration & compliance | 4 | 18 |
-| EP-11 | Non-functional (NFR) | 6 | 29 |
+| EP-11 | Non-functional (NFR) | 9 | 32 |
 | EP-12 | Non-technical | 9 | 31 |
-| **Total** | | **68** | **347** |
+| **Total** | | **71** | **350** |
 
 ## Ticket list
 
@@ -107,10 +107,13 @@ Each ticket is a file `CT-<number>-<slug>.md`. **The status lives in each file's
 | [CT-103](CT-103-send-rate-limits.md) | Sending rate limits (anti-spam) | EP-10 | Tech | P0 | 3 | 7 |
 | [CT-104](CT-104-virus-scanning-uploads.md) | Virus scanning for uploaded files | EP-11 | NFR | P0 | 5 | 4 |
 | [CT-105](CT-105-system-settings-page.md) | System settings page (Admin) | EP-10 | Story | P1 | 5 | 7 |
-| [CT-106](CT-106-security-testing.md) | Security testing | EP-11 | NFR | P0 | 8 | 8 |
+| [CT-106](CT-106-security-testing.md) | Security testing (DAST on Staging, penetration test) | EP-11 | NFR | P0 | 3 | 8 |
 | [CT-107](CT-107-load-testing.md) | Load testing | EP-11 | NFR | P0 | 5 | 8 |
 | [CT-108](CT-108-internationalization.md) | Internationalization (i18n) | EP-11 | NFR | P0 | 3 | 1 |
 | [CT-109](CT-109-accessibility-wcag-2-1.md) | Accessibility (WCAG 2.1 AA) | EP-11 | NFR | P1 | 6 | 8 |
+| [CT-111](CT-111-security-hardening-headers-and-containers.md) | Harden the proxy and the containers | EP-11 | NFR | P0 | 3 | 8 |
+| [CT-112](CT-112-security-scans-in-ci.md) | Run security scans in CI | EP-11 | NFR | P0 | 2 | 8 |
+| [CT-113](CT-113-owasp-top-10-review-and-authorization-tests.md) | Review against the OWASP Top 10 and test authorization everywhere | EP-11 | NFR | P0 | 3 | 8 |
 | [CT-110](CT-110-microservices-architecture-evaluation.md) | Evaluate splitting the backend into microservices run with docker compose | EP-00 | Tech | P2 | 13 | None |
 | [CT-120](CT-120-finalize-urs-and-permission-matrix.md) | Finalize the URS and the permission matrix | EP-12 | Non-tech | P0 | 3 | None |
 | [CT-121](CT-121-ux-ui-and-design-system.md) | UX/UI design and design system | EP-12 | Non-tech | P0 | 8 | None |
