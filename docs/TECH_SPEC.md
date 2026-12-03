@@ -528,7 +528,8 @@ The MVP only has the desktop app, so this decision is **not needed yet**. When b
 - OWASP ASVS level 2
 - TLS 1.2+, HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`
 - Secrets through Docker/Podman secrets, never through environment variables that end up in logs, never committed
-- Containers run as a non-root user, with a read-only file system where possible and unneeded capabilities dropped
+- Containers run as a non-root user, with a read-only file system where possible and unneeded capabilities dropped. As built (CT-111): every service in compose has `cap_drop: [ALL]` and `no-new-privileges`; capabilities added back are commented (proxy: `NET_BIND_SERVICE`; Postgres and ClamAV entrypoints: `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID`, `SETUID`); proxy, web, api and worker have read-only root file systems; Valkey runs as its own user. `scripts/check-hardening.sh` enforces it in CI, and CI starts the whole stack to prove it runs.
+- Headers and TLS (CT-111, Caddyfile): TLS 1.2 and 1.3 only; HSTS one year, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, no `Server` header, also on Caddy's own error answers. Content-Security-Policy per route: web app `script-src 'self'` (no inline scripts, so no `<ImportMap />`), inline styles allowed for Radzen, `frame-ancestors 'none'`; Api `default-src 'none'`; stored files (`/cone-uploads`, `/cone-previews`) without any script, so an uploaded HTML or SVG file cannot run as COne; Keycloak keeps its own policy; the Hangfire dashboard allows inline scripts.
 - Scanning: dependencies (CI), images (Trivy), SAST, DAST on Staging
 - Rate limits at the proxy and the API; 429 with `Retry-After`
 - Downloads blocked until the virus scan is done
