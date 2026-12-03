@@ -39,7 +39,9 @@ x-dotnet-env: &dotnet-env
 services:
   proxy:
     <<: *hardened
-    # Binds 80 and 443 inside the container.
+    # Runs as the image's root user, but with no capability except binding 80 and 443 and a read-only file system.
+    # A non-root user would need ports above 1024 inside the container and a new owner for the existing caddy_data
+    # volume, which holds Caddy's local CA (TS-16).
     cap_add: [NET_BIND_SERVICE]
     read_only: true
     tmpfs: [/tmp]
@@ -50,6 +52,9 @@ services:
       - "${HTTPS_PORT:-8443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      # Sign-out posts a form that redirects to Keycloak on this address; the web policy's form-action allows it.
+      CONE_SITE_URL: ${CONE_SITE_URL:-https://localhost:8443}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
       - desktop_updates:/srv/updates:ro
@@ -62,7 +67,8 @@ services:
         condition: service_started
       auth:
         condition: service_started
-    networks: [edge]
+    # `storage`: the only way to SeaweedFS from outside the backend (see objectstore).
+    networks: [edge, storage]
 
   web:
     <<: *hardened-app
@@ -155,8 +161,9 @@ services:
 
   db:
     <<: *hardened
-    # The entrypoint prepares the data and socket folders as root, then runs postgres as its own user.
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    # The image's postgres user from the start, so no capability is needed. The image already gives /var/lib/postgresql/data
+    # (and so a new pg_data volume) and /var/run/postgresql to that user, and the entrypoint gave existing volumes to it.
+    user: "999:999"
     image: docker.io/library/postgres:17
     environment:
       POSTGRES_USER: cone
@@ -178,9 +185,12 @@ services:
 
   objectstore:
     <<: *hardened
+    # Root inside the container (the image's default, no capabilities): the existing seaweed_data volume is owned by root.
     # S3-compatible storage (ADR-0003). MinIO is not used: its community images were discontinued.
     image: docker.io/chrislusf/seaweedfs:${SEAWEEDFS_TAG:-3.80}
-    # -ip.bind: listen on every interface, so the healthcheck can reach it on localhost (it otherwise binds the container IP only).
+    # -ip.bind: listen on every interface, so the healthcheck can reach it on localhost (it otherwise binds one container IP).
+    # The master (9333), volume (8080) and filer (8888) ports and their gRPC ports check no credentials, only the S3 port
+    # (8333) does. So the store is never on `edge`: only the backend and the proxy (through the `storage` network) reach it.
     command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/run/secrets/seaweedfs_s3_config"]
     secrets: [seaweedfs_s3_config]
     volumes:
@@ -190,8 +200,8 @@ services:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9333/cluster/status || exit 1"]
       interval: 15s
       retries: 10
-    # `edge` lets Caddy forward pre-signed upload and download requests (/cone-uploads/*, /cone-previews/*).
-    networks: [backend, edge]
+    # `storage` lets Caddy forward pre-signed upload and download requests (/cone-uploads/*, /cone-previews/*).
+    networks: [backend, storage]
 
   cache:
     <<: *hardened
@@ -216,6 +226,7 @@ services:
 
   search:
     <<: *hardened
+    # Root inside the container (the image's default, no capabilities): the existing search_data volume is owned by root.
     image: docker.io/getmeili/meilisearch:v1.15
     environment:
       # Meilisearch cannot read secrets from files; the key lives in deploy/.env (never committed).
@@ -290,6 +301,10 @@ services:
 networks:
   edge: {}
   backend:
+    internal: true
+  # Only proxy and objectstore (CT-111): web, auth and antivirus share `edge` and must not reach SeaweedFS's
+  # unauthenticated master, volume and filer ports.
+  storage:
     internal: true
 
 volumes:

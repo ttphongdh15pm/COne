@@ -10,11 +10,12 @@
 (security_headers) {
 	header {
 		defer
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		?X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
 		-Server
 		-X-Powered-By
 	}
@@ -53,7 +54,7 @@
 		request_body {
 			max_size 64MB
 		}
-		header Content-Security-Policy "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+		header Content-Security-Policy "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 		reverse_proxy objectstore:8333
 	}
 
@@ -78,9 +79,10 @@
 	}
 
 	# Everything else is the web app (Blazor pages, static assets, /_blazor SignalR). Scripts only from COne itself;
-	# inline style attributes are needed by Radzen components.
+	# inline style attributes are needed by Radzen components. form-action also covers the redirect after a form post:
+	# sign-out posts to /account/logout, which redirects to Keycloak on CONE_SITE_URL.
 	handle {
-		header ?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://{hostport}; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		header ?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://{hostport}; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; form-action 'self' {$CONE_SITE_URL}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 		reverse_proxy web:8080
 	}
 }

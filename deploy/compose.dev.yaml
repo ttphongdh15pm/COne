@@ -2,6 +2,11 @@
 # A container on an internal-only network cannot publish ports, so exposed services also join `edge`.
 
 services:
+  proxy:
+    environment:
+      # No HSTS on localhost: it would make the browser use https for every localhost port (dotnet run on 5080/5090).
+      HSTS_MAX_AGE: "0"
+
   web:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
@@ -26,6 +31,7 @@ services:
     networks: [backend, edge]
 
   objectstore:
+    # Development only: publishing a port needs a non-internal network, which puts the store on `edge` too.
     ports: ["8333:8333"]
     networks: [backend, edge]
 

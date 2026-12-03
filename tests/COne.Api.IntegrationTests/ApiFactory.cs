@@ -22,6 +22,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string OpsAuthorizationEndpoint = "https://keycloak.test/auth/realms/cone/protocol/openid-connect/auth";
 
+    // Shared by every test host (see ConfigureTestServices). Warnings and errors still reach the test output.
+    private static readonly ILoggerFactory SharedLoggerFactory =
+        LoggerFactory.Create(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Warning));
+
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("docker.io/library/postgres:17").Build();
     private readonly SeaweedFsContainer _storage = new();
 
@@ -73,8 +77,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// tests see clean files as before. Turn <see cref="ScanControl.Inline"/> off to see the pending state.
     /// </summary>
     public ScanControl Scans { get; } = new();
-
-    private static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(_ => { });
 
     public FakeVirusScanner Scanner { get; } = new();
 

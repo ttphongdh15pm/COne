@@ -30,6 +30,8 @@ As the team, we want the application checked against the OWASP Top 10, with auto
 
 TS-16, TS-6.3 (permission matrix).
 
+Found by CT-111, to cover under A02/A07: ASP.NET data protection keys are not persisted (the containers' home folder is in memory), so web sign-in cookies and antiforgery tokens do not survive a restart and would not work across two web replicas. Also from CT-111's review: Keycloak's admin console and `master` realm are reachable through `/auth/*`.
+
 ## Implementation notes
 
 _Claude writes the plan, decisions, changed files and PR link here._
