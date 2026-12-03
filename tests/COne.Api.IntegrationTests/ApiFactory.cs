@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Testcontainers.PostgreSql;
@@ -72,6 +73,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// tests see clean files as before. Turn <see cref="ScanControl.Inline"/> off to see the pending state.
     /// </summary>
     public ScanControl Scans { get; } = new();
+
+    private static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(_ => { });
 
     public FakeVirusScanner Scanner { get; } = new();
 
@@ -159,6 +162,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureTestServices(services =>
         {
+            // Hangfire keeps its log provider in a static (GlobalConfiguration), built from the first host's ILoggerFactory.
+            // When that test host is disposed, jobs created by another host log through a disposed factory and throw
+            // ObjectDisposedException. One shared factory that no host owns (DI does not dispose given instances) avoids it.
+            services.AddSingleton<ILoggerFactory>(SharedLoggerFactory);
             services.AddSingleton<ILinkPreviewer>(LinkPreviews);
             services.AddSingleton<IPostNotificationScheduler>(Announcements);
             services.AddSingleton<IEmailSender>(Emails);
